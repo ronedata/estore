@@ -198,7 +198,8 @@ function render_pagination(int $current_page, int $total_pages, array $params = 
 
     <nav class="navy" id="adminNav">
       <?php
-      /* মেনু-গ্রুপ: can = পারমিশন (বা 'super' = শুধু Super Admin); files = সক্রিয় মেনুর ফাইল-তালিকা */
+      /* মেনু-গ্রুপ: can = পারমিশন (বা 'super' = শুধু Super Admin); files = সক্রিয় মেনুর ফাইল-তালিকা
+         ক্রম = দৈনন্দিন ব্যবহারের গুরুত্ব অনুযায়ী: বিক্রয় → গ্রাহক → পণ্য → ক্রয়-হিসাব → রিপোর্ট → সাইট → সিস্টেম */
       $isSuperAdmin = (($_SESSION['admin_role_name'] ?? '') === 'Super Admin');
       $NAV_GROUPS = [
         ['key' => 'main', 'label' => null, 'icon' => '', 'items' => [
@@ -207,11 +208,13 @@ function render_pagination(int $current_page, int $total_pages, array $params = 
         ['key' => 'sales', 'label' => 'বিক্রয়', 'icon' => 'fa-cart-shopping', 'items' => [
           ['can' => 'manage_orders', 'files' => ['orders.php','order_view.php','order_print.php','order_edit.php'], 'href' => 'orders.php', 'icon' => 'fa-list-check', 'label' => 'অর্ডার ব্যবস্থাপনা'],
           ['can' => 'payments', 'files' => ['payments.php'], 'href' => 'payments.php', 'icon' => 'fa-credit-card', 'label' => 'পেমেন্ট'],
-          ['can' => 'manage_delivery', 'files' => ['delivery.php'], 'href' => 'delivery.php', 'icon' => 'fa-truck-fast', 'label' => 'ডেলিভারি চার্জ'],
+          ['can' => 'manage_delivery', 'files' => ['delivery.php'], 'href' => 'delivery.php', 'icon' => 'fa-location-dot', 'label' => 'ডেলিভারি চার্জ'],
           ['can' => 'manage_courier', 'files' => ['courier.php'], 'href' => 'courier.php', 'icon' => 'fa-truck-fast', 'label' => 'কুরিয়ার'],
+        ]],
+        ['key' => 'people', 'label' => 'গ্রাহক', 'icon' => 'fa-user-group', 'items' => [
           ['can' => 'manage_customers', 'files' => ['customers.php'], 'href' => 'customers.php', 'icon' => 'fa-user-group', 'label' => 'কাস্টমার'],
           ['can' => 'manage_reviews', 'files' => ['reviews.php'], 'href' => 'reviews.php', 'icon' => 'fa-star-half-stroke', 'label' => 'রিভিউ'],
-          ['can' => 'manage_pages', 'files' => ['messages.php'], 'href' => 'messages.php', 'icon' => 'fa-envelope', 'label' => 'মেসেজ'],
+          ['can' => 'manage_messages', 'files' => ['messages.php'], 'href' => 'messages.php', 'icon' => 'fa-envelope', 'label' => 'মেসেজ'],
         ]],
         ['key' => 'catalog', 'label' => 'পণ্য ও ক্যাটালগ', 'icon' => 'fa-boxes-stacked', 'items' => [
           ['can' => 'manage_products', 'files' => ['products.php','product_form.php'], 'href' => 'products.php', 'icon' => 'fa-boxes-stacked', 'label' => 'পণ্য ব্যবস্থাপনা'],
@@ -222,10 +225,10 @@ function render_pagination(int $current_page, int $total_pages, array $params = 
           ['can' => 'manage_purchases', 'files' => ['purchases.php','purchase_form.php','purchase_view.php'], 'href' => 'purchases.php', 'icon' => 'fa-cart-flatbed', 'label' => 'ক্রয়'],
           ['can' => 'manage_purchases', 'files' => ['suppliers.php','supplier_view.php'], 'href' => 'suppliers.php', 'icon' => 'fa-truck-ramp-box', 'label' => 'সরবরাহকারী'],
           ['can' => 'manage_expenses', 'files' => ['expenses.php'], 'href' => 'expenses.php', 'icon' => 'fa-wallet', 'label' => 'খরচ'],
-          ['can' => 'view_stock_report', 'files' => ['stock_report.php'], 'href' => 'stock_report.php', 'icon' => 'fa-warehouse', 'label' => 'স্টক রিপোর্ট'],
         ]],
         ['key' => 'reports', 'label' => 'রিপোর্ট', 'icon' => 'fa-chart-line', 'items' => [
           ['can' => 'view_reports', 'files' => ['report_orders.php','report_profit.php','report_purchases.php','report_expenses.php'], 'href' => 'report_orders.php', 'icon' => 'fa-chart-line', 'label' => 'বিক্রয় রিপোর্ট'],
+          ['can' => 'view_stock_report', 'files' => ['stock_report.php'], 'href' => 'stock_report.php', 'icon' => 'fa-warehouse', 'label' => 'স্টক রিপোর্ট'],
           ['can' => 'view_page_views', 'files' => ['page_views.php'], 'href' => 'page_views.php', 'icon' => 'fa-chart-simple', 'label' => 'Page Views'],
         ]],
         ['key' => 'site', 'label' => 'সাইট সাজানো', 'icon' => 'fa-palette', 'items' => [

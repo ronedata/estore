@@ -50,6 +50,7 @@ function get_first_allowed_page(): ?string {
         'manage_courier'        => '/admin/courier.php',
         'manage_reviews'        => '/admin/reviews.php',
         'manage_customers'      => '/admin/customers.php',
+        'manage_messages'       => '/admin/messages.php',
         'manage_pages'          => '/admin/pages.php',
         'view_page_views'       => '/admin/page_views.php',
         'manage_orders'         => '/admin/orders.php',

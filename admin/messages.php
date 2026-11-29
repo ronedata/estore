@@ -3,7 +3,7 @@
 require_once __DIR__.'/../includes/config.php';
 require_once __DIR__.'/auth.php';
 if (session_status() !== PHP_SESSION_ACTIVE) session_start();
-gate('manage_pages');
+gate('manage_messages');
 
 $pdo = get_pdo();
 

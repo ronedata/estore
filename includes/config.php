@@ -446,4 +446,8 @@ try { ensure_estore_schema_v16(get_pdo()); } catch (Throwable $e) { /* DB unavai
 require_once __DIR__ . '/schema_v17.php';
 try { ensure_estore_schema_v17(get_pdo()); } catch (Throwable $e) { /* DB unavailable */ }
 
+// ---------- eStore V18 schema (manage_messages পারমিশন) ----------
+require_once __DIR__ . '/schema_v18.php';
+try { ensure_estore_schema_v18(get_pdo()); } catch (Throwable $e) { /* DB unavailable */ }
+
 ?>

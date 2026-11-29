@@ -17,7 +17,7 @@ const ok = (m) => { pass++; console.log('  PASS  ' + m); };
 const bad = (m) => { fail++; console.log('  FAIL  ' + m); };
 const check = (c, m) => (c ? ok(m) : bad(m));
 const rid = () => require('crypto').randomBytes(13).toString('hex');
-const S = { admin: rid(), prod: rid(), acct: rid(), none: rid(), nonsuper: rid() };
+const S = { admin: rid(), prod: rid(), acct: rid(), none: rid(), nonsuper: rid(), pages: rid(), msgs: rid() };
 const CSRF = 'a'.repeat(32);
 const mkSess = (sid, role, perms, id) => fs.writeFileSync(`${SESS_DIR}/sess_${sid}`,
   `admin_id|i:${id};admin_username|s:2:"tt";admin_role_name|s:${role.length}:"${role}";admin_permissions|a:${perms.length}:{${perms.map((p, i) => `i:${i};s:${p.length}:"${p}";`).join('')}}csrf|s:32:"${CSRF}";__sid_rotated|i:${Math.floor(Date.now() / 1000)};`);
@@ -33,19 +33,21 @@ function send(ws, id, method, params = {}) {
 
 const EXPECT = {
   main: ['ড্যাশবোর্ড'],
-  sales: ['অর্ডার ব্যবস্থাপনা', 'পেমেন্ট', 'ডেলিভারি চার্জ', 'কুরিয়ার', 'কাস্টমার', 'রিভিউ', 'মেসেজ'],
+  sales: ['অর্ডার ব্যবস্থাপনা', 'পেমেন্ট', 'ডেলিভারি চার্জ', 'কুরিয়ার'],
+  people: ['কাস্টমার', 'রিভিউ', 'মেসেজ'],
   catalog: ['পণ্য ব্যবস্থাপনা', 'দ্রুত পণ্য যোগ', 'ক্যাটেগরি'],
-  accounts: ['ক্রয়', 'সরবরাহকারী', 'খরচ', 'স্টক রিপোর্ট'],
-  reports: ['বিক্রয় রিপোর্ট', 'Page Views'],
+  accounts: ['ক্রয়', 'সরবরাহকারী', 'খরচ'],
+  reports: ['বিক্রয় রিপোর্ট', 'স্টক রিপোর্ট', 'Page Views'],
   site: ['স্লাইডার', 'হোম সেকশন', 'ঘোষণা', 'পেজ'],
   system: ['সেটিংস', 'ইউজার ও রোল', 'লগইন সুরক্ষা', 'সিকিউরিটি', 'ব্যাকআপ'],
 };
-const GROUP_LABELS = { sales: 'বিক্রয়', catalog: 'পণ্য ও ক্যাটালগ', accounts: 'ক্রয় ও হিসাব', reports: 'রিপোর্ট', site: 'সাইট সাজানো', system: 'সিস্টেম' };
+const GROUP_LABELS = { sales: 'বিক্রয়', people: 'গ্রাহক', catalog: 'পণ্য ও ক্যাটালগ', accounts: 'ক্রয় ও হিসাব', reports: 'রিপোর্ট', site: 'সাইট সাজানো', system: 'সিস্টেম' };
 const PAGE_GROUP = {
   'index.php': 'main', 'products.php': 'catalog', 'product_form.php': 'catalog', 'categories.php': 'catalog', 'product_add_for_mobile.php': 'catalog',
-  'orders.php': 'sales', 'payments.php': 'sales', 'delivery.php': 'sales', 'courier.php': 'sales', 'customers.php': 'sales', 'reviews.php': 'sales', 'messages.php': 'sales',
-  'purchases.php': 'accounts', 'purchase_form.php': 'accounts', 'suppliers.php': 'accounts', 'expenses.php': 'accounts', 'stock_report.php': 'accounts',
-  'report_orders.php': 'reports', 'report_profit.php': 'reports', 'report_purchases.php': 'reports', 'report_expenses.php': 'reports', 'page_views.php': 'reports',
+  'orders.php': 'sales', 'payments.php': 'sales', 'delivery.php': 'sales', 'courier.php': 'sales',
+  'customers.php': 'people', 'reviews.php': 'people', 'messages.php': 'people',
+  'purchases.php': 'accounts', 'purchase_form.php': 'accounts', 'suppliers.php': 'accounts', 'expenses.php': 'accounts',
+  'report_orders.php': 'reports', 'report_profit.php': 'reports', 'report_purchases.php': 'reports', 'report_expenses.php': 'reports', 'stock_report.php': 'reports', 'page_views.php': 'reports',
   'sliders.php': 'site', 'home_sections.php': 'site', 'announcements.php': 'site', 'pages.php': 'site',
   'settings.php': 'system', 'users.php': 'system', 'roles.php': 'system', 'login_security.php': 'system', 'security.php': 'system', 'backup.php': 'system',
 };
@@ -58,6 +60,8 @@ const PAGE_GROUP = {
     mkSess(S.acct, 'Manager', ['view_dashboard', 'manage_purchases', 'manage_expenses'], 3);
     mkSess(S.none, 'Manager', ['view_dashboard'], 4);
     mkSess(S.nonsuper, 'Manager', ['view_dashboard', 'settings', 'manage_admin_users'], 5);
+    mkSess(S.pages, 'Manager', ['view_dashboard', 'manage_pages'], 6);
+    mkSess(S.msgs, 'Manager', ['view_dashboard', 'manage_messages'], 7);
 
     chrome = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${PORT}`, '--no-sandbox', '--disable-gpu', '--hide-scrollbars', '--user-data-dir=' + os.tmpdir() + '\\nv_prof_' + Date.now(), 'about:blank'], { stdio: 'ignore' });
     let ready = false;
@@ -89,7 +93,7 @@ const PAGE_GROUP = {
     await go('/admin/index.php');
     let n = await snap();
     check(JSON.stringify(n.top) === JSON.stringify(EXPECT.main), 'ড্যাশবোর্ড গ্রুপের বাইরে, সবার ওপরে: ' + n.top.join());
-    check(JSON.stringify(n.order) === JSON.stringify(['sales', 'catalog', 'accounts', 'reports', 'site', 'system']), 'গ্রুপের ক্রম: বিক্রয় → পণ্য ও ক্যাটালগ → ক্রয় ও হিসাব → রিপোর্ট → সাইট সাজানো → সিস্টেম');
+    check(JSON.stringify(n.order) === JSON.stringify(['sales', 'people', 'catalog', 'accounts', 'reports', 'site', 'system']), 'গ্রুপের ক্রম: বিক্রয় → গ্রাহক → পণ্য ও ক্যাটালগ → ক্রয় ও হিসাব → রিপোর্ট → সাইট সাজানো → সিস্টেম');
     for (const g of Object.keys(GROUP_LABELS)) {
       check(n.groups[g] && n.groups[g].label === GROUP_LABELS[g] && JSON.stringify(n.groups[g].items) === JSON.stringify(EXPECT[g]), `গ্রুপ "${GROUP_LABELS[g]}": ${EXPECT[g].join(', ')}`);
     }
@@ -138,7 +142,7 @@ const PAGE_GROUP = {
     await ev("localStorage.setItem('adminNavOpen', JSON.stringify(['nope','sales',5,null]))");
     await go('/admin/products.php');
     n = await snap();
-    check(n.groups.sales.open && n.order.length === 6, 'অজানা/ভুল মান উপেক্ষা, বৈধ ("sales") খোলে');
+    check(n.groups.sales.open && n.order.length === 7, 'অজানা/ভুল মান উপেক্ষা, বৈধ ("sales") খোলে');
     await ev("localStorage.removeItem('adminNavOpen')");
 
     console.log('\n=== JS ছাড়া: সব মেনু দেখা যায় ===');
@@ -160,6 +164,17 @@ const PAGE_GROUP = {
     n = await snap();
     check(JSON.stringify(n.groups.system.items) === JSON.stringify(['সেটিংস', 'ইউজার ও রোল']) && !n.allSpans.includes('ব্যাকআপ') && !n.allSpans.includes('সিকিউরিটি') && !n.allSpans.includes('লগইন সুরক্ষা'), 'Super Admin নন: "সিস্টেম"-এ শুধু সেটিংস ও ইউজার ও রোল; সিকিউরিটি/লগইন সুরক্ষা/ব্যাকআপ নেই');
     check(n.groups.system.active.join() === 'সেটিংস', 'সেটিংস পেজে "সেটিংস" মেনু সক্রিয় (আগে এটি কখনো সক্রিয় দেখাত না — ফাইলের নাম মিলত না)');
+
+    /* manage_pages আর manage_messages আলাদা: পেজ-এডিটর মেসেজ দেখবে না, আর
+       মেসেজ-পারমিশনধারী পেজ-ও দেখবে না (আগে দুটোই manage_pages-এ চলত) */
+    await setSid(S.pages); await go('/admin/pages.php');
+    n = await snap();
+    check(JSON.stringify(n.groups.site.items) === JSON.stringify(['পেজ']) && !n.allSpans.includes('মেসেজ'),
+      'manage_pages-এ শুধু "পেজ" — "মেসেজ" নেই (আগে একসাথে দেখাত)');
+    await setSid(S.msgs); await go('/admin/messages.php');
+    n = await snap();
+    check(JSON.stringify(n.groups.people.items) === JSON.stringify(['মেসেজ']) && !n.allSpans.includes('পেজ'),
+      'manage_messages-এ শুধু "মেসেজ" (গ্রাহক গ্রুপ) — "পেজ" নেই, own page খোলে');
 
     console.log('\n=== মোবাইল (৩৯০px) ===');
     await setSid(S.admin);
