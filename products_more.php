@@ -5,10 +5,10 @@ require_once __DIR__.'/includes/config.php';
 $pdo = get_pdo();
 
 // -------- Query params --------
-$q      = trim($_GET['q'] ?? '');
-$cat    = (int)($_GET['cat'] ?? 0);
-$offset = max(0, (int)($_GET['offset'] ?? 0));
-$limit  = (int)($_GET['limit'] ?? 8);
+$q      = trim(qs('q'));
+$cat    = safe_int($_GET['cat'] ?? null, 0);
+$offset = max(0, safe_int($_GET['offset'] ?? null, 0));
+$limit  = safe_int($_GET['limit'] ?? null, 8);
 if ($limit < 1)  $limit = 4;
 if ($limit > 50) $limit = 50;
 

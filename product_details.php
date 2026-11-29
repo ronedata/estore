@@ -4,7 +4,7 @@ require_once __DIR__.'/includes/config.php';
 require_once __DIR__.'/includes/functions.php';
 
 $pdo = get_pdo();
-$id  = (int)($_GET['id'] ?? 0);
+$id  = safe_int($_GET['id'] ?? null, 0);
 
 $stm = $pdo->prepare("
   SELECT p.*, c.name AS cat_name

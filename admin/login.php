@@ -11,7 +11,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   if (!csrf_verify()) {
     $error = 'সেশন মেয়াদোত্তীর্ণ। আবার চেষ্টা করুন।';
   }
-  $username = trim($_POST['username'] ?? '');
+  $username = trim(ps('username'));
   $password = $_POST['password'] ?? '';
   if (!$error && $username && $password) {
     $pdo = get_pdo();

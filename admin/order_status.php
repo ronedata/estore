@@ -19,7 +19,7 @@ if (!csrf_verify()) {
   header('Location: ' . $backUrl); exit;
 }
 
-$id = (int)($_POST['id'] ?? 0);
+$id = safe_int($_POST['id'] ?? null, 0);
 $status = $_POST['status'] ?? 'pending';
 $allowed = ['pending','processing','shipped','delivered','cancelled'];
 

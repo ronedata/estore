@@ -21,7 +21,7 @@ $favicon     = img_url($S['store_favicon'] ?? '', '');
 $theme_pri   = $S['theme_primary'] ?? '#0284c7';
 $theme_sec   = $S['theme_secondary'] ?? '#ff7043';
 
-$qParam   = trim($_GET['q'] ?? '');
+$qParam   = trim(qs('q'));
 $currentPage = basename($_SERVER['PHP_SELF'] ?? 'index.php');
 $pageTitle = isset($pageTitle) && $pageTitle !== '' ? $pageTitle : '';
 $cartCount = 0;

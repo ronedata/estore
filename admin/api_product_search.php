@@ -7,7 +7,7 @@ if (session_status() !== PHP_SESSION_ACTIVE) session_start();
 // Basic permission check
 gate('manage_orders');
 
-$q = trim($_GET['q'] ?? '');
+$q = trim(qs('q'));
 
 if (strlen($q) < 2) {
   echo json_encode([]);

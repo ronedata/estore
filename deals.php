@@ -5,7 +5,7 @@ require_once __DIR__.'/includes/functions.php';
 increment_page_view('deals');
 
 $pdo = get_pdo();
-$page = max(1, (int)($_GET['page'] ?? 1));
+$page = max(1, safe_int($_GET['page'] ?? null, 1));
 $perPage = 24;
 
 $soldSub = "(SELECT COALESCE(SUM(oi.qty),0) FROM order_items oi

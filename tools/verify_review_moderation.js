@@ -54,6 +54,18 @@ function send(ws, id, method, params = {}) {
 
     console.log('\n=== Review Moderation (admin) ===\n');
 
+    /* pending রিভিউ না থাকলে কার্ড-ভিত্তিক যাচাই (CSRF/অ্যাকশন বাটন) কিছুই পরীক্ষা করে না।
+       তাই নিজেই একটি [T] pending রিভিউ বানাই, শেষে মুছে ফেলি। */
+    const { execFileSync } = require('child_process');
+    const sql = (q) => execFileSync('mysql', ['-uroot', '-N', '--default-character-set=utf8mb4', 'estore'], { encoding: 'utf8', input: q + ';\n' }).replace(/\r/g, '').trim();
+    let seededId = '0';
+    try {
+      const pid = sql("SELECT id FROM products ORDER BY id LIMIT 1");
+      sql(`INSERT INTO product_reviews(product_id, name, rating, comment, status, created_at) VALUES(${pid},'[T] Moderator Check',5,'[T] অটো-টেস্ট রিভিউ — মুছে ফেলা হবে','pending',NOW())`);
+      seededId = sql("SELECT MAX(id) FROM product_reviews WHERE name='[T] Moderator Check'");
+      console.log(`  (অস্থায়ী pending রিভিউ #${seededId} তৈরি)`);
+    } catch (e) { console.log('  (রিভিউ তৈরি ব্যর্থ: ' + e.message.slice(0, 80) + ')'); }
+
     await send(ws, id++, 'Page.navigate', { url: `${BASE}/admin/reviews.php` });
     await sleep(2200);
 
@@ -157,7 +169,18 @@ function send(ws, id, method, params = {}) {
 
     ws.close();
   } catch (e) { console.error('ERROR: ' + e.message); process.exitCode = 1; }
-  finally { chrome.kill(); }
+  finally {
+    chrome.kill();
+    /* অস্থায়ী রিভিউ সবসময় পরিষ্কার */
+    try {
+      const { execFileSync } = require('child_process');
+      execFileSync('mysql', ['-uroot', '-N', '--default-character-set=utf8mb4', 'estore'], {
+        encoding: 'utf8',
+        input: "DELETE FROM product_reviews WHERE name='[T] Moderator Check';\n",
+      });
+      console.log('  PASS  [T] রিভিউ মুছে ফেলা হয়েছে');
+    } catch (e) { console.log('  WARN  [T] রিভিউ মোছা যায়নি: ' + e.message.slice(0, 60)); }
+  }
 
   console.log('\n' + (fail === 0 ? 'ALL PASS' : fail + ' FAILED') + ` (${pass} passed)\n`);
   process.exitCode = fail === 0 ? 0 : 1;

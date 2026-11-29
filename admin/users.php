@@ -23,9 +23,9 @@ if ($_SERVER['REQUEST_METHOD']==='POST' && isset($_POST['delete_id'])){
 }
 
 if ($_SERVER['REQUEST_METHOD']==='POST' && !isset($_POST['update_role']) && !isset($_POST['delete_id'])){
-  $username=trim($_POST['username'] ?? '');
+  $username=trim(ps('username'));
   $password=$_POST['password'] ?? '';
-  $role_id = (int)($_POST['role_id'] ?? 0);
+  $role_id = safe_int($_POST['role_id'] ?? null, 0);
   $role_id = $role_id > 0 ? $role_id : null;
 
   if($username && $password){

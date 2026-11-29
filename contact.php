@@ -25,12 +25,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   if (!csrf_verify()) {
     $err = 'সিকিউরিটি টোকেন মিসম্যাচ। আবার চেষ্টা করুন।';
   } else {
-    $name    = trim((string)($_POST['name'] ?? ''));
-    $contact = trim((string)($_POST['contact'] ?? ''));
-    $message = trim((string)($_POST['message'] ?? ''));
+    $name    = trim(ps('name'));
+    $contact = trim(ps('contact'));
+    $message = trim(ps('message'));
 
     /* honeypot */
-    if (trim((string)($_POST['website'] ?? '')) !== '') {
+    if (trim(ps('website')) !== '') {
       $err = 'অবৈধ অনুরোধ।';
     } elseif (mb_strlen($name) < 2 || mb_strlen($name) > 120) {
       $err = 'আপনার নাম লিখুন (২–১২০ অক্ষর)।';

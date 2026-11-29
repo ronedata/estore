@@ -11,7 +11,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   if (!csrf_verify()) { $_SESSION['flash']=['ok'=>false,'msg'=>'CSRF token mismatch']; header('Location: customers.php'); exit; }
 
   $action = $_POST['action'] ?? '';
-  $id     = (int)($_POST['id'] ?? 0);
+  $id     = safe_int($_POST['id'] ?? null, 0);
 
   if ($id > 0) {
     if ($action === 'toggle') {
@@ -27,7 +27,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   header('Location: customers.php'); exit;
 }
 
-$q = trim($_GET['q'] ?? '');
+$q = trim(qs('q'));
 $where = [];
 $params = [];
 if ($q !== '') {

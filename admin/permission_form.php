@@ -7,7 +7,7 @@ if (session_status() !== PHP_SESSION_ACTIVE) session_start();
 $pdo = get_pdo();
 gate('manage_admin_users');
 
-$id = (int)($_GET['id'] ?? 0);
+$id = safe_int($_GET['id'] ?? null, 0);
 $permission = null;
 
 if ($id > 0) {
@@ -22,8 +22,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         header('Location: permission_form.php' . ($id > 0 ? '?id=' . $id : ''));
         exit;
     }
-    $name = trim($_POST['name'] ?? '');
-    $description = trim($_POST['description'] ?? '');
+    $name = trim(ps('name'));
+    $description = trim(ps('description'));
 
     // Basic validation
     if (empty($name) || !preg_match('/^[a-z0-9_]+$/', $name)) {

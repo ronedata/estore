@@ -24,11 +24,11 @@ if (empty($_SESSION['csrf'])) {
 }
 
 /* ---------- Filters ---------- */
-$q        = trim($_GET['q'] ?? '');
-$cat      = (int)($_GET['cat'] ?? 0);
+$q        = trim(qs('q'));
+$cat      = safe_int($_GET['cat'] ?? null, 0);
 $status   = $_GET['status'] ?? 'all';     // all | active | inactive
-$low      = (int)($_GET['low'] ?? 5);     // ✅ ডিফল্ট থ্রেশহোল্ড = 5
-$low_only = (int)($_GET['low_only'] ?? 1); // ✅ ডিফল্টে শুধু লো-স্টক দেখাবে (≤ low)
+$low      = safe_int($_GET['low'] ?? null, 5);     // ✅ ডিফল্ট থ্রেশহোল্ড = 5
+$low_only = safe_int($_GET['low_only'] ?? null, 1); // ✅ ডিফল্টে শুধু লো-স্টক দেখাবে (≤ low)
 $sort     = $_GET['sort'] ?? 'name';      // name | stock_asc | stock_desc | value_desc
 
 $where = ["1=1"];

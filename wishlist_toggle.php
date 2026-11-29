@@ -24,7 +24,7 @@ if (!$customer) {
   exit;
 }
 
-$pid = (int)($_POST['product_id'] ?? 0);
+$pid = safe_int($_POST['product_id'] ?? null, 0);
 if ($pid <= 0) {
   echo json_encode(['ok'=>false,'message'=>'অবৈধ প্রোডাক্ট']);
   exit;

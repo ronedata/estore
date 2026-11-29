@@ -36,11 +36,11 @@ if ($districtPosted) {
   $st->execute();
   $district = $st->fetch() ?: null;
 }
-$name    = trim($_POST['customer_name'] ?? '');
-$mobile  = trim($_POST['mobile'] ?? '');
-$address = trim($_POST['address'] ?? '');
-$note    = trim($_POST['note'] ?? '');
-$payment_method = trim($_POST['payment_method'] ?? 'COD');
+$name    = trim(ps('customer_name'));
+$mobile  = trim(ps('mobile'));
+$address = trim(ps('address'));
+$note    = trim(ps('note'));
+$payment_method = trim(ps('payment_method', 'COD'));
 
 /* ===============================
    BD Mobile Normalize & Validate

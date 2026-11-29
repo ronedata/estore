@@ -15,7 +15,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'remov
 
   $removed = false;
   if ($customer && csrf_verify()) {
-    $pid = (int)($_POST['product_id'] ?? 0);
+    $pid = safe_int($_POST['product_id'] ?? null, 0);
     if ($pid > 0) {
       $pdo->prepare("DELETE FROM wishlists WHERE customer_id=? AND product_id=?")
           ->execute([(int)$customer['id'], $pid]);

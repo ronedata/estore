@@ -57,9 +57,9 @@
 
 ---
 
-## ৪. ডেটাবেস স্কিমা (v2–v7 অটো-মাইগ্রেশন)
+## ৪. ডেটাবেস স্কিমা (v2–v17 অটো-মাইগ্রেশন)
 
-`includes/config.php` (ও `live.config.php`) শেষে ছয়টি মাইগ্রেটর (v2–v7) চলে:
+`includes/config.php` (ও `live.config.php`) শেষে চেইন করা মাইগ্রেটর (v2–v17) চলে:
 
 | ফাইল | যোগ করে |
 |---|---|
@@ -73,6 +73,7 @@
 | `schema_v10.php` | `orders.discount` (DECIMAL, ডিফল্ট ০), `discount_note`, `discount_by` |
 | `schema_v11.php` | `login_attempts` (চেষ্টার লগ), `login_locks` (লক) — অ্যাডমিন লগইন সুরক্ষা |
 | `schema_v16.php` | `orders.courier_consignment_id/tracking_code/status/sent_at/synced_at`, `courier_logs`, `manage_courier` পারমিশন, `settings.steadfast_enabled=0`/`steadfast_auto_status=0` (INSERT IGNORE — **বন্ধ অবস্থায় আসে**) |
+| `schema_v17.php` | `orders`-এ `idx_orders_created` (created_at), `idx_orders_mobile` (mobile), `idx_orders_status` (status) — ট্র্যাকিং/রিপোর্ট/তালিকা ফুল-স্ক্যান বন্ধ |
 | `schema_v15.php` | `suppliers`, `purchases` (বাতিল = `status='cancelled'`), `purchase_items` (পণ্যের নাম snapshot), `purchase_payments`, `manage_purchases` পারমিশন |
 | `schema_v14.php` | `products.cost_price` (গড় ক্রয়মূল্য, **NULL = অজানা, ০ নয়**), `order_items.cost` (অর্ডারের সময়ের ক্রয়মূল্য snapshot), `expenses` টেবিল, `manage_expenses` পারমিশন |
 | `schema_v13.php` | শুধু `view_reports` পারমিশন (+ Super Admin রোলে যুক্ত); নতুন টেবিল/কলাম নেই |
@@ -136,6 +137,12 @@
 - চেকআউটের সংখ্যা **ইংরেজি অঙ্কে** (`bn_money()`/JS `moneyBD()` = `number_format`/`en-US`), কার্ট ও পণ্য পেজের মতো। বাংলা অঙ্ক (`১২৩`) ও আরবি বিভাজক `٬` ব্যবহার করবেন না — সাইটের ফন্টে (Poppins/Hind Siliguri) `٬` নেই, ব্রাউজার Times New Roman/Segoe UI থেকে আলাদা গ্লিফ এনে লেখা ভাঙা দেখায়
 - টেস্ট স্ক্রিপ্ট ডাটাবেসের মান বদলালে **শুরুর মান snapshot করে শেষে ফেরাতে হয়**; "আগে এটা ছিল" ভেবে হাতে ডিফল্ট বসাবেন না (ব্যবহারকারী নিজেও লোকালে সেটিংস বদলান)
 
+### অ্যাডমিন অর্ডার-তালিকা নিয়ম
+- ডিফল্ট তারিখ-সীমা **শেষ ৩০ দিন** (`from=to` না দিলে); ভুল/অ্যারে তারিখ হলে সেই ডিফল্টেই ফেরে, `from > to` হলে নিজে অদলবদল হয়
+- কুয়েরি **রেঞ্জ** (`created_at >= from 00:00:00 AND created_at < to+1দিন 00:00:00`) — `DATE(created_at)` ফাংশন দিলে `idx_orders_created` কাজে লাগে না (schema_v17)
+- তালিকা/ভিউ/ইনভয়েসের তারিখ **ইংরেজি অঙ্কে** (`25 Nov, 2026, 3:31 PM`); `bn_digits()` কপি সরানো হয়েছে
+- `admin/product_form.php`-এ ছবি মোছা **POST `rm_image` + CSRF** (আগে `?delimg=` GET — CSRF ছাড়া ছবি মুছত); GET প্যারামিটার আর কিছু মোছে না
+
 ### হোম সেকশন নিয়ম
 - সর্বোচ্চ **৮**, ন্যূনতম **২** সেকশন (`HS_MAX`/`HS_MIN`); মোছা/বন্ধ করা সার্ভারে ট্রানজাকশনের ভেতরে আটকানো হয়
 - type: `manual` (প্রোডাক্ট ফর্ম থেকে বাছাই), `category`, `discount`, `latest`, `bestseller`; পণ্য সংখ্যা ১–৪৮
@@ -148,8 +155,8 @@
 ### বর্তমান ডেটা
 ```
 products: 24   categories: 3   sliders: 5
-orders: 32     contact_messages: 1
-home_sections: 2   home_section_products: 28 (Featured 7 + New Arrivals 21)
+orders: 34     contact_messages: 1
+home_sections: 3   home_section_products: 30
 ```
 
 ### ডেটাবেস ব্যাকআপ
@@ -159,7 +166,7 @@ home_sections: 2   home_section_products: 28 (Featured 7 + New Arrivals 21)
 - `database/` লাইভে আপলোড করবেন না
 - **GitHub (Public):** https://github.com/ronedata/estore — `live.config.php`, `database/*.sql`, `logs/` গিটে যায় না (`.gitignore`)
 - গিটে একমাত্র ডাম্প: `database/estore_schema_demo.sql` — সব টেবিলের কাঠামো + ডেমো ডেটা; গ্রাহক/অর্ডার/মেসেজ/রিভিউ/অ্যাডমিন/`store_phone`/`store_email` **নেই**। ফাইল বদলালে ব্যক্তিগত তথ্য ঢুকল কি না যাচাই করুন; ইমপোর্ট টেস্ট: অস্থায়ী DB-তে ইমপোর্ট করে টেবিল ২৪টি দেখুন
-- **ডেমো ডাম্প নতুন করে বানানোর নিয়ম** (নতুন মাইগ্রেশন/টেবিল যোগ হলে): আসল লোকাল DB-তে হাত না দিয়ে (১) অস্থায়ী DB `estore_demo_build`-এ `mysqldump estore | mysql` দিয়ে কপি; (২) সেখানে `TRUNCATE` — customers, orders, order_items, contact_messages, product_reviews, page_views, subscribers, wishlists, admin_users, announcements; `settings`-এ `store_phone`/`store_email` মুছুন; ডেলিভারি ডেমো মান (গ্লোবাল ১২০, ঢাকা ৬০, বাকি NULL); (৩) `mysqldump --skip-comments --skip-add-locks --skip-disable-keys --add-drop-table` + আগের হেডার-কমেন্ট; (৪) খালি অস্থায়ী DB-তে ইমপোর্ট, টেবিল সংখ্যা/পারমিশন/মাইগ্রেশন-চিহ্ন যাচাই, `ensure_estore_schema_vN($pdo, true)` আবার চালিয়ে ডেটা অপরিবর্তিত কি দেখুন; (৫) ফাইলে ফোন (`01[3-9]\d{8}`), ইমেইল, লাইভ ডোমেইন, `$2y$` হ্যাশ, আইপি স্ক্যান; (৬) অস্থায়ী DB মুছুন। বর্তমান ডাম্প: ২৭ টেবিল, ১৪টির ডেটা (পণ্য ২৪, জেলা ৬৪ ইত্যাদি)
+- **ডেমো ডাম্প নতুন করে বানানোর নিয়ম** (নতুন মাইগ্রেশন/টেবিল যোগ হলে): আসল লোকাল DB-তে হাত না দিয়ে (১) অস্থায়ী DB `estore_demo_build`-এ `mysqldump estore | mysql` দিয়ে কপি; (২) সেখানে `TRUNCATE` — customers, orders, order_items, contact_messages, product_reviews, page_views, subscribers, wishlists, admin_users, announcements; `settings`-এ `store_phone`/`store_email` মুছুন; ডেলিভারি ডেমো মান (গ্লোবাল ১২০, ঢাকা ৬০, বাকি NULL); (৩) `mysqldump --skip-comments --skip-add-locks --skip-disable-keys --add-drop-table` + আগের হেডার-কমেন্ট; (৪) খালি অস্থায়ী DB-তে ইমপোর্ট, টেবিল সংখ্যা/পারমিশন/মাইগ্রেশন-চিহ্ন যাচাই, `ensure_estore_schema_vN($pdo, true)` আবার চালিয়ে ডেটা অপরিবর্তিত কি দেখুন; (৫) ফাইলে ফোন (`01[3-9]\d{8}`), ইমেইল, লাইভ ডোমেইন, `$2y$` হ্যাশ, আইপি স্ক্যান; (৬) অস্থায়ী DB মুছুন। বর্তমান ডাম্প: ৩৩ টেবিল, ১৪টির ডেটা (পণ্য ২৪, জেলা ৬৪ ইত্যাদি)
 - গিটে পুশের আগে `git diff --cached --name-only | grep -E "live.config|database/.*\.sql|logs/"` চালান (শুধু `estore_schema_demo.sql` থাকা ঠিক)
 
 ---
@@ -297,7 +304,7 @@ home_sections: 2   home_section_products: 28 (Featured 7 + New Arrivals 21)
 | `node tools/verify_backup.js <url>` | ব্যাকআপ end-to-end ৩৬টি চেক (অ্যাক্সেস/CSRF, আসল ডাউনলোড → অস্থায়ী DB `estore_bk_verify`-এ ইমপোর্ট, সারি সংখ্যা ও চেকসাম মিল, ডেমো ডাম্পে ব্যক্তিগত ডেটা নেই, জিপের বিষয়বস্তু ও config বাদ, সতর্কতা; জিপ-টেস্টে `php -S 127.0.0.1:8123` ও সেই URL দিন; শেষে সব ফেরায়) |
 | `node tools/verify_backup_ui.js <url>` | ব্যাকআপ পেজ আসল ব্রাউজারে: ৪টি বাটন দৃশ্যমান (১৩২৬/৩৯০px), overflow নেই, ক্লিকে ৪টি ফাইল নামে, পেজে "শেষ ব্যাকআপ" তারিখ ১২টি চেক (জিপের জন্য `php -S 127.0.0.1:8123 -t .` ও সেই URL)। বড় ডেটা পরীক্ষা: ৬ লাখ সারি/৩২৬MB ডাম্প ২MB মেমোরিতে ৪.৬ সেকেন্ডে, ইমপোর্টে চেকসাম মিলেছে |
 | `node tools/verify_products_page.js <url>` | admin/products.php ৫৮টি চেক (পেজিনেশন/অবৈধ per-page/অ্যারে ইনপুট, সেকশন ব্যাজ, CSV হেডার/BOM/ফিল্টার/ফর্মুলা-ইনজেকশন/পারমিশন, ডুপ্লিকেট: CSRF/GET/অবৈধ আইডি/ছবির ফাইল কপি/কপি মুছলে আসলের ছবি থাকে, ব্রাউজারে প্রিভিউ মোডাল ও কপি-ডায়ালগ ২ প্রস্থ; `[T]` পণ্য ও ছবি নিজে মোছে) |
-| `node tools/verify_product_images.js <url>` | product_form ছবি আপলোড ১৬টি চেক: default.jpg প্লেসহোল্ডার সারি আসল ছবি এলে নিজে সরে (ফাইল থাকে), ক্রম 0,1,2 বাড়ে, ছবি ছাড়া সেভে default.jpg থাকে, ছবি মোছা (`[T]` পণ্য নিজে মোছে) |
+| `node tools/verify_product_images.js <url>` | product_form ছবি আপলোড ১৯টি চেক: default.jpg প্লেসহোল্ডার সারি আসল ছবি এলে নিজে সরে (ফাইল থাকে), ক্রম 0,1,2 বাড়ে, ছবি ছাড়া সেভে default.jpg থাকে, ছবি মোছা POST+CSRF-এ হয়, GET `?delimg=` নিষ্ক্রিয়, CSRF ছাড়া POST ব্লক (`[T]` পণ্য নিজে মোছে) |
 | `php tools/test_reports.php` | রিপোর্ট হিসাব ৬৩টি চেক (v13 মাইগ্রেশন, তারিখ-সীমা/লিপ ইয়ার/অবৈধ-অ্যারে ইনপুট, বাতিল বাদ, ঠিক মাসের সীমানা সেকেন্ড পর্যন্ত, স্ট্যাটাস ফিল্টার, পেজিনেশন, ক্যাটেগরি-বিক্রি, মাসিক সিরিজ, CSV গার্ড; ২০১৯ সালের `[T]` অর্ডার নিজে মোছে) |
 | `node tools/verify_reports.js <url>` | রিপোর্ট পেজ ও ড্যাশবোর্ড end-to-end ৫৮টি চেক (অ্যাক্সেস: গেস্ট/পারমিশন ছাড়া/Super Admin, KPI মান, ফিল্টার, অ্যারে ইনপুট, পেজিনেশন, CSV, ড্যাশবোর্ড সংখ্যা ডাটাবেসের সাথে মেলা, ২ প্রস্থ লেআউট ও ফিল্টার ঘর দেখা-লুকানো; `[T]` অর্ডার ও অস্থায়ী সেশন নিজে মোছে) |
 | `php tools/test_costs.php` | ক্রয়মূল্য/খরচ লজিক ১০০টি চেক (v14 মাইগ্রেশন idempotent ও NULL-অক্ষত, `cs_parse_money`, গড় ক্রয়মূল্য সূত্র, snapshot অপরিবর্তনীয়তা, `ex_clean` যাচাই, খরচ CRUD/যোগফল/সীমানা-তারিখ/ক্যাটেগরি; `[T]` ডেটা ২০১৯ সালে, নিজে মোছে) |

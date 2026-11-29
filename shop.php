@@ -7,10 +7,10 @@ increment_page_view('shop');
 
 $pdo = get_pdo();
 
-$q        = trim($_GET['q'] ?? '');
-$cat      = (int)($_GET['cat'] ?? 0);
+$q        = trim(qs('q'));
+$cat      = safe_int($_GET['cat'] ?? null, 0);
 $sort     = $_GET['sort'] ?? 'new';
-$page     = max(1, (int)($_GET['page'] ?? 1));
+$page     = max(1, safe_int($_GET['page'] ?? null, 1));
 $perPage  = 20;
 $filter   = ($_GET['filter'] ?? '') === 'featured' ? 'featured' : '';
 $sectionId = is_scalar($_GET['section'] ?? null) ? (int)$_GET['section'] : 0;

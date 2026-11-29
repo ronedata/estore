@@ -32,7 +32,9 @@ function send(ws, id, method, params = {}) {
 }
 
 (async () => {
-  const OID = sql("SELECT o.id FROM orders o JOIN order_items i ON i.order_id=o.id WHERE o.status='pending' GROUP BY o.id HAVING COUNT(*)>=1 ORDER BY o.id DESC LIMIT 1");
+  /* জেলা-সেট-থাকা অর্ডার বাছি, যাতে "বর্তমান জেলা" চিহ্নিত হওয়া যাচাই করা যায় */
+  const OID = sql("SELECT o.id FROM orders o JOIN order_items i ON i.order_id=o.id WHERE o.status='pending' AND COALESCE(o.shipping_district,'')<>'' GROUP BY o.id HAVING COUNT(*)>=1 ORDER BY o.id DESC LIMIT 1");
+  const ODD = sql(`SELECT shipping_district FROM orders WHERE id=${OID}`);
   const sid = php('tools/make_admin_session.php', 'create').split('=').pop().trim();
   const chrome = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${PORT}`, '--no-sandbox', '--disable-gpu', '--hide-scrollbars', '--user-data-dir=' + os.tmpdir() + '\\oe_prof_' + Date.now(), 'about:blank'], { stdio: 'ignore' });
   try {
@@ -76,7 +78,7 @@ function send(ws, id, method, params = {}) {
       // ---- ডেলিভারির জেলা: খোঁজা-যোগ্য বাছাই ----
       const dp0 = await ev(`(()=>{const s=document.getElementById('districtSel'),b=document.getElementById('districtBtn');const r=b?b.getBoundingClientRect():null;const l=s.closest('.col-md-6').querySelector('label');return {btn:!!b,hidden:s.hidden,label:b?b.querySelector('.dsel-val').textContent.trim():null,forAttr:l.getAttribute('for'),h:r?Math.round(r.height):0,border:b?getComputedStyle(b).borderTopColor:'',inCol:r?(r.right<=s.closest('.col-md-6').getBoundingClientRect().right+1):false}})()`);
       check(dp0.btn && dp0.hidden, 'জেলার জায়গায় খোঁজা-যোগ্য বাছাই-বক্স (আসল select লুকানো)');
-      check(dp0.label === 'ঢাকা', 'বর্তমান জেলা (ঢাকা) বাক্সে দেখায়: "' + dp0.label + '"');
+      check(dp0.label === ODD, 'বর্তমান জেলা (' + ODD + ') বাক্সে দেখায়: "' + dp0.label + '"');
       check(dp0.forAttr === 'districtBtn' && dp0.h >= 36 && dp0.inCol, `লেবেল বাক্সের সাথে যুক্ত, উচ্চতা ${dp0.h}px, কলামের ভেতরে`);
       const pOpen = () => ev("(()=>{const p=document.getElementById('dselPanel');return !!p&&!p.hidden})()");
       const typeQ = async (q) => { await ev(`(()=>{const i=document.getElementById('dselInput');i.value=${JSON.stringify(q)};i.dispatchEvent(new Event('input',{bubbles:true}));return 1})()`); await sleep(120); return ev("[...document.querySelectorAll('#dselList .dsel-opt .nm')].map(e=>e.textContent.trim())"); };
@@ -86,7 +88,7 @@ function send(ws, id, method, params = {}) {
       check(dg.foc && dg.n === 64 && dg.g === 8, `৬৪ জেলা, ৮ বিভাগ, সার্চ বক্সে ফোকাস (${dg.n}/${dg.g})`);
       check(dg.inView, 'প্যানেল স্ক্রিনের ভেতরে' + (w < 600 ? ' (ফুল-স্ক্রিন শিট: ' + dg.full + ')' : ''));
       if (w < 600) check(dg.full, 'মোবাইলে ফুল-স্ক্রিন শিট');
-      check(dg.sel === 'ঢাকা', 'বর্তমান জেলা তালিকায় চিহ্নিত (aria-selected)');
+      check(dg.sel === ODD, 'বর্তমান জেলা তালিকায় চিহ্নিত (aria-selected)');
       let r1 = await typeQ('chitt');  check(r1.length === 1 && r1[0] === 'চট্টগ্রাম', 'English/পুরোনো বানানে খোঁজা: "chitt" → চট্টগ্রাম');
       r1 = await typeQ('গাজী');       check(r1.length === 1 && r1[0] === 'গাজীপুর', 'বাংলায় খোঁজা: "গাজী" → গাজীপুর');
       r1 = await typeQ('sylhet');     check(r1.length === 1 && r1[0] === 'সিলেট', '"sylhet" → সিলেট');

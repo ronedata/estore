@@ -17,8 +17,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   if (!csrf_verify()) {
     $errors[] = 'সেশন মেয়াদোত্তীর্ণ। আবার চেষ্টা করুন।';
   } else {
-    $mobile = normalize_mobile((string)($_POST['mobile'] ?? ''));
-    $pass   = (string)($_POST['password'] ?? '');
+    $mobile = normalize_mobile(ps('mobile'));
+    $pass   = ps('password');
 
     if (!$mobile) $errors[] = 'বৈধ মোবাইল নম্বর দিন (যেমন 017XXXXXXXX)।';
 
@@ -41,7 +41,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     if (!$errors && $mode === 'register') {
-      $name = trim((string)($_POST['name'] ?? ''));
+      $name = trim(ps('name'));
       if (strlen($pass) < 6) $errors[] = 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।';
       if (mb_strlen($name) > 120) $errors[] = 'নাম অনেক বড়।';
 

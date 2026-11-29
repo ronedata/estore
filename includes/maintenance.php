@@ -4,7 +4,18 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>সাইট মেইনটেন্যান্স চলছে</title>
-    <link rel="icon" type="image/x-icon" href="/assets/favicon.ico">
+<?php
+$__maint_fav = defined('BASE_URL') ? BASE_URL . '/assets/favicon.ico' : '/assets/favicon.ico';
+if (function_exists('setting')) {
+  try {
+    $__maint_fav_setting = trim((string)setting('store_favicon', ''));
+    if ($__maint_fav_setting !== '' && function_exists('img_url')) {
+      $__maint_fav = img_url($__maint_fav_setting, $__maint_fav) ?: $__maint_fav;
+    }
+  } catch (Throwable $e) {}
+}
+?>
+    <link rel="icon" href="<?php echo h($__maint_fav); ?>">
     <style>
         /* CSS Variables for quick theming */
         :root {

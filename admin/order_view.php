@@ -32,7 +32,7 @@ function status_badge_class($s){
 }
 
 /* ---------- Load order ---------- */
-$id = (int)($_GET['id'] ?? 0);
+$id = safe_int($_GET['id'] ?? null, 0);
 $stm = $pdo->prepare("SELECT * FROM orders WHERE id=?");
 $stm->execute([$id]);
 $o = $stm->fetch(PDO::FETCH_ASSOC);

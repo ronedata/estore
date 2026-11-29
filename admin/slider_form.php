@@ -8,7 +8,7 @@ gate('manage_sliders');
 
 $pdo = get_pdo();
 
-$id   = (int)($_GET['id'] ?? 0);
+$id   = safe_int($_GET['id'] ?? null, 0);
 $item = [
   'id' => 0, 'placement' => 'hero', 'image' => '', 'title' => '', 'subtitle' => '',
   'btn_label' => 'Shop Now', 'btn_bg' => '#ff5252', 'link_type' => 'product',
@@ -35,14 +35,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $errors[] = 'CSRF token mismatch';
   } else {
     $placement  = in_array($_POST['placement'] ?? '', ['hero','side'], true) ? $_POST['placement'] : 'hero';
-    $title      = trim($_POST['title'] ?? '');
-    $subtitle   = trim($_POST['subtitle'] ?? '');
-    $btn_label  = trim($_POST['btn_label'] ?? 'Shop Now') ?: 'Shop Now';
-    $btn_bg     = trim($_POST['btn_bg'] ?? '#ff5252') ?: '#ff5252';
+    $title      = trim(ps('title'));
+    $subtitle   = trim(ps('subtitle'));
+    $btn_label  = trim(ps('btn_label', 'Shop Now')) ?: 'Shop Now';
+    $btn_bg     = trim(ps('btn_bg', '#ff5252')) ?: '#ff5252';
     $link_type  = in_array($_POST['link_type'] ?? '', ['product','category','url'], true) ? $_POST['link_type'] : 'product';
-    $link_value = trim($_POST['link_value'] ?? '');
-    $theme      = trim($_POST['theme'] ?? 'purple') ?: 'purple';
-    $sort_order = (int)($_POST['sort_order'] ?? 0);
+    $link_value = trim(ps('link_value'));
+    $theme      = trim(ps('theme', 'purple')) ?: 'purple';
+    $sort_order = safe_int($_POST['sort_order'] ?? null, 0);
     $active     = !empty($_POST['active']) ? 1 : 0;
     $btn_size   = in_array($_POST['btn_size'] ?? '', ['sm','md','lg'], true) ? $_POST['btn_size'] : 'md';
     $btn_pos_x  = in_array($_POST['btn_pos_x'] ?? '', ['left','center','right'], true) ? $_POST['btn_pos_x'] : 'center';

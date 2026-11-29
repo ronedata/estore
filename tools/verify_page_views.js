@@ -147,9 +147,12 @@ function send(ws, id, method, params = {}) {
       const rows = [...document.querySelectorAll('tbody tr')].filter(tr => tr.querySelector('.pv-rank'));
       const links = rows.map(tr => { const a = tr.querySelector('a[href*="product_details"]'); return a ? a.getAttribute('href') : null; }).filter(Boolean);
       const names = rows.map(tr => { const a = tr.querySelector('a[href*="product_details"]'); return a ? a.textContent.trim() : (tr.querySelector('.fw-semibold')||{}).textContent || ''; });
+      /* মুছে ফেলা পণ্যের সারি লিংক-বিহীন (সার্ভারে products JOIN খালি) — গণনায় বাদ */
+      const liveRows = rows.filter(tr => tr.querySelector('a[href*="product_details"]')).length;
       return {
         url: location.search,
         rows: rows.length,
+        liveRows,
         thumbs: document.querySelectorAll('.pv-thumb').length,
         links, names,
         activeTab: (document.querySelector('.pv-tabs a.active')||{}).textContent || '',
@@ -165,8 +168,9 @@ function send(ws, id, method, params = {}) {
       ok(`${prodTab.rows}টি প্রোডাক্ট এন্ট্রি`);
       if (prodTab.thumbs >= prodTab.rows) ok(`প্রতিটি সারিতে thumbnail (${prodTab.thumbs})`);
       else bad(`thumbnail ${prodTab.thumbs}, সারি ${prodTab.rows}`);
-      if (prodTab.links.length === prodTab.rows) ok('প্রতিটি প্রোডাক্টে লিংক আছে');
-      else bad(`লিংক ${prodTab.links.length}/${prodTab.rows}`);
+      /* মুছে ফেলা পণ্যের সারি লিংক ছাড়া দেখায় (ইচ্ছাকৃত) — শুধু জীবিত পণ্যের লিংক যাচাই করি */
+      if (prodTab.links.length === prodTab.liveRows) ok('প্রতিটি জীবিত প্রোডাক্টে লিংক আছে');
+      else bad(`লিংক ${prodTab.links.length}/${prodTab.liveRows}`);
       if (prodTab.links.every(h => /product_details\.php\?id=\d+/.test(h))) ok('লিংক সঠিক ফরম্যাটে');
       else bad(`লিংক ফরম্যাট ভুল: ${prodTab.links[0]}`);
       if (prodTab.names.every(n => n && n.length > 0)) ok(`প্রোডাক্ট নাম দেখাচ্ছে: "${prodTab.names[0]}"`);

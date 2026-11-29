@@ -6,7 +6,7 @@ if (session_status() !== PHP_SESSION_ACTIVE) session_start();
 
 $pdo = get_pdo();
 gate('manage_admin_users');
-$id = (int)($_GET['id'] ?? 0);
+$id = safe_int($_GET['id'] ?? null, 0);
 $role = null;
 $role_permissions = [];
 
@@ -28,8 +28,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         header('Location: role_form.php' . ($id > 0 ? '?id=' . $id : ''));
         exit;
     }
-    $name = trim($_POST['name'] ?? '');
-    $description = trim($_POST['description'] ?? '');
+    $name = trim(ps('name'));
+    $description = trim(ps('description'));
     $permissions = $_POST['permissions'] ?? [];
 
     if ($name) {

@@ -10,8 +10,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !csrf_verify()) {
 }
 
 try {
-  $pid = (int)($_POST['product_id'] ?? 0);
-  $qty = max(1, (int)($_POST['qty'] ?? 1));
+  $pid = safe_int($_POST['product_id'] ?? null, 0);
+  $qty = max(1, safe_int($_POST['qty'] ?? null, 1));
 
   if ($pid <= 0) { echo json_encode(['ok'=>false,'message'=>'Invalid product']); exit; }
 

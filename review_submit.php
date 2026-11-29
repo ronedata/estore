@@ -9,7 +9,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
   header('Location: '.BASE_URL.'/shop.php'); exit;
 }
 
-$pid  = (int)($_POST['product_id'] ?? 0);
+$pid  = safe_int($_POST['product_id'] ?? null, 0);
 $back = BASE_URL.'/product_details.php?id='.$pid;
 
 if ($pid <= 0) { header('Location: '.BASE_URL.'/shop.php'); exit; }
@@ -43,9 +43,9 @@ if ($dup->fetchColumn()) {
   header('Location: '.$back); exit;
 }
 
-$rating  = max(1, min(5, (int)($_POST['rating'] ?? 5)));
-$name    = trim((string)($_POST['name'] ?? ''));
-$comment = trim((string)($_POST['comment'] ?? ''));
+$rating  = max(1, min(5, safe_int($_POST['rating'] ?? null, 5)));
+$name    = trim(ps('name'));
+$comment = trim(ps('comment'));
 
 if (mb_strlen($name) > 120 || $name === '') $name = $customer['name'] ?: $customer['mobile'];
 if ($comment === '') {

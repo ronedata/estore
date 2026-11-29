@@ -46,13 +46,13 @@ if ($_SERVER['REQUEST_METHOD']==='POST' && isset($_POST['save_product'])){
   if (!csrf_verify()){
     $_SESSION['flash']=['ok'=>false,'msg'=>'Security token mismatch']; header('Location: products.php'); exit;
   }
-  $name   = trim($_POST['name'] ?? '');
-  $price  = (float)($_POST['price'] ?? 0);
-  $cat_id = (int)($_POST['category_id'] ?? 0);
-  $stock    = max(0, (int)($_POST['stock'] ?? 0));
+  $name   = trim(ps('name'));
+  $price  = safe_float($_POST['price'] ?? null, 0);
+  $cat_id = safe_int($_POST['category_id'] ?? null, 0);
+  $stock    = max(0, safe_int($_POST['stock'] ?? null, 0));
   $costPosted = array_key_exists('cost_price', $_POST);
   $costVal = $costPosted ? cs_parse_money($_POST['cost_price']) : null;
-  $badge_color = trim($_POST['badge_color'] ?? '');
+  $badge_color = trim(ps('badge_color'));
   if ($badge_color !== '' && !preg_match('/^#[0-9a-f]{6}$/i', $badge_color)) $badge_color = '';
 
   if ($costPosted && $costVal === false) {

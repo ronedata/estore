@@ -10,10 +10,10 @@ $pdo = get_pdo();
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   if (!csrf_verify()) { $_SESSION['flash']=['ok'=>false,'msg'=>'CSRF token mismatch']; header('Location: pages.php'); exit; }
 
-  $id       = (int)($_POST['id'] ?? 0);
-  $title    = trim($_POST['title'] ?? '');
-  $content  = (string)($_POST['content'] ?? '');
-  $meta     = trim($_POST['meta_description'] ?? '');
+  $id       = safe_int($_POST['id'] ?? null, 0);
+  $title    = trim(ps('title'));
+  $content  = ps('content');
+  $meta     = trim(ps('meta_description'));
   $active   = !empty($_POST['active']) ? 1 : 0;
 
   if ($id > 0 && $title !== '') {

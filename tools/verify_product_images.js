@@ -93,8 +93,17 @@ async function save(pid, files, extra = {}) {
     check(!!Z && /default\.jpg$/.test(mainOf(Z)) && imgs(Z).length === 1, 'ছবি ছাড়া নতুন পণ্যে default.jpg বসে');
     console.log('\n=== ছবি মুছে ফেললে ===');
     const first = sql(`SELECT id FROM product_images WHERE product_id=${A} ORDER BY sort_order, id LIMIT 1`);
-    r = await fetch(`${BASE}/admin/product_form.php?id=${A}&delimg=${first}`, { redirect: 'manual', headers: { Cookie: 'PHPSESSID=' + SID } });
+    const dfd = new FormData();
+    dfd.set('csrf', CSRF); dfd.set('id', String(A)); dfd.set('rm_image', first);
+    r = await fetch(`${BASE}/admin/product_form.php`, { method: 'POST', redirect: 'manual', headers: { Cookie: 'PHPSESSID=' + SID }, body: dfd });
+    check(r.status === 302, 'ছবি মোছা POST-এ সফল (redirect)');
     check(imgs(A).length === 2 && mainOf(A) === imgs(A)[0], 'একটি ছবি মুছলে বাকিগুলো থাকে, মূল ছবি ঠিক হয়');
+    const g = await fetch(`${BASE}/admin/product_form.php?id=${A}&delimg=${first}`, { redirect: 'manual', headers: { Cookie: 'PHPSESSID=' + SID } });
+    check(imgs(A).length === 2, 'GET ?delimg= আর কিছু মোছে না (৩০২/২০০, ছবি ২টিই)');
+    const noCsrf = new FormData();
+    noCsrf.set('id', String(A)); noCsrf.set('rm_image', imgs(A).length ? sql(`SELECT id FROM product_images WHERE product_id=${A} ORDER BY sort_order, id LIMIT 1`) : '0');
+    const r2 = await fetch(`${BASE}/admin/product_form.php`, { method: 'POST', redirect: 'manual', headers: { Cookie: 'PHPSESSID=' + SID }, body: noCsrf });
+    check(imgs(A).length === 2 && /products\.php/.test(r2.headers.get('location') || ''), 'CSRF ছাড়া POST → ব্লক, ছবি যায় না');
   } catch (e) { console.error('ERROR: ' + e.message); fail++; }
   finally { cleanup(); }
   check(sql('SELECT COUNT(*) FROM products') === before, 'টেস্ট শেষে পণ্যের সংখ্যা আগের মতো');

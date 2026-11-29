@@ -17,7 +17,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   $action = $_POST['action'] ?? '';
 
   if ($action === 'delete') {
-    $id = (int)($_POST['id'] ?? 0);
+    $id = safe_int($_POST['id'] ?? null, 0);
     if ($id > 0) {
       $stm = $pdo->prepare("SELECT image FROM sliders WHERE id=?");
       $stm->execute([$id]);
@@ -33,7 +33,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   }
 
   if ($action === 'toggle') {
-    $id = (int)($_POST['id'] ?? 0);
+    $id = safe_int($_POST['id'] ?? null, 0);
     if ($id > 0) {
       $pdo->prepare("UPDATE sliders SET active = 1 - active WHERE id=?")->execute([$id]);
       $_SESSION['flash'] = ['ok'=>true, 'msg'=>'স্ট্যাটাস আপডেট হয়েছে।'];

@@ -19,7 +19,7 @@ if (!csrf_verify()) {
   header('Location: stock_report.php'); exit;
 }
 
-$id = (int)($_POST['id'] ?? 0);
+$id = safe_int($_POST['id'] ?? null, 0);
 if ($id <= 0) {
   $_SESSION['flash'] = ['ok'=>false,'message'=>'Invalid product'];
   header('Location: stock_report.php'); exit;

@@ -86,9 +86,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     header('Location: categories.php'); exit;
   }
 
-  $id         = (int)($_POST['id'] ?? 0);
-  $name       = trim($_POST['name'] ?? '');
-  $sort_order = (int)($_POST['sort_order'] ?? 0);
+  $id         = safe_int($_POST['id'] ?? null, 0);
+  $name       = trim(ps('name'));
+  $sort_order = safe_int($_POST['sort_order'] ?? null, 0);
   $active     = !empty($_POST['active']) ? 1 : 0;
   $removeImg  = !empty($_POST['remove_image']);
 
@@ -142,9 +142,9 @@ if (isset($_GET['edit'])) {
 /* ভ্যালিডেশন এরর হলে ফর্মে আগের ইনপুট ধরে রাখো */
 if (!empty($errors)) {
   $edit = $edit ?: [];
-  $edit['id']         = (int)($_POST['id'] ?? 0);
-  $edit['name']       = trim($_POST['name'] ?? '');
-  $edit['sort_order'] = (int)($_POST['sort_order'] ?? 0);
+  $edit['id']         = safe_int($_POST['id'] ?? null, 0);
+  $edit['name']       = trim(ps('name'));
+  $edit['sort_order'] = safe_int($_POST['sort_order'] ?? null, 0);
   $edit['active']     = !empty($_POST['active']) ? 1 : 0;
   $edit['image']      = $imageUrl ?? '';
 }

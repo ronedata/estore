@@ -22,9 +22,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'profi
   if (!csrf_verify()) {
     $flash = 'err:সেশন মেয়াদোত্তীর্ণ।';
   } else {
-    $name    = trim((string)($_POST['name'] ?? ''));
-    $email   = trim((string)($_POST['email'] ?? ''));
-    $address = trim((string)($_POST['address'] ?? ''));
+    $name    = trim(ps('name'));
+    $email   = trim(ps('email'));
+    $address = trim(ps('address'));
 
     if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
       $flash = 'err:বৈধ ইমেইল দিন।';

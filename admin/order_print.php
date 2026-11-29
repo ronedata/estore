@@ -38,7 +38,7 @@ $STORE_EMAIL = $settings['store_email'] ?? '';
 //$STORE_ABOUT = $settings['store_about'] ?? '';
 
 /* ---------- load order ---------- */
-$id = (int)($_GET['id'] ?? 0);
+$id = safe_int($_GET['id'] ?? null, 0);
 $stm = $pdo->prepare("SELECT * FROM orders WHERE id=?");
 $stm->execute([$id]);
 $o = $stm->fetch(PDO::FETCH_ASSOC);
@@ -135,7 +135,7 @@ if ($created) {
         <?php if($STORE_PHONE) echo h($STORE_PHONE); ?></br>
         <!--<?php if($STORE_PHONE && $STORE_EMAIL) echo ' • '; ?>-->
         <?php if($STORE_EMAIL) echo h($STORE_EMAIL); ?>
-        <!--<?php if($STORE_ABOUT): ?><br><?php echo nl2br(h($STORE_ABOUT)); ?><?php endif; ?>-->
+        
       </div>
     </div>
     <table class="meta small">

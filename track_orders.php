@@ -76,7 +76,7 @@ $nm = oa_norm_mobile($mobileParam);
 if (isset($_GET['more'])) {
   header('Content-Type: application/json; charset=utf-8');
   if ($nm === null) { echo json_encode(['ok' => false]); exit; }
-  $list = trk_fetch($pdo, $nm, (int)($_GET['before'] ?? 0), true);
+  $list = trk_fetch($pdo, $nm, safe_int($_GET['before'] ?? null, 0), true);
   $more = count($list) > TRK_PAGE; $list = array_slice($list, 0, TRK_PAGE);
   $html = ''; foreach ($list as $o) $html .= trk_row_html($pdo, $o);
   echo json_encode(['ok' => true, 'html' => $html, 'more' => $more, 'last' => $list ? (int)end($list)['id'] : 0], JSON_UNESCAPED_UNICODE);

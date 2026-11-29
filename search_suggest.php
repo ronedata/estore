@@ -2,7 +2,7 @@
 require_once __DIR__.'/includes/config.php';
 header('Content-Type: application/json; charset=UTF-8');
 
-$q = trim($_GET['q'] ?? '');
+$q = trim(qs('q'));
 if (mb_strlen($q) < 2) { echo json_encode([]); exit; }
 
 $pdo = get_pdo();

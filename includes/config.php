@@ -160,6 +160,35 @@ function h($s){ return htmlspecialchars(is_scalar($s) ? (string)$s : '', ENT_QUO
 function money_bd($n){ return '৳'.number_format((float)$n, 0); }
 function today(){ return date('Y-m-d'); }
 
+/* GET/POST থেকে নিরাপদ স্ক্যালার স্ট্রিং।
+   `?q[]=x` পাঠালে trim(array) → TypeError → ফ্যাটাল ৫০০ হতো; এখানে অ্যারে বাদ পড়ে। */
+if (!function_exists('qs')) {
+  function qs(string $key, $default = ''): string {
+    $v = $_GET[$key] ?? null;
+    return is_scalar($v) ? (string)$v : (is_scalar($default) ? (string)$default : '');
+  }
+}
+if (!function_exists('ps')) {
+  function ps(string $key, $default = ''): string {
+    $v = $_POST[$key] ?? null;
+    return is_scalar($v) ? (string)$v : (is_scalar($default) ? (string)$default : '');
+  }
+}
+
+/* সংখ্যায় রূপান্তর, কিন্তু ইনপুট অ্যারে/অবজেক্ট হলে ডিফল্ট।
+   PHP-তে (int)array === 1, (float)array === 1.0 — `price[]=…` পাঠালে পণ্য ১ টাকায়
+   সেভ হয়ে যেত (নীরব ভুল ডেটা)। নিচের দুটো সেই ফাঁদ বন্ধ করে। */
+if (!function_exists('safe_int')) {
+  function safe_int($v, int $default = 0): int {
+    return is_scalar($v) && !is_bool($v) ? (int)$v : $default;
+  }
+}
+if (!function_exists('safe_float')) {
+  function safe_float($v, float $default = 0.0): float {
+    return is_scalar($v) && !is_bool($v) ? (float)$v : $default;
+  }
+}
+
 /* ---------- CSRF (frontend forms) ---------- */
 if (!function_exists('csrf_token')) {
   function csrf_token(): string {
@@ -412,5 +441,9 @@ try { ensure_estore_schema_v15(get_pdo()); } catch (Throwable $e) { /* DB unavai
 // ---------- eStore V16 schema (courier columns, courier_logs, manage_courier; Steadfast বন্ধ অবস্থায়) ----------
 require_once __DIR__ . '/schema_v16.php';
 try { ensure_estore_schema_v16(get_pdo()); } catch (Throwable $e) { /* DB unavailable */ }
+
+// ---------- eStore V17 schema (orders.created_at / mobile / status ইনডেক্স) ----------
+require_once __DIR__ . '/schema_v17.php';
+try { ensure_estore_schema_v17(get_pdo()); } catch (Throwable $e) { /* DB unavailable */ }
 
 ?>

@@ -28,7 +28,7 @@ function respond($ok, $message, $code = 200, $redirect = 'products.php') {
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') respond(false, 'Method not allowed', 405);
 if (!csrf_verify()) respond(false, 'CSRF token mismatch', 400);
 
-$id = (int)($_POST['id'] ?? 0);
+$id = safe_int($_POST['id'] ?? null, 0);
 if ($id <= 0) respond(false, 'Invalid product id', 400);
 
 /* ----------------- File helpers ----------------- */

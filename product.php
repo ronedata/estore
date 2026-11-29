@@ -3,7 +3,7 @@ require_once __DIR__.'/includes/config.php';
 $pdo = get_pdo();
 
 /* ---------- Product ---------- */
-$id = (int)($_GET['id'] ?? 0);
+$id = safe_int($_GET['id'] ?? null, 0);
 $stm = $pdo->prepare("
   SELECT p.*, c.name AS cat_name
   FROM products p
@@ -478,12 +478,19 @@ include __DIR__.'/includes/partials_header.php';
     </div>
   </div>
 </div>
-<div id="toastStack" aria-live="polite" aria-atomic="false"></div>
-
 <script>
 /* ---------- Toast Helper (index.php-র মতো) --------- */
+/* header-এ ইতিমধ্যে #toastStack আছে — দ্বিতীয়টি বানালে একই id দুইবার হয় ও
+   পেজে ভাসমান খালি স্তর থাকে; বিদ্যমানটাই ব্যবহার করি। */
 (function(){
-  const stack = document.getElementById('toastStack');
+  let stack = document.getElementById('toastStack');
+  if (!stack) {
+    stack = document.createElement('div');
+    stack.id = 'toastStack';
+    stack.setAttribute('aria-live', 'polite');
+    stack.setAttribute('aria-atomic', 'false');
+    document.body.appendChild(stack);
+  }
   function icon(type){
     if(type==='success'){return '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9.55 18.05L3.5 12l1.4-1.4l4.65 4.6L19.1 5.65L20.5 7.05z"/></svg>';}
     if(type==='error'){return '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="m12 2 9 9-9 9-9-9zm-1 7h2v4h-2zm0 6h2v2h-2z"/></svg>';}

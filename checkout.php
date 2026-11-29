@@ -10,7 +10,7 @@ function bn_num($n){ return (string)(int)$n; }
 /* ---- "Buy Now" ---- */
 if (isset($_GET['buy'])) {
   $buyId = (int)$_GET['buy'];
-  $qty   = max(1, (int)($_GET['qty'] ?? 1));
+  $qty   = max(1, safe_int($_GET['qty'] ?? null, 1));
   $_SESSION['cart'] = [$buyId => $qty];
 }
 

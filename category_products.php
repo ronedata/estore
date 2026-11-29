@@ -4,8 +4,8 @@ require_once __DIR__.'/includes/config.php';
 require_once __DIR__.'/includes/functions.php';
 
 $pdo = get_pdo();
-$cat  = (int)($_GET['id'] ?? 0);
-$page = max(1, (int)($_GET['page'] ?? 1));
+$cat  = safe_int($_GET['id'] ?? null, 0);
+$page = max(1, safe_int($_GET['page'] ?? null, 1));
 $perPage = 20;
 
 $cs = $pdo->prepare("SELECT id, name, image FROM categories WHERE id=?");

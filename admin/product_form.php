@@ -129,14 +129,17 @@ if (!is_dir(pf_uploads_dir_abs())) { @mkdir(pf_uploads_dir_abs(), 0777, true); }
 define('DEFAULT_IMG_URL', pf_uploads_url_base().'/default.jpg');
 
 /* ------------ ID ------------ */
-$id = (int)($_GET['id'] ?? 0);
+$id = safe_int($_GET['id'] ?? null, 0);
 $copySrcId = ($id === 0 && isset($_GET['copy']) && is_string($_GET['copy']) && ctype_digit($_GET['copy'])) ? (int)$_GET['copy'] : 0;
 
 /* ========================
-   Delete a single image (DB + file) — (GET keep as-is)
+   Delete a single image (DB + file) — POST + CSRF
    ======================== */
-if (isset($_GET['delimg']) && $id>0){
-  $imgId=(int)$_GET['delimg'];
+if ($_SERVER['REQUEST_METHOD']==='POST' && isset($_POST['rm_image'])){
+  if (!csrf_verify()) { $_SESSION['flash']=['ok'=>false,'msg'=>'CSRF token mismatch']; header('Location: products.php'); exit; }
+  $id    = safe_int($_POST['id'] ?? 0);
+  $imgId = safe_int($_POST['rm_image'] ?? 0);
+  if ($id <= 0 || $imgId <= 0) { header('Location: products.php'); exit; }
   $stm=$pdo->prepare("SELECT image FROM product_images WHERE id=? AND product_id=?");
   $stm->execute([$imgId,$id]); $imgUrl=$stm->fetchColumn();
   if ($imgUrl){
@@ -160,7 +163,7 @@ if (isset($_GET['delimg']) && $id>0){
    ======================== */
 if ($_SERVER['REQUEST_METHOD']==='POST' && isset($_POST['rm_video_file'])){
   if (!csrf_verify()) { $_SESSION['flash']=['ok'=>false,'msg'=>'CSRF token mismatch']; header('Location: products.php'); exit; }
-  $pid=(int)($_POST['id'] ?? 0);
+  $pid=safe_int($_POST['id'] ?? null, 0);
   if ($pid>0){
     try{
       $row=$pdo->prepare("SELECT id,url FROM product_videos WHERE product_id=? AND type='file' LIMIT 1");
@@ -175,7 +178,7 @@ if ($_SERVER['REQUEST_METHOD']==='POST' && isset($_POST['rm_video_file'])){
 }
 if ($_SERVER['REQUEST_METHOD']==='POST' && isset($_POST['rm_video_yt'])){
   if (!csrf_verify()) { $_SESSION['flash']=['ok'=>false,'msg'=>'CSRF token mismatch']; header('Location: products.php'); exit; }
-  $pid=(int)($_POST['id'] ?? 0);
+  $pid=safe_int($_POST['id'] ?? null, 0);
   if ($pid>0){
     try{ $pdo->prepare("DELETE FROM product_videos WHERE product_id=? AND type='youtube'")->execute([$pid]); }catch(Throwable $e){}
   }
@@ -189,19 +192,19 @@ if ($_SERVER['REQUEST_METHOD']==='POST' && isset($_POST['save_product'])){
   if (!csrf_verify()){
     $_SESSION['flash']=['ok'=>false,'msg'=>'সিকিউরিটি টোকেন মিলেনি']; header('Location: products.php'); exit;
   }
-  $pid    = (int)($_POST['id'] ?? 0);
-  $name   = trim($_POST['name'] ?? '');
-  $cat    = (int)($_POST['category_id'] ?? 0);
-  $price  = (float)($_POST['price'] ?? 0);
+  $pid    = safe_int($_POST['id'] ?? null, 0);
+  $name   = trim(ps('name'));
+  $cat    = safe_int($_POST['category_id'] ?? null, 0);
+  $price  = safe_float($_POST['price'] ?? null, 0);
   $compare= ($_POST['compare_at_price']!=='') ? (float)$_POST['compare_at_price'] : null;
-  $stock  = (int)($_POST['stock'] ?? 0);
-  $tagsIn = trim($_POST['tags'] ?? '');
-  $specs  = trim($_POST['specifications'] ?? '');
-  $desc   = trim($_POST['description'] ?? '');
+  $stock  = safe_int($_POST['stock'] ?? null, 0);
+  $tagsIn = trim(ps('tags'));
+  $specs  = trim(ps('specifications'));
+  $desc   = trim(ps('description'));
   $active = isset($_POST['active']) ? 1 : 0;
-  $badge_color = trim($_POST['badge_color'] ?? '');
+  $badge_color = trim(ps('badge_color'));
   if ($badge_color !== '' && !preg_match('/^#[0-9a-f]{6}$/i', $badge_color)) $badge_color = '';
-  $youtube_url = trim($_POST['youtube_url'] ?? '');
+  $youtube_url = trim(ps('youtube_url'));
 
   $costPosted = array_key_exists('cost_price', $_POST);
   $costVal = $costPosted ? cs_parse_money($_POST['cost_price']) : null;
@@ -593,8 +596,12 @@ require_once __DIR__.'/header.php';
             <?php foreach($images as $im): ?>
               <div class="img-chip">
                 <img src="<?php echo h($im['image']); ?>" class="thumb" alt="">
-                <a href="?id=<?php echo (int)($edit['id']); ?>&delimg=<?php echo (int)$im['id']; ?>"
-                   class="btn btn-sm btn-danger btn-del" title="এই ছবি ডিলিট করুন">×</a>
+                <form method="post" action="product_form.php" class="d-inline" onsubmit="return confirm('এই ছবিটি ডিলিট করবেন?');">
+                  <input type="hidden" name="csrf" value="<?php echo h($_SESSION['csrf']); ?>">
+                  <input type="hidden" name="id" value="<?php echo (int)($edit['id']); ?>">
+                  <input type="hidden" name="rm_image" value="<?php echo (int)$im['id']; ?>">
+                  <button type="submit" class="btn btn-sm btn-danger btn-del" title="এই ছবি ডিলিট করুন" aria-label="ছবি ডিলিট করুন">&times;</button>
+                </form>
               </div>
             <?php endforeach; ?>
           </div>

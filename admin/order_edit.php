@@ -29,7 +29,7 @@ $STATUSES = ['pending','processing','shipped','delivered','cancelled'];
 $AREAS    = ['dhaka' => 'Dhaka', 'nationwide' => 'Nationwide'];
 
 /* ---------- Load order ---------- */
-$id       = (int)($_GET['id'] ?? 0);
+$id       = safe_int($_GET['id'] ?? null, 0);
 $returnQS = trim($_GET['return'] ?? '');
 
 $stm = $pdo->prepare("SELECT * FROM orders WHERE id=?");
@@ -58,10 +58,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['save']) || isset($_P
     header('Location: orders.php'.($returnQS ? '?'.$returnQS : '')); exit;
   }
 
-  $customer_name = trim($_POST['customer_name'] ?? '');
-  $mobile        = trim($_POST['mobile'] ?? '');
-  $address       = trim($_POST['address'] ?? '');
-  $note          = trim($_POST['note'] ?? '');
+  $customer_name = trim(ps('customer_name'));
+  $mobile        = trim(ps('mobile'));
+  $address       = trim(ps('address'));
+  $note          = trim(ps('note'));
   /* জেলা বাছা হলে (বৈধ id) জেলা ও এলাকা বদলায়; ফাঁকা রাখলে (পুরোনো অর্ডার) আগেরটাই থাকে */
   $shipping_area     = (string)($o['shipping_area'] ?? 'dhaka');
   $shipping_district = $o['shipping_district'] ?? null;
@@ -70,7 +70,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['save']) || isset($_P
     $dRow = dl_get($pdo, $postedDid);
     if ($dRow) { $shipping_district = (string)$dRow['name_bn']; $shipping_area = dl_area_of($dRow); }
   }
-  $shipping_fee  = (float)($_POST['shipping_fee'] ?? 0);
+  $shipping_fee  = safe_float($_POST['shipping_fee'] ?? null, 0);
   $status        = $_POST['status'] ?? $o['status'];
 
   // Basic validations

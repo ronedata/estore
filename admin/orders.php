@@ -33,7 +33,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_status'])) {
     $_SESSION['flash'] = ['ok' => false, 'message' => 'CSRF token mismatch'];
     header('Location: orders.php'); exit;
   }
-  $oid    = (int)($_POST['order_id'] ?? 0);
+  $oid    = safe_int($_POST['order_id'] ?? null, 0);
   $status = $_POST['status'] ?? '';
   $return = $_POST['return'] ?? ''; // keep filters via querystring
 
@@ -68,17 +68,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_status'])) {
 }
 
 /* ---------- Filters (GET) ---------- */
-$q      = trim($_GET['q'] ?? '');
-$from   = $_GET['from'] ?? today();
-$to     = $_GET['to']   ?? today();
-$fstat  = $_GET['status'] ?? 'all';
-$page   = max(1, (int)($_GET['page'] ?? 1));
+/* তারিখ: ভুল/অনুপস্থিত হলে শেষ ৩০ দিন (আগে শুধু আজকের ছিল — পুরোনো অর্ডার খুঁজতে গিয়ে বিভ্রান্তি) */
+$valid_date = static function ($v): ?string {
+  if (!is_string($v)) return null;
+  $v = trim($v);
+  if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $v, $m)) return null;
+  return checkdate((int)$m[2], (int)$m[3], (int)$m[1]) ? $v : null;
+};
+$q      = trim(qs('q'));
+$from   = $valid_date($_GET['from'] ?? null) ?? date('Y-m-d', strtotime('-29 days'));
+$to     = $valid_date($_GET['to'] ?? null)   ?? today();
+if ($from > $to) { [$from, $to] = [$to, $from]; }
+$fstat  = is_string($_GET['status'] ?? null) ? $_GET['status'] : 'all';
+$page   = max(1, safe_int($_GET['page'] ?? null, 1));
 $per_page = 10; // প্রতি পৃষ্ঠায় আইটেম সংখ্যা
 $offset = ($page - 1) * $per_page;
-$current_url_params = $_GET; // পেজিনেশন লিঙ্কের জন্য
+$current_url_params = ['q' => $q, 'from' => $from, 'to' => $to, 'status' => in_array($fstat, $STATUSES, true) ? $fstat : 'all'];
 
-$where  = "DATE(created_at) BETWEEN ? AND ?";
-$params = [$from, $to];
+/* ইনডেক্স ব্যবহারযোগ্য রেঞ্জ (DATE() ফাংশন কল নেই) — schema_v17 */
+$where  = "created_at >= ? AND created_at < ?";
+$params = [$from . ' 00:00:00', date('Y-m-d', strtotime($to . ' +1 day')) . ' 00:00:00'];
 
 if ($q !== '') {
   $where .= " AND (order_code LIKE ? OR customer_name LIKE ? OR mobile LIKE ?)";
@@ -172,7 +181,15 @@ require_once __DIR__ . '/header.php';
 <?php endif; ?>
 
 <div class="d-flex justify-content-between align-items-center mb-3">
-  <h5 class="m-0">অর্ডার ব্যবস্থাপনা</h5>
+  <div>
+    <h5 class="m-0">অর্ডার ব্যবস্থাপনা</h5>
+    <div class="small text-muted" id="ordRangeHint"><?php
+      $rangeGiven = $valid_date($_GET['from'] ?? null) !== null || $valid_date($_GET['to'] ?? null) !== null;
+      echo $rangeGiven
+        ? h(date('d M Y', strtotime($from)) . ' — ' . date('d M Y', strtotime($to)) . ' (' . (int)$total_rows . 'টি)')
+        : 'শেষ ৩০ দিনের অর্ডার দেখানো হচ্ছে — নির্দিষ্ট সময় চাইলে তারিখ বদলান';
+    ?></div>
+  </div>
   <a class="btn btn-outline-secondary" href="orders.php?from=<?php echo h(today()); ?>&to=<?php echo h(today()); ?>&status=all">
     আজকের অর্ডার
   </a>
