@@ -75,6 +75,7 @@ require_once __DIR__.'/header.php';
         <h5 class="card-title m-0">ইউজার লিস্ট</h5>
         <a href="roles.php" class="btn btn-sm btn-outline-primary">রোল ম্যানেজ করুন</a>
       </div>
+      <div class="table-responsive">
       <table class="table table-striped align-middle mb-0">
         <thead><tr><th>ID</th><th>Username</th><th>Role</th><th class="text-end">Action</th></tr></thead>
         <tbody>
@@ -112,6 +113,7 @@ require_once __DIR__.'/header.php';
           <?php endforeach; ?>
         </tbody>
       </table>
+        </div>
     </div></div>
   </div>
 </div>

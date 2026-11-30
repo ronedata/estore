@@ -7,14 +7,10 @@ gate('view_dashboard'); // <-- পারমিশন চেক
 require_once __DIR__.'/header.php';
 $pdo = get_pdo();
 require_once __DIR__.'/../includes/reports.php';
-require_once __DIR__.'/../includes/finance.php';
 
 /* ---- Fallback helpers (if not loaded globally) ---- */
 if (!function_exists('h')) {
   function h($v){ return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); }
-}
-if (!function_exists('money_bd')) {
-  function money_bd($n){ $n=(float)$n; $n=round($n); return '৳'.number_format($n,0,'',','); }
 }
 if (!function_exists('today')) {
   function today(){ return date('Y-m-d'); }
@@ -36,13 +32,13 @@ try {
 $td = today();
 $yd = date('Y-m-d', strtotime('-1 day'));
 $dayStat = function (string $d) use ($pdo): array {
-  $s = $pdo->prepare("SELECT COUNT(*), COALESCE(SUM(CASE WHEN status<>'cancelled' THEN total END),0), COALESCE(SUM(status='pending'),0) FROM orders WHERE DATE(created_at)=?");
+  $s = $pdo->prepare("SELECT COUNT(*), COALESCE(SUM(status='pending'),0) FROM orders WHERE DATE(created_at)=?");
   $s->execute([$d]);
-  [$n, $rev, $pend] = $s->fetch(PDO::FETCH_NUM);
-  return ['orders' => (int)$n, 'revenue' => (float)$rev, 'pending' => (int)$pend];
+  [$n, $pend] = $s->fetch(PDO::FETCH_NUM);
+  return ['orders' => (int)$n, 'pending' => (int)$pend];
 };
 $dToday = $dayStat($td); $dYest = $dayStat($yd);
-$orders_today = $dToday['orders']; $revenue_today = $dToday['revenue']; $pending_today = $dToday['pending'];
+$orders_today = $dToday['orders']; $pending_today = $dToday['pending'];
 
 $stm = $pdo->prepare("SELECT COUNT(*) FROM products WHERE stock <= ?");
 $stm->execute([$LOW_STOCK]); $low_stock_count = (int)$stm->fetchColumn();
@@ -58,8 +54,10 @@ $delta = function (float $cur, float $prev): array {
 };
 
 /* ---- বিক্রয় বিশ্লেষণ (শুধু রিপোর্ট-পারমিশন থাকলে) ---- */
+/* ড্যাশবোর্ডে টাকার হিসাব দেখানো হয় না — শুধু সংখ্যা/পরিমাণ; আয়-ব্যয় রিপোর্টে */
 $showSales = can('view_reports');
-$mSum = $pSum = $mCats = $series = $mPnl = $mStatus = null;
+$mSum = $pSum = $mCats = $mStatus = null;
+$monthItems = 0;
 if ($showSales) {
   try {
     $mRange = rp_parse_range(['type' => 'monthly']);
@@ -67,9 +65,11 @@ if ($showSales) {
     $mSum = rp_summary($pdo, $mRange);
     $pSum = rp_summary($pdo, $pRange);
     $mCats = array_slice(rp_sales_by_category($pdo, $mRange), 0, 5);
-    $series = rp_monthly_series($pdo, 6);
-    $mPnl = fi_pnl($pdo, $mRange, 'all');
     $mStatus = rp_by_status($pdo, $mRange);
+    $ms = $pdo->prepare("SELECT COALESCE(SUM(oi.qty),0) FROM order_items oi JOIN orders o ON o.id=oi.order_id
+                         WHERE o.status<>'cancelled' AND o.created_at >= ? AND o.created_at < ?");
+    $ms->execute([$mRange['from'] . ' 00:00:00', date('Y-m-d', strtotime($mRange['to'] . ' +1 day')) . ' 00:00:00']);
+    $monthItems = (int)$ms->fetchColumn();
   } catch (Throwable $e) { $showSales = false; }
 }
 
@@ -178,15 +178,6 @@ $qa = array_values(array_filter($qa, fn($x) => can($x[0])));
   .alert-row .cnt{ margin-left:auto; font-weight:800; font-size:1.05rem; }
   .ai-red{ background:#fee2e2; color:#dc2626; } .ai-amber{ background:#fef3c7; color:#d97706; } .ai-slate{ background:#e2e8f0; color:#475569; } .ai-blue{ background:#dbeafe; color:#2563eb; }
 
-  /* চার্ট */
-  #dashChart{ position:relative; height:190px; padding-top:6px;
-    background:repeating-linear-gradient(to top, transparent 0, transparent 37px, #eef2f7 37px, #eef2f7 38px); }
-  #dashChart .bar-col{ height:100%; min-width:0; }
-  #dashChart .bar{ width:68%; max-width:56px; border-radius:10px 10px 0 0; background:linear-gradient(180deg,#818cf8,#4f46e5); transition:filter .15s; }
-  #dashChart .bar-col:hover .bar{ filter:brightness(1.1); }
-  #dashChart .bar.now{ background:linear-gradient(180deg,#34d399,#059669); }
-  #dashChart .bar.zero{ opacity:.25; }
-
   /* ডোনাট */
   .donut{ width:132px; height:132px; border-radius:50%; position:relative; flex:0 0 auto; }
   .donut::after{ content:""; position:absolute; inset:24px; background:#fff; border-radius:50%; box-shadow:inset 0 0 0 1px #eef2f7; }
@@ -214,6 +205,14 @@ $qa = array_values(array_filter($qa, fn($x) => can($x[0])));
   .table-responsive{ overflow-x:auto; }
   @media (max-width: 576px){
     .dash-hero{ padding:16px; } .kpi-value{ font-size:1.2rem; } .kpi-icon{ width:40px; height:40px; }
+    /* KPI কার্ড: ছোট স্ক্রিনে আইকন/padding কমিয়ে লেখাকে জায়গা দেওয়া —
+       নইলে "আজকের অর্ডার" দুই লাইনে ভাঙে আর "গতকাল ০টি" ব্যাজ থেকে আলাদা হয়ে যায় */
+    .kpi-card .p-3{ padding:10px !important; gap:8px !important; }
+    .kpi-icon{ width:34px; height:34px; border-radius:10px; font-size:.9rem; }
+    .kpi-label{ font-size:.74rem; line-height:1.25; }
+    .kpi-value{ font-size:1.15rem; }
+    .kpi-sub{ font-size:.7rem; line-height:1.35; }
+    .delta{ font-size:.68rem; padding:0 6px; }
     .table-responsive{ border:0; }
     table.ord-table{ display:block; } table.ord-table thead{ display:none; } table.ord-table tbody{ display:block; }
     table.ord-table tr{ display:block; background:#fff; border:1px solid #e9ecef; border-radius:12px; padding:12px; margin:10px; box-shadow:0 6px 16px rgba(2,8,23,.04); }
@@ -233,17 +232,17 @@ $qa = array_values(array_filter($qa, fn($x) => can($x[0])));
       <div>
         <span class="chip"><i class="fa-regular fa-calendar"></i> <?php echo h(date('l, d M Y')); ?></span>
         <span class="chip"><i class="fa-solid fa-receipt"></i> আজ <?php echo $orders_today; ?>টি অর্ডার</span>
-        <span class="chip"><i class="fa-solid fa-sack-dollar"></i> <?php echo money_bd($revenue_today); ?></span>
+        <span class="chip"><i class="fa-solid fa-hourglass-half"></i> <?php echo $pending_today; ?>টি পেন্ডিং</span>
       </div>
     </div>
   </div>
 </div>
 
 <!-- আজকের KPI -->
-<?php [$dOrdDir, $dOrdTxt] = $delta((float)$dToday['orders'], (float)$dYest['orders']); [$dRevDir, $dRevTxt] = $delta($dToday['revenue'], $dYest['revenue']);
+<?php [$dOrdDir, $dOrdTxt] = $delta((float)$dToday['orders'], (float)$dYest['orders']);
 $arrow = ['up' => '▲', 'down' => '▼', 'flat' => '■', 'new' => '★', 'none' => '']; ?>
 <div class="row g-3 mb-3" id="dashToday">
-  <div class="col-6 col-xl-3">
+  <div class="col-6 col-xl-4">
     <div class="dcard kpi-card"><div class="p-3 d-flex align-items-center gap-3">
       <span class="kpi-icon ic-blue"><i class="fa-solid fa-receipt"></i></span>
       <div class="min-w-0">
@@ -253,17 +252,7 @@ $arrow = ['up' => '▲', 'down' => '▼', 'flat' => '■', 'new' => '★', 'none
       </div>
     </div></div>
   </div>
-  <div class="col-6 col-xl-3">
-    <div class="dcard kpi-card"><div class="p-3 d-flex align-items-center gap-3">
-      <span class="kpi-icon ic-cyan"><i class="fa-solid fa-sack-dollar"></i></span>
-      <div class="min-w-0">
-        <div class="kpi-label">আজকের রেভিনিউ</div>
-        <div class="kpi-value" id="kRevenueToday"><?php echo money_bd($revenue_today); ?></div>
-        <div class="kpi-sub"><span class="delta <?php echo $dRevDir; ?>"><?php echo $arrow[$dRevDir] . ' ' . h($dRevTxt); ?></span> গতকাল <?php echo money_bd($dYest['revenue']); ?></div>
-      </div>
-    </div></div>
-  </div>
-  <div class="col-6 col-xl-3">
+  <div class="col-6 col-xl-4">
     <div class="dcard kpi-card"><div class="p-3 d-flex align-items-center gap-3">
       <span class="kpi-icon ic-amber"><i class="fa-solid fa-clock"></i></span>
       <div class="min-w-0">
@@ -273,7 +262,7 @@ $arrow = ['up' => '▲', 'down' => '▼', 'flat' => '■', 'new' => '★', 'none
       </div>
     </div></div>
   </div>
-  <div class="col-6 col-xl-3">
+  <div class="col-6 col-xl-4">
     <div class="dcard kpi-card"><div class="p-3 d-flex align-items-center gap-3">
       <span class="kpi-icon ic-green"><i class="fa-solid fa-box-open"></i></span>
       <div class="min-w-0">
@@ -286,80 +275,63 @@ $arrow = ['up' => '▲', 'down' => '▼', 'flat' => '■', 'new' => '★', 'none
 </div>
 
 <?php if ($showSales):
-  [$mRevDir, $mRevTxt] = $delta((float)$mSum['revenue'], (float)$pSum['revenue']);
   [$mOrdDir, $mOrdTxt] = $delta((float)$mSum['valid'], (float)$pSum['valid']);
-  $unk = (int)($mPnl['unknown_lines'] ?? 0);
 ?>
-<!-- এই মাসের বিক্রয় -->
+<!-- এই মাসের অর্ডার (টাকার হিসাব নয় — তা রিপোর্টে) -->
 <div class="row g-3 mb-3" id="dashSales">
-  <div class="col-6 col-xl-3">
-    <div class="dcard kpi-card"><div class="p-3 d-flex align-items-center gap-3">
-      <span class="kpi-icon ic-indigo"><i class="fa-solid fa-chart-line"></i></span>
-      <div class="min-w-0"><div class="kpi-label">এই মাসের রাজস্ব</div><div class="kpi-value" id="dMonthRevenue"><?php echo money_bd($mSum['revenue']); ?></div>
-        <div class="kpi-sub"><span class="delta <?php echo $mRevDir; ?>"><?php echo $arrow[$mRevDir] . ' ' . h($mRevTxt); ?></span> গত মাসের তুলনায়</div></div>
-    </div></div>
-  </div>
-  <div class="col-6 col-xl-3">
-    <div class="dcard kpi-card"><div class="p-3 d-flex align-items-center gap-3">
-      <span class="kpi-icon ic-emerald"><i class="fa-solid fa-coins"></i></span>
-      <div class="min-w-0"><div class="kpi-label">এই মাসের নিট লাভ<?php echo $unk > 0 ? ' *' : ''; ?></div>
-        <div class="kpi-value <?php echo $mPnl['net'] < 0 ? 'text-danger' : ''; ?>" id="dMonthNet"><?php echo ($mPnl['net'] < 0 ? '−' : '') . money_bd(abs($mPnl['net'])); ?></div>
-        <div class="kpi-sub"><a href="report_profit.php"><?php echo $unk > 0 ? '* ক্রয়মূল্য অজানা আইটেম আছে — ' : ''; ?>লাভ-ক্ষতি দেখুন</a></div></div>
-    </div></div>
-  </div>
-  <div class="col-6 col-xl-3">
-    <div class="dcard kpi-card"><div class="p-3 d-flex align-items-center gap-3">
+  <div class="col-12 col-lg-4">
+    <div class="dcard kpi-card h-100"><div class="p-3 d-flex align-items-center gap-3">
       <span class="kpi-icon ic-violet"><i class="fa-solid fa-cart-shopping"></i></span>
-      <div class="min-w-0"><div class="kpi-label">এই মাসের অর্ডার</div><div class="kpi-value" id="dMonthOrders"><?php echo (int)$mSum['valid']; ?></div>
-        <div class="kpi-sub"><span class="delta <?php echo $mOrdDir; ?>"><?php echo $arrow[$mOrdDir] . ' ' . h($mOrdTxt); ?></span> বাতিল <?php echo (int)$mSum['cancelled']; ?>টি</div></div>
-    </div></div>
-  </div>
-  <div class="col-6 col-xl-3">
-    <div class="dcard kpi-card"><div class="p-3 d-flex align-items-center gap-3">
-      <span class="kpi-icon ic-rose"><i class="fa-solid fa-scale-balanced"></i></span>
-      <div class="min-w-0"><div class="kpi-label">এই মাসের গড় অর্ডার</div><div class="kpi-value" id="dMonthAvg"><?php echo money_bd($mSum['avg']); ?></div>
-        <div class="kpi-sub"><a href="report_orders.php">পূর্ণ রিপোর্ট</a></div></div>
-    </div></div>
-  </div>
-
-  <div class="col-12 col-lg-7">
-    <div class="dcard h-100"><div class="p-3">
-      <div class="d-flex justify-content-between align-items-center mb-2"><div><h6 class="sec-title">মাসিক বিক্রি</h6><div class="sec-sub">শেষ ৬ মাসের রাজস্ব (বাতিল বাদে)</div></div></div>
-      <?php $maxRev = 0; foreach ($series as $sp) $maxRev = max($maxRev, $sp['revenue']); $lastIdx = count($series) - 1; ?>
-      <div class="d-flex align-items-end gap-2" id="dashChart">
-        <?php foreach ($series as $i => $sp): $hp = $maxRev > 0 ? max(3, round($sp['revenue'] / $maxRev * 78)) : 3; ?>
-          <div class="bar-col flex-fill d-flex flex-column justify-content-end align-items-center">
-            <div class="small text-muted" style="font-size:11px;min-height:16px"><?php echo $sp['revenue'] > 0 ? money_bd($sp['revenue']) : ''; ?></div>
-            <div class="bar<?php echo $i === $lastIdx ? ' now' : ''; ?><?php echo $sp['revenue'] > 0 ? '' : ' zero'; ?>" style="height:<?php echo $hp; ?>%" title="<?php echo h($sp['label'] . ': ' . money_bd($sp['revenue']) . ' (' . $sp['orders'] . 'টি)'); ?>"></div>
-            <div class="small mt-1" style="font-size:11px;<?php echo $i === $lastIdx ? 'font-weight:700;color:#059669' : ''; ?>"><?php echo h($sp['label']); ?></div>
-          </div>
-        <?php endforeach; ?>
+      <div class="min-w-0">
+        <div class="kpi-label">এই মাসের অর্ডার</div>
+        <div class="kpi-value" id="dMonthOrders"><?php echo (int)$mSum['valid']; ?></div>
+        <div class="kpi-sub"><span class="delta <?php echo $mOrdDir; ?>"><?php echo $arrow[$mOrdDir] . ' ' . h($mOrdTxt); ?></span> গত মাসের তুলনায় · বাতিল <?php echo (int)$mSum['cancelled']; ?>টি</div>
       </div>
     </div></div>
   </div>
-  <div class="col-12 col-lg-5">
+  <div class="col-12 col-lg-4">
+    <div class="dcard kpi-card h-100"><div class="p-3 d-flex align-items-center gap-3">
+      <span class="kpi-icon ic-emerald"><i class="fa-solid fa-boxes-stacked"></i></span>
+      <div class="min-w-0">
+        <div class="kpi-label">এই মাসে বিক্রি হওয়া পণ্য</div>
+        <div class="kpi-value" id="dMonthItems"><?php echo (int)$monthItems; ?></div>
+        <div class="kpi-sub">পিস (বাতিল বাদে)</div>
+      </div>
+    </div></div>
+  </div>
+  <div class="col-12 col-lg-4">
+    <div class="dcard kpi-card h-100"><div class="p-3 d-flex align-items-center gap-3">
+      <span class="kpi-icon ic-indigo"><i class="fa-solid fa-chart-simple"></i></span>
+      <div class="min-w-0">
+        <div class="kpi-label">এই মাসের অর্ডার-অবস্থা</div>
+        <div class="kpi-value" id="dMonthDelivered"><?php echo (int)($mStatus['delivered']['count'] ?? 0); ?></div>
+        <div class="kpi-sub">ডেলিভারি হয়েছে · <a href="report_orders.php">রিপোর্ট</a></div>
+      </div>
+    </div></div>
+  </div>
+
+  <div class="col-12 col-lg-6">
     <div class="dcard h-100"><div class="p-3">
-      <h6 class="sec-title">ক্যাটেগরি অনুযায়ী বিক্রি</h6><div class="sec-sub mb-3">এই মাস</div>
+      <h6 class="sec-title">ক্যাটেগরি অনুযায়ী বিক্রি</h6><div class="sec-sub mb-3">এই মাস · কোন ক্যাটেগরির কত পিস</div>
       <?php if (!$mCats): ?><div class="text-muted small" id="dashNoCats">এই মাসে এখনো কোনো বিক্রি নেই</div>
       <?php else:
         $palette = ['#4f46e5', '#0891b2', '#16a34a', '#d97706', '#e11d48'];
-        $sumC = array_sum(array_column($mCats, 'amount')); $acc = 0; $stops = [];
-        foreach ($mCats as $k => $c) { $from = $acc; $acc += $sumC > 0 ? $c['amount'] / $sumC * 100 : 0; $stops[] = $palette[$k % 5] . ' ' . round($from, 2) . '% ' . round($acc, 2) . '%'; }
+        $sumC = array_sum(array_column($mCats, 'qty')); $acc = 0; $stops = [];
+        foreach ($mCats as $k => $c) { $from = $acc; $acc += $sumC > 0 ? $c['qty'] / $sumC * 100 : 0; $stops[] = $palette[$k % 5] . ' ' . round($from, 2) . '% ' . round($acc, 2) . '%'; }
       ?>
         <div class="d-flex align-items-center gap-3 flex-wrap" id="dashCats">
           <div class="donut" style="background:conic-gradient(<?php echo implode(',', $stops); ?>)"></div>
           <div class="flex-fill" style="min-width:150px">
-            <?php foreach ($mCats as $k => $c): $pc = $sumC > 0 ? $c['amount'] / $sumC * 100 : 0; ?>
-              <div class="d-flex align-items-center gap-2 small mb-2"><span class="legend-dot" style="background:<?php echo $palette[$k % 5]; ?>"></span><span class="flex-fill text-truncate"><?php echo h($c['name']); ?></span><strong><?php echo money_bd($c['amount']); ?></strong><span class="text-muted" style="width:38px;text-align:right"><?php echo number_format($pc, 0); ?>%</span></div>
+            <?php foreach ($mCats as $k => $c): $pc = $sumC > 0 ? $c['qty'] / $sumC * 100 : 0; ?>
+              <div class="d-flex align-items-center gap-2 small mb-2"><span class="legend-dot" style="background:<?php echo $palette[$k % 5]; ?>"></span><span class="flex-fill text-truncate"><?php echo h($c['name']); ?></span><strong><?php echo (int)$c['qty']; ?> পিস</strong><span class="text-muted" style="width:38px;text-align:right"><?php echo number_format($pc, 0); ?>%</span></div>
             <?php endforeach; ?>
           </div>
         </div>
       <?php endif; ?>
     </div></div>
   </div>
-
-  <div class="col-12">
-    <div class="dcard"><div class="p-3">
+  <div class="col-12 col-lg-6">
+    <div class="dcard h-100"><div class="p-3">
       <div class="d-flex justify-content-between align-items-center mb-2"><div><h6 class="sec-title">অর্ডারের অবস্থা</h6><div class="sec-sub">এই মাসে সব অর্ডার (<?php echo (int)$mSum['orders']; ?>টি)</div></div><a class="small" href="report_orders.php">বিস্তারিত</a></div>
       <?php $stColors = ['pending' => '#f59e0b', 'processing' => '#22d3ee', 'shipped' => '#3b82f6', 'delivered' => '#16a34a', 'cancelled' => '#94a3b8']; $stTotal = max(1, (int)$mSum['orders']); ?>
       <div class="stbar mb-2" id="dashStatus"><?php foreach ($mStatus as $sk => $sv): if ($sv['count'] > 0): ?><span style="width:<?php echo round($sv['count'] / $stTotal * 100, 2); ?>%;background:<?php echo $stColors[$sk]; ?>" title="<?php echo h(rp_status_label($sk) . ': ' . $sv['count']); ?>"></span><?php endif; endforeach; ?></div>
@@ -378,7 +350,7 @@ $arrow = ['up' => '▲', 'down' => '▼', 'flat' => '■', 'new' => '★', 'none
     $alerts[] = ['id' => 'aOutStock', 'cls' => $out_of_stock > 0 ? 'ai-red' : 'ai-slate', 'icon' => 'fa-box-open', 'text' => 'স্টক-আউট পণ্য (Active)', 'n' => $out_of_stock, 'href' => can('view_stock_report') ? 'stock_report.php?low=0&low_only=1' : 'products.php'];
     $alerts[] = ['id' => 'aLowStock', 'cls' => $low_stock_count > 0 ? 'ai-amber' : 'ai-slate', 'icon' => 'fa-triangle-exclamation', 'text' => 'কম স্টক (≤ ' . $LOW_STOCK . ') পণ্য', 'n' => $low_stock_count, 'href' => can('view_stock_report') ? 'stock_report.php' : 'products.php'];
   }
-  if ($canDue) $alerts[] = ['id' => 'aSupplierDue', 'cls' => $supplierDue > 0 ? 'ai-blue' : 'ai-slate', 'icon' => 'fa-truck-ramp-box', 'text' => 'সরবরাহকারীদের কাছে মোট বাকি', 'n' => money_bd($supplierDue), 'href' => 'suppliers.php'];
+  if ($canDue) $alerts[] = ['id' => 'aSupplierDue', 'cls' => $supplierDue > 0 ? 'ai-blue' : 'ai-slate', 'icon' => 'fa-truck-ramp-box', 'text' => 'সরবরাহকারীদের কাছে বাকি আছে', 'n' => $supplierDue > 0 ? 'আছে' : 'নেই', 'href' => 'suppliers.php'];
   $allClear = $alerts && !array_filter($alerts, fn($a) => $a['cls'] !== 'ai-slate');
 ?>
 <div class="row g-3 mb-3">
@@ -421,7 +393,6 @@ $arrow = ['up' => '▲', 'down' => '▼', 'flat' => '■', 'new' => '★', 'none
           <th>গ্রাহক</th>
           <th>মোবাইল</th>
           <th class="text-center">আইটেম</th>
-          <th class="text-end">মোট</th>
           <th style="min-width:130px">স্ট্যাটাস</th>
           <th>সময়</th>
           <th class="text-end">অ্যাকশন</th>
@@ -434,7 +405,6 @@ $arrow = ['up' => '▲', 'down' => '▼', 'flat' => '■', 'new' => '★', 'none
           <td data-label="গ্রাহক" class="fw-semibold"><?php echo h($o['customer_name']); ?></td>
           <td data-label="মোবাইল"><?php echo h($o['mobile']); ?></td>
           <td data-label="আইটেম" class="text-center"><?php echo h((int)($o['item_count'] ?? 0)); ?></td>
-          <td data-label="মোট" class="text-end fw-semibold"><?php echo money_bd($o['total']); ?></td>
           <td data-label="স্ট্যাটাস">
             <span class="badge badge-status <?php echo status_badge_class($o['status']); ?>"><?php echo ucfirst(h($o['status'])); ?></span>
           </td>

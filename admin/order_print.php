@@ -30,12 +30,22 @@ function status_badge_class($s){
 }
 
 /* ---------- load settings (optional) ---------- */
-$settings = $pdo->query("SELECT `key`,`value` FROM settings WHERE `key` IN ('store_name','store_phone','store_email','store_about')")
+$settings = $pdo->query("SELECT `key`,`value` FROM settings WHERE `key` IN ('store_name','store_phone','store_email','store_about','store_logo')")
                 ->fetchAll(PDO::FETCH_KEY_PAIR);
 $STORE_NAME  = $settings['store_name']  ?? (defined('APP_NAME') ? APP_NAME : 'Store');
 $STORE_PHONE = $settings['store_phone'] ?? '';
 $STORE_EMAIL = $settings['store_email'] ?? '';
-//$STORE_ABOUT = $settings['store_about'] ?? '';
+$STORE_LOGO  = trim((string)($settings['store_logo'] ?? ''));
+$logoAbs = '';
+if ($STORE_LOGO !== '') {
+  /* img_url() ব্যর্থ হলে খালি string বা default.jpg ফেরায় — দুটোই লোগো নয়,
+     তাই আসল ফাইল ডিস্কে আছে কি না নিজে যাচাই করি। না থাকলে নাম দেখাব। */
+  $cand = function_exists('img_url') ? img_url($STORE_LOGO, '') : $STORE_LOGO;
+  $path = parse_url($cand, PHP_URL_PATH) ?: $cand;
+  $fs   = rtrim($_SERVER['DOCUMENT_ROOT'] ?? '', '/\\') . '/' . ltrim($path, '/');
+  $isDefault = (bool)preg_match('~/uploads/default\.(jpg|jpeg|png|webp)$~i', $path);
+  if ($cand !== '' && !$isDefault && is_file($fs)) $logoAbs = $cand;
+}
 
 /* ---------- load order ---------- */
 $id = safe_int($_GET['id'] ?? null, 0);
@@ -83,6 +93,16 @@ if ($created) {
     .wrap{max-width:980px;margin:16px auto;padding:16px}
     .head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;border-bottom:1px solid #e5e7eb;padding-bottom:12px;margin-bottom:12px}
     .store h5{margin:0}
+    .store-logo{height:56px;width:auto;max-width:200px;object-fit:contain;display:block}
+    .store h5{font-size:1.35rem;font-weight:800;letter-spacing:-.01em}
+    .store-contact{display:flex;flex-direction:column;gap:5px;margin-top:8px}
+    .store-contact .ci{display:inline-flex;align-items:center;gap:8px;line-height:1.4}
+    .store-contact svg{width:14px;height:14px;flex:0 0 auto;color:#64748b}
+    .store-contact span{word-break:break-word}
+    @media print{
+      .store-logo{height:50px;max-width:180px}
+      .store-contact svg{color:#334155}
+    }
     .meta td{padding:2px 8px}
     .card-mini .card-body{padding:12px}
 
@@ -130,13 +150,29 @@ if ($created) {
   <!-- header -->
   <div class="head">
     <div class="store">
-      <h5><?php echo h($STORE_NAME); ?></h5>
-      <div class="small text-muted">
-        <?php if($STORE_PHONE) echo h($STORE_PHONE); ?></br>
-        <!--<?php if($STORE_PHONE && $STORE_EMAIL) echo ' • '; ?>-->
-        <?php if($STORE_EMAIL) echo h($STORE_EMAIL); ?>
-        
+      <?php if ($logoAbs): ?>
+        <!-- লোগো আছে → শুধু লোগো, নাম আলাদা করে নয় -->
+        <img src="<?php echo h($logoAbs); ?>" alt="<?php echo h($STORE_NAME); ?>" class="store-logo">
+      <?php else: ?>
+        <!-- লোগো নেই/পাওয়া যায়নি → দোকানের নাম -->
+        <h5><?php echo h($STORE_NAME); ?></h5>
+      <?php endif; ?>
+      <?php if ($STORE_PHONE || $STORE_EMAIL): ?>
+      <div class="store-contact small text-muted">
+        <?php if ($STORE_PHONE): ?>
+        <span class="ci">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.9.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+          <span><?php echo h($STORE_PHONE); ?></span>
+        </span>
+        <?php endif; ?>
+        <?php if ($STORE_EMAIL): ?>
+        <span class="ci">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 6-10 7L2 6"/></svg>
+          <span><?php echo h($STORE_EMAIL); ?></span>
+        </span>
+        <?php endif; ?>
       </div>
+      <?php endif; ?>
     </div>
     <table class="meta small">
       <tr><td class="text-muted">ইনভয়েস</td><td>#<?php echo h($o['order_code'] ?? $o['id']); ?></td></tr>

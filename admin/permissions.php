@@ -61,6 +61,7 @@ require_once __DIR__.'/header.php';
         <span class="badge text-bg-secondary"><?php echo count($rows); ?></span>
     </div>
     <div class="card-body p-0">
+        <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
             <thead class="table-light">
                 <tr>
@@ -101,6 +102,7 @@ require_once __DIR__.'/header.php';
             <?php endforeach; ?>
             </tbody>
         </table>
+          </div>
     </div>
 </div>
 <?php endforeach; ?>

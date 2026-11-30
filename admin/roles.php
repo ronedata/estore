@@ -39,6 +39,7 @@ require_once __DIR__.'/header.php';
 
 <div class="card">
     <div class="card-body">
+        <div class="table-responsive">
         <table class="table table-striped align-middle">
             <thead>
                 <tr><th>ID</th><th>Name</th><th>Description</th><th class="text-end">Action</th></tr>
@@ -63,6 +64,7 @@ require_once __DIR__.'/header.php';
             <?php endforeach; ?>
             </tbody>
         </table>
+          </div>
     </div>
 </div>
 

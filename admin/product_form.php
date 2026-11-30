@@ -445,12 +445,24 @@ require_once __DIR__.'/header.php';
   
   /* ADJUSTED REMOVE BUTTON POSITION: Adjusted coordinates for better visibility */
   .dz-previews .x{position:absolute;top:-8px;right:-8px;background:#ef4444;color:#fff;border:none;border-radius:50%;width:22px;height:22px;line-height:20px;text-align:center;font-weight:700;cursor:pointer;font-size:14px;}
-  @media(max-width:576px){ .btn-toolbar.gap-2>.btn{width:100%} }
+    @media(max-width:576px){ .btn-toolbar.gap-2>.btn{width:100%} }
+    /* সেভ-বার মোবাইলে নিচে আটকে থাকে — লম্বা ফর্মে স্ক্রল করে খুঁজতে হয় না */
+    @media(max-width:991.98px){
+      .pf-savebar{
+        position: sticky; bottom: 0; z-index: 4;
+        background: #fff; padding: 10px;
+        margin-left: -12px; margin-right: -12px;
+        border-top: 1px solid #e2e8f0;
+        box-shadow: 0 -4px 14px rgba(15,23,42,.08);
+        padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+      }
+      .pf-savebar .btn{ min-height: 42px; }
+    }
 </style>
 
-<div class="d-flex justify-content-between align-items-center mb-3">
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
   <h5 class="m-0"><?php echo $edit ? 'পণ্য এডিট' : ($copyRow ? 'পণ্য কপি' : 'নতুন পণ্য'); ?></h5>
-  <div class="btn-toolbar gap-2">
+  <div class="btn-toolbar gap-2 flex-shrink-0">
     <a href="products.php" class="btn btn-outline-secondary btn-pill">পণ্য তালিকা</a>
     <?php if($edit): ?>
       <button type="button" class="btn btn-danger btn-pill ms-2" data-bs-toggle="modal" data-bs-target="#delModal"
@@ -679,8 +691,8 @@ require_once __DIR__.'/header.php';
       </div>
     </div>
 
-    <div class="mt-3 d-flex gap-2">
-      <button class="btn btn-primary btn-pill" name="save_product" value="1"><?php echo $edit ? 'Update' : 'Save'; ?></button>
+    <div class="mt-3 d-flex gap-2 pf-savebar">
+      <button class="btn btn-primary btn-pill flex-grow-1" name="save_product" value="1"><?php echo $edit ? 'Update' : 'Save'; ?></button>
       <a href="products.php" class="btn btn-outline-secondary btn-pill">ক্যান্সেল</a>
     </div>
   </form>

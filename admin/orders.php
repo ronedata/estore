@@ -17,12 +17,9 @@ if (!function_exists('money_bd')) {
 if (!function_exists('today')) {
   function today(){ return date('Y-m-d'); }
 }
-function bn_digits($s){
-  return strtr((string)$s, ['0'=>'০','1'=>'১','2'=>'২','3'=>'৩','4'=>'৪','5'=>'৫','6'=>'৬','7'=>'৭','8'=>'৮','9'=>'৯']);
-}
 function dateBD($ts){
-  // d M, Y g:i A → শুধুই ডিজিটগুলো বাংলা হবে
-  return bn_digits(date('d M, Y g:i A', is_numeric($ts)? (int)$ts : strtotime($ts)));
+  /* ইংরেজি অঙ্ক — সাইট ও ইনভয়েসের সাথে মিল; বাংলা অঙ্ক ছোট আকারে ১/৬, ৪/৮ গুলিয়ে যায় */
+  return date('d M, Y, g:i A', is_numeric($ts)? (int)$ts : strtotime((string)$ts));
 }
 /* ---------- Allowed statuses ---------- */
 $STATUSES = ['pending','processing','shipped','delivered','cancelled'];
@@ -122,26 +119,11 @@ $stm->execute();
 $rows = $stm->fetchAll(PDO::FETCH_ASSOC);
 
 /* ---------- Badge & dropdown class helpers ---------- */
-function status_badge_class($s){
-  switch ($s) {
-    case 'pending':    return 'bg-warning text-dark';
-    case 'processing': return 'bg-info text-dark';
-    case 'shipped':    return 'bg-primary';
-    case 'delivered':  return 'bg-success';
-    case 'cancelled':  return 'bg-secondary';
-    default:           return 'bg-light text-dark';
-  }
-}
-function status_option_class($s){
-  switch ($s) {
-    case 'pending':    return 'text-warning';
-    case 'processing': return 'text-info';
-    case 'shipped':    return 'text-primary';
-    case 'delivered':  return 'text-success';
-    case 'cancelled':  return 'text-secondary';
-    default:           return 'text-body';
-  }
-}
+/* ---------- স্ট্যাটাসের নাম ---------- */
+$STATUS_LABELS = [
+  'pending' => 'Pending', 'processing' => 'Processing', 'shipped' => 'Shipped',
+  'delivered' => 'Delivered', 'cancelled' => 'Cancelled',
+];
 
 /* ---------- Now render page ---------- */
 require_once __DIR__ . '/header.php';
@@ -167,10 +149,19 @@ require_once __DIR__ . '/header.php';
     }
     .td-actions{ display:flex; flex-direction:column; gap:8px; }
     .td-actions .btn{ width:100%; }
-    .status-wrap{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
-    .status-wrap .form-select{ min-width:150px; }
+    .status-form{ min-width:0; }
+  /* স্ট্যাটাস-সিলেক্ট: রঙই অবস্থা বোঝায় — আলাদা ব্যাজের দরকার নেই, তাই চাপাচাপি নেই */
+  .st-select{
+    min-width:138px; font-weight:700; border-radius:999px;
+    padding:.3rem 1.9rem .3rem .85rem; cursor:pointer;
+    border-width:1.5px; transition:box-shadow .15s, background-color .15s;
   }
-  .badge-status{ min-width:100px; display:inline-flex; justify-content:center; align-items:center; }
+  .st-select:focus{ box-shadow:0 0 0 3px rgba(2,132,199,.18); }
+  .st-pending{    background-color:#fef3c7; border-color:#f59e0b; color:#92400e; }
+  .st-processing{ background-color:#cffafe; border-color:#06b6d4; color:#155e75; }
+  .st-shipped{    background-color:#dbeafe; border-color:#3b82f6; color:#1e40af; }
+  .st-delivered{  background-color:#dcfce7; border-color:#16a34a; color:#166534; }
+  .st-cancelled{  background-color:#e2e8f0; border-color:#94a3b8; color:#475569; }
 </style>
 
 <?php if(!empty($_SESSION['flash'])): $f=$_SESSION['flash']; unset($_SESSION['flash']); ?>
@@ -180,7 +171,7 @@ require_once __DIR__ . '/header.php';
   </div>
 <?php endif; ?>
 
-<div class="d-flex justify-content-between align-items-center mb-3">
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
   <div>
     <h5 class="m-0">অর্ডার ব্যবস্থাপনা</h5>
     <div class="small text-muted" id="ordRangeHint"><?php
@@ -190,7 +181,7 @@ require_once __DIR__ . '/header.php';
         : 'শেষ ৩০ দিনের অর্ডার দেখানো হচ্ছে — নির্দিষ্ট সময় চাইলে তারিখ বদলান';
     ?></div>
   </div>
-  <a class="btn btn-outline-secondary" href="orders.php?from=<?php echo h(today()); ?>&to=<?php echo h(today()); ?>&status=all">
+  <a class="btn btn-outline-secondary btn-sm flex-shrink-0" href="orders.php?from=<?php echo h(today()); ?>&to=<?php echo h(today()); ?>&status=all">
     আজকের অর্ডার
   </a>
 </div>
@@ -230,7 +221,7 @@ require_once __DIR__ . '/header.php';
           <th>মোবাইল</th>
           <th class="text-center">আইটেম</th>
           <th class="text-end">মোট</th>
-          <th style="min-width:240px">স্ট্যাটাস</th>
+          <th style="min-width:150px">স্ট্যাটাস</th>
           <th>তারিখ</th>
           <th class="text-end">অ্যাকশন</th>
         </tr>
@@ -246,30 +237,23 @@ require_once __DIR__ . '/header.php';
           <td data-label="মোট" class="text-end"><?php echo money_bd($o['total']); ?></td>
 
           <td data-label="স্ট্যাটাস">
-            <div class="status-wrap">
-              <span class="badge badge-status <?php echo status_badge_class($o['status']); ?>">
-                <?php echo ucfirst(h($o['status'])); ?>
-              </span>
-
-              <!-- Inline form: auto-submit on change -->
-              <form method="post" class="d-flex gap-2 align-items-center m-0">
-                <?php echo csrf_field(); ?>
-                <input type="hidden" name="order_id" value="<?php echo (int)$o['id']; ?>">
-                <input type="hidden" name="return"   value="<?php echo $returnQS; ?>">
-                <select name="status" class="form-select form-select-sm"
-                        onchange="this.form.requestSubmit ? this.form.requestSubmit() : this.form.submit();">
-                  <?php foreach($STATUSES as $s): ?>
-                    <option class="<?php echo status_option_class($s); ?>"
-                            value="<?php echo h($s); ?>"
-                            <?php echo $o['status']===$s?'selected':''; ?>>
-                      <?php echo ucfirst($s); ?>
-                    </option>
-                  <?php endforeach; ?>
-                </select>
-                <button class="btn btn-sm btn-primary" name="update_status" value="1" type="submit">Save</button>
-                <input type="hidden" name="update_status" value="1">
-              </form>
-            </div>
+            <!-- একটাই নিয়ন্ত্রণ: রঙিন স্ট্যাটাস-সিলেক্ট; বদলালে নিজে সেভ হয় -->
+            <form method="post" class="status-form m-0">
+              <?php echo csrf_field(); ?>
+              <input type="hidden" name="order_id" value="<?php echo (int)$o['id']; ?>">
+              <input type="hidden" name="return"   value="<?php echo $returnQS; ?>">
+              <input type="hidden" name="update_status" value="1">
+              <select name="status"
+                      class="form-select form-select-sm st-select st-<?php echo h($o['status']); ?>"
+                      aria-label="অর্ডার স্ট্যাটাস"
+                      onchange="this.form.requestSubmit ? this.form.requestSubmit() : this.form.submit();">
+                <?php foreach($STATUSES as $st): ?>
+                  <option value="<?php echo h($st); ?>" <?php echo $o['status']===$st?'selected':''; ?>>
+                    <?php echo h($STATUS_LABELS[$st] ?? $st); ?>
+                  </option>
+                <?php endforeach; ?>
+              </select>
+            </form>
           </td>
 
           <td data-label="তারিখ"><?php echo dateBD(h($o['created_at'])); ?></td>

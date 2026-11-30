@@ -146,17 +146,18 @@ function cleanup() {
 
     console.log('\n=== ড্যাশবোর্ড ===');
     const d = await text('/admin/index.php', SIDS.admin);
-    const mRev = Number(sql("SELECT COALESCE(SUM(total),0) FROM orders WHERE status<>'cancelled' AND created_at >= DATE_FORMAT(NOW(),'%Y-%m-01') AND created_at < DATE_ADD(DATE_FORMAT(NOW(),'%Y-%m-01'), INTERVAL 1 MONTH)"));
-    check(num(d, 'dMonthRevenue') === money(mRev), 'এই মাসের রাজস্ব ডাটাবেসের সাথে মেলে: ' + num(d, 'dMonthRevenue') + ' = ' + money(mRev));
+    const mOrders = Number(sql("SELECT COUNT(*) FROM orders WHERE status<>'cancelled' AND created_at >= DATE_FORMAT(NOW(),'%Y-%m-01') AND created_at < DATE_ADD(DATE_FORMAT(NOW(),'%Y-%m-01'), INTERVAL 1 MONTH)"));
+    check(num(d, 'dMonthOrders') === String(mOrders), 'এই মাসের অর্ডার-সংখ্যা ডাটাবেসের সাথে মেলে: ' + num(d, 'dMonthOrders') + ' = ' + mOrders);
+    check(!d.includes('dMonthRevenue') && !d.includes('dashChart'), 'ড্যাশবোর্ডে রাজস্ব ও মাসিক বিক্রি-চার্ট নেই');
     const oldP = sql("SELECT COUNT(*) FROM orders WHERE status='pending' AND created_at < NOW() - INTERVAL 3 DAY");
     check(num(d, 'dOldPending') === oldP, '"৩ দিনের বেশি Pending" ডাটাবেসের সাথে মেলে: ' + oldP);
-    check((d.match(/title="[A-Z][a-z]{2} \d{2}: /g) || []).length === 6 && d.includes('id="dashChart"'), 'মাসিক চার্টে ৬টি বার');
     const dn = await text('/admin/index.php', SIDS.norep);
     check(!dn.includes('id="dashSales"') && dn.includes('আজকের অর্ডার'), 'view_reports ছাড়া ড্যাশবোর্ডে বিক্রয় অংশ নেই, বাকি ড্যাশবোর্ড ঠিক আছে');
     const dr = await text('/admin/index.php', SIDS.rep);
     check(dr.includes('id="dashSales"'), 'view_reports থাকলে ড্যাশবোর্ডে বিক্রয় অংশ আসে');
-    const todayRev = Number(sql("SELECT COALESCE(SUM(total),0) FROM orders WHERE DATE(created_at)=CURDATE() AND status<>'cancelled'"));
-    check(d.includes(money(todayRev)), 'আজকের রেভিনিউ বাতিল বাদে: ' + money(todayRev));
+    const todayOrders = Number(sql("SELECT COUNT(*) FROM orders WHERE DATE(created_at)=CURDATE()"));
+    check(num(d, 'kOrdersToday') === String(todayOrders), 'আজকের অর্ডার-সংখ্যা বাতিল-সহ: ' + todayOrders);
+    check(!/৳[0-9]/.test(d), 'ড্যাশবোর্ডে কোনো টাকার অঙ্ক নেই (সব রিপোর্টে)');
 
     console.log('\n=== ব্রাউজার ===');
     chrome = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${PORT}`, '--no-sandbox', '--disable-gpu', '--hide-scrollbars', '--user-data-dir=' + os.tmpdir() + '\\rp_prof_' + Date.now(), 'about:blank'], { stdio: 'ignore' });
@@ -183,8 +184,8 @@ function cleanup() {
       fs.writeFileSync(path.join(os.tmpdir(), `report_${w}.png`), Buffer.from(shot.data, 'base64'));
     }
     await go('/admin/index.php', 1326);
-    const dm = await ev("(()=>({hs:document.documentElement.scrollWidth>innerWidth+1,bars:document.querySelectorAll('#dashChart > div').length}))()");
-    check(!dm.hs && dm.bars === 6, 'ড্যাশবোর্ড (১৩২৬px): overflow নেই, ৬টি বার');
+    const dm = await ev("(()=>({hs:document.documentElement.scrollWidth>innerWidth+1,chart:!!document.getElementById('dashChart'),sales:document.querySelectorAll('#dashSales .kpi-card').length}))()");
+    check(!dm.hs && !dm.chart && dm.sales === 3, 'ড্যাশবোর্ড (১৩২৬px): overflow নেই, চার্ট নেই, ৩টি মাসিক কার্ড');
     const shot = await call('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
     fs.writeFileSync(path.join(os.tmpdir(), 'dash_1326.png'), Buffer.from(shot.data, 'base64'));
     await go('/admin/index.php', 390);

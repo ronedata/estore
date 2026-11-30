@@ -214,16 +214,12 @@ function cleanup() {
     h = await text(`/admin/order_view.php?id=${O1}`, S.norep);
     check(!h.includes('id="ovProfit"') && h.includes('ORD9950001'), 'view_reports ছাড়া অ্যাডমিন অর্ডার-ভিউ দেখে কিন্তু "লাভ" সারি নেই');
 
-    console.log('\n=== ড্যাশবোর্ড: এই মাসের নিট লাভ ===');
-    const q1 = (x) => Number(sql(x));
-    const rev = q1("SELECT COALESCE(SUM(total),0) FROM orders WHERE status<>'cancelled' AND created_at >= DATE_FORMAT(NOW(),'%Y-%m-01') AND created_at < DATE_ADD(DATE_FORMAT(NOW(),'%Y-%m-01'), INTERVAL 1 MONTH)");
-    const cogs = q1("SELECT COALESCE(SUM(oi.cost*oi.qty),0) FROM order_items oi JOIN orders o ON o.id=oi.order_id WHERE oi.cost IS NOT NULL AND o.status<>'cancelled' AND o.created_at >= DATE_FORMAT(NOW(),'%Y-%m-01') AND o.created_at < DATE_ADD(DATE_FORMAT(NOW(),'%Y-%m-01'), INTERVAL 1 MONTH)");
-    const exp = q1("SELECT COALESCE(SUM(amount),0) FROM expenses WHERE expense_date >= DATE_FORMAT(CURDATE(),'%Y-%m-01') AND expense_date <= LAST_DAY(CURDATE())");
+    console.log('\n=== ড্যাশবোর্ড: লাভ-ক্ষতি দেখানো হয় না (শুধু রিপোর্টে) ===');
     h = await text('/admin/index.php', S.admin);
-    check(idv(h, 'dMonthNet') === money(rev - cogs - exp), `ড্যাশবোর্ডের "এই মাসের নিট লাভ" হিসাবের সাথে মেলে: ${idv(h, 'dMonthNet')} = ${money(rev - cogs - exp)}`);
-    check(h.includes('href="report_profit.php"'), 'কার্ডে লাভ-ক্ষতি রিপোর্টের লিংক');
+    check(!h.includes('id="dMonthNet"') && !h.includes('নিট লাভ'), 'ড্যাশবোর্ডে নিট লাভ কার্ড নেই (লাভ-ক্ষতি শুধু report_profit.php-এ)');
+    check(h.includes('href="report_profit.php"'), 'রিপোর্টে পৌঁছানোর লিংক (দ্রুত অ্যাকশনে লাভ-ক্ষতি) আছে');
     h = await text('/admin/index.php', S.norep);
-    check(!h.includes('id="dMonthNet"'), 'view_reports ছাড়া ড্যাশবোর্ডে নিট লাভ কার্ড নেই');
+    check(!h.includes('id="dMonthNet"'), 'view_reports ছাড়া ড্যাশবোর্ডেও লাভ-ক্ষতি নেই');
 
     console.log('\n=== ব্রাউজার ===');
     chrome = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${PORT}`, '--no-sandbox', '--disable-gpu', '--hide-scrollbars', '--user-data-dir=' + os.tmpdir() + '\\fi_prof_' + Date.now(), 'about:blank'], { stdio: 'ignore' });
@@ -252,7 +248,7 @@ function cleanup() {
     await go('/admin/report_profit.php?type=yearly&year=2019', 1326);
     check((await ev("document.querySelectorAll('#plMonths tbody tr').length")) === 12, 'বার্ষিক লাভ-ক্ষতি: মাস-টেবিলে ১২ সারি (ব্রাউজারে)');
     await go('/admin/index.php', 1326);
-    check(!(await ev('document.documentElement.scrollWidth>innerWidth+1')) && (await ev("document.querySelectorAll('#dashSales .kpi-card').length")) === 4, 'ড্যাশবোর্ড ১৩২৬px: ৪টি বিক্রয়-কার্ড, overflow নেই');
+    check(!(await ev('document.documentElement.scrollWidth>innerWidth+1')) && (await ev("document.querySelectorAll('#dashSales .kpi-card').length")) === 3, 'ড্যাশবোর্ড ১৩২৬px: ৩টি বিক্রয়-কার্ড (লাভ-ক্ষতি বাদে), overflow নেই');
     const shotD = await call('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
     fs.writeFileSync(path.join(os.tmpdir(), 'dash_fin_1326.png'), Buffer.from(shotD.data, 'base64'));
     await go('/admin/index.php', 390);

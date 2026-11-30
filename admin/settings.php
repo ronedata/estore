@@ -32,9 +32,18 @@ if (!function_exists('h')) { function h($v){ return htmlspecialchars((string)$v,
       background: #0f172a; padding: 10px; z-index: 5;
       display:flex; gap:10px; justify-content: flex-end; align-items:center;
       border-top: 1px solid rgba(255,255,255,.1);
+      border-radius: 12px 12px 0 0;
+      box-shadow: 0 -6px 20px rgba(15,23,42,.18);
+      padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
     }
-    .mobile-savebar .btn{ flex: 0 0 auto; }
-    .mobile-savebar .hint{ color:#cbd5e1; font-size:12px; margin-right:auto; }
+    .mobile-savebar .btn{ flex: 0 0 auto; min-height: 40px; padding-left: 16px; padding-right: 16px; }
+    .mobile-savebar .hint{ color:#cbd5e1; font-size:12px; margin-right:auto; min-width:0;
+      overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  }
+  /* খুব ছোট স্ক্রিনে হিন্ট লেখা লুকিয়ে বাটন দুটোকে জায়গা দিই */
+  @media (max-width: 420px){
+    .mobile-savebar .hint{ display:none; }
+    .mobile-savebar{ justify-content: space-between; }
   }
 </style>
 

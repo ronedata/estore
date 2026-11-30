@@ -73,31 +73,31 @@ function cleanup() {
     let h = await text('/admin/index.php', S.admin);
     check(h.includes('id="dashHero"') && /শুভ (সকাল|দুপুর|বিকাল|সন্ধ্যা|রাত্রি), রনি/.test(h), 'হিরো: সময় অনুযায়ী শুভেচ্ছা + ইউজারের নাম');
     check(/<span class="chip"><i class="fa-regular fa-calendar"><\/i> [A-Z][a-z]+, \d{2} [A-Z][a-z]{2} \d{4}<\/span>/.test(h), 'হিরোতে আজকের তারিখ ইংরেজি অঙ্কে (Wednesday, 25 Nov 2026)');
-    for (const idn of ['dashToday', 'dashSales', 'dashChart', 'dashCats', 'dashStatus', 'dashAlerts', 'dashQuick', 'dashOrders']) check(h.includes(`id="${idn}"`), `সেকশন #${idn} আছে`);
+    for (const idn of ['dashToday', 'dashSales', 'dashCats', 'dashStatus', 'dashAlerts', 'dashQuick', 'dashOrders']) check(h.includes(`id="${idn}"`), `সেকশন #${idn} আছে`);
+    check(!h.includes('id="dashChart"'), 'মাসিক বিক্রি চার্ট সরানো হয়েছে (টাকার হিসাব ড্যাশবোর্ডে নেই)');
 
     console.log('\n=== আজকের KPI ও গতকালের সাথে তুলনা ===');
     const ordToday = num("SELECT COUNT(*) FROM orders WHERE DATE(created_at)=CURDATE()"), ordYest = num("SELECT COUNT(*) FROM orders WHERE DATE(created_at)=DATE_SUB(CURDATE(), INTERVAL 1 DAY)");
-    const revToday = num("SELECT COALESCE(SUM(total),0) FROM orders WHERE DATE(created_at)=CURDATE() AND status<>'cancelled'"), revYest = num("SELECT COALESCE(SUM(total),0) FROM orders WHERE DATE(created_at)=DATE_SUB(CURDATE(), INTERVAL 1 DAY) AND status<>'cancelled'");
-    check(idv(h, 'kOrdersToday') === String(ordToday) && idv(h, 'kRevenueToday') === money(revToday), `আজকের অর্ডার ${ordToday}, রেভিনিউ ${money(revToday)} (বাতিল ৳9,999 বাদ) ডাটাবেসের সাথে মেলে`);
+    check(idv(h, 'kOrdersToday') === String(ordToday), `আজকের অর্ডার ${ordToday} ডাটাবেসের সাথে মেলে`);
     check(idv(h, 'kPendingToday') === String(num("SELECT COUNT(*) FROM orders WHERE DATE(created_at)=CURDATE() AND status='pending'")), 'পেন্ডিং (আজ) মেলে');
-    const dOrd = deltaOf(h, 'kOrdersToday'), dRev = deltaOf(h, 'kRevenueToday');
+    const dOrd = deltaOf(h, 'kOrdersToday');
     check(JSON.stringify(dOrd) === JSON.stringify(delta(ordToday, ordYest)), `অর্ডারের তুলনা গতকালের সাথে: ${dOrd} = ${delta(ordToday, ordYest)}`);
-    check(JSON.stringify(dRev) === JSON.stringify(delta(revToday, revYest)), `রেভিনিউর তুলনা: ${dRev} = ${delta(revToday, revYest)}`);
-    check(h.includes('গতকাল ' + money(revYest)) && h.includes(`গতকাল ${ordYest}টি`), 'গতকালের সংখ্যা সাথে দেখায়');
+    check(h.includes(`গতকাল ${ordYest}টি`), 'গতকালের সংখ্যা সাথে দেখায়');
+    check(!h.includes('kRevenueToday') && !/আজকের রেভিনিউ/.test(h), 'আজকের রেভিনিউ কার্ড নেই');
     const thr = Number(sql("SELECT COALESCE((SELECT value FROM settings WHERE `key`='low_stock_threshold'),5)")) || 5;
     check(idv(h, 'kLowStock') === String(num(`SELECT COUNT(*) FROM products WHERE stock <= ${thr}`)) && h.includes(`${num('SELECT COUNT(*) FROM products WHERE active=1 AND stock<=0')}টি স্টক-আউট`), 'লো-স্টক ও স্টক-আউট সংখ্যা মেলে');
 
-    console.log('\n=== এই মাসের কার্ড ও গত মাসের সাথে তুলনা ===');
-    const mStart = "DATE_FORMAT(NOW(),'%Y-%m-01')", pStart = "DATE_SUB(DATE_FORMAT(NOW(),'%Y-%m-01'), INTERVAL 1 MONTH)";
-    const rMonth = num(`SELECT COALESCE(SUM(total),0) FROM orders WHERE status<>'cancelled' AND created_at >= ${mStart} AND created_at < DATE_ADD(${mStart}, INTERVAL 1 MONTH)`);
-    const rPrev = num(`SELECT COALESCE(SUM(total),0) FROM orders WHERE status<>'cancelled' AND created_at >= ${pStart} AND created_at < ${mStart}`);
+    console.log('\n=== এই মাসের সংখ্যা (টাকার হিসাব নয়) ===');
+    const mStart = "DATE_FORMAT(NOW(),'%Y-%m-01')";
     const nMonth = num(`SELECT COUNT(*) FROM orders WHERE status<>'cancelled' AND created_at >= ${mStart} AND created_at < DATE_ADD(${mStart}, INTERVAL 1 MONTH)`);
-    const nPrev = num(`SELECT COUNT(*) FROM orders WHERE status<>'cancelled' AND created_at >= ${pStart} AND created_at < ${mStart}`);
-    check(idv(h, 'dMonthRevenue') === money(rMonth) && idv(h, 'dMonthOrders') === String(nMonth), `এই মাস: রাজস্ব ${money(rMonth)}, অর্ডার ${nMonth}`);
-    check(JSON.stringify(deltaOf(h, 'dMonthRevenue')) === JSON.stringify(delta(rMonth, rPrev)), `রাজস্বের তুলনা গত মাসের (${money(rPrev)}) সাথে: ${deltaOf(h, 'dMonthRevenue')} = ${delta(rMonth, rPrev)}`);
+    const nPrev = num(`SELECT COUNT(*) FROM orders WHERE status<>'cancelled' AND created_at >= DATE_SUB(${mStart}, INTERVAL 1 MONTH) AND created_at < ${mStart}`);
+    const itemsMonth = num(`SELECT COALESCE(SUM(oi.qty),0) FROM order_items oi JOIN orders o ON o.id=oi.order_id WHERE o.status<>'cancelled' AND o.created_at >= ${mStart} AND o.created_at < DATE_ADD(${mStart}, INTERVAL 1 MONTH)`);
+    check(idv(h, 'dMonthOrders') === String(nMonth), `এই মাসের অর্ডার ${nMonth} মেলে`);
     check(JSON.stringify(deltaOf(h, 'dMonthOrders')) === JSON.stringify(delta(nMonth, nPrev)), `অর্ডার-সংখ্যার তুলনা: ${deltaOf(h, 'dMonthOrders')} = ${delta(nMonth, nPrev)}`);
-    check(idv(h, 'dMonthAvg') === money(nMonth > 0 ? rMonth / nMonth : 0), 'গড় অর্ডার = রাজস্ব ÷ অর্ডার');
-    check(/id="dMonthNet"/.test(h) && h.includes('href="report_profit.php"'), 'নিট লাভ কার্ড ও লাভ-ক্ষতি লিংক আছে');
+    check(idv(h, 'dMonthItems') === String(itemsMonth), `এই মাসে বিক্রি হওয়া পণ্য ${itemsMonth} পিস মেলে`);
+    check(!h.includes('dMonthRevenue') && !h.includes('dMonthAvg') && !h.includes('dMonthNet'), 'এই মাসের রাজস্ব/গড়/নিট লাভ কার্ড নেই');
+    check(!/রাজস্ব|রেভিনিউ/.test(h), 'ড্যাশবোর্ডে "রাজস্ব"/"রেভিনিউ" শব্দ নেই');
+    check(h.includes('href="report_profit.php"'), 'রিপোর্টে যাওয়ার পথ (দ্রুত অ্যাকশনে লাভ-ক্ষতি) ঠিক আছে');
 
     console.log('\n=== অর্ডারের অবস্থা বার ও ক্যাটেগরি ডোনাট ===');
     const bar = (h.match(/id="dashStatus"[\s\S]*?<\/div>/) || [''])[0];
@@ -112,14 +112,14 @@ function cleanup() {
       check(/conic-gradient\(/.test(h) && pcts.length >= 1 && Math.abs(pcts.reduce((a, b) => a + b, 0) - 100) <= pcts.length, `ডোনাট conic-gradient আছে, লেজেন্ডের শতাংশ মিলে ~১০০ (${pcts.join('+')})`);
     } else check(h.includes('id="dashNoCats"'), 'এই মাসে বিক্রি না থাকলে ডোনাটের বদলে বার্তা');
     const bars = (h.match(/title="[A-Z][a-z]{2} \d{2}: /g) || []).length;
-    check(bars === 6 && /class="bar now"/.test(h), 'চার্টে ৬টি বার; চলতি মাসের বার আলাদা রঙে ("now")');
+    check(!h.includes('class="bar now"'), 'মাসিক বিক্রি চার্ট নেই (রাজস্ব-ভিত্তিক চার্ট বাদ)');
 
     console.log('\n=== মনোযোগ দরকার ===');
     const old = num("SELECT COUNT(*) FROM orders WHERE status='pending' AND created_at < NOW() - INTERVAL 3 DAY");
     check(idv(h, 'dOldPending') === String(old), `৩ দিনের বেশি Pending: ${old} (ডাটাবেসের সাথে মেলে; [T] ১০ দিন আগের pending সহ)`);
     check(idv(h, 'aOutStock') === String(num('SELECT COUNT(*) FROM products WHERE active=1 AND stock<=0')) && idv(h, 'aLowStock') === String(num(`SELECT COUNT(*) FROM products WHERE stock <= ${thr}`)), 'স্টক-আউট ও কম-স্টকের সংখ্যা মেলে');
     const due = num("SELECT COALESCE(SUM(total),0) - COALESCE((SELECT SUM(x.amount) FROM purchase_payments x JOIN purchases q ON q.id=x.purchase_id WHERE q.status='active'),0) FROM purchases WHERE status='active'");
-    check(idv(h, 'aSupplierDue') === money(due), 'সরবরাহকারীর মোট বাকি মেলে: ' + idv(h, 'aSupplierDue'));
+    check(idv(h, 'aSupplierDue') === (due > 0 ? 'আছে' : 'নেই'), 'সরবরাহকারীর বাকি আছে কি না দেখায় (টাকার অঙ্ক নয়): ' + idv(h, 'aSupplierDue'));
     check(/href="orders\.php\?status=pending"/.test(h) && /href="suppliers\.php"/.test(h) && /href="stock_report\.php/.test(h), 'প্রতিটি সারি সংশ্লিষ্ট পেজের লিংক');
 
     console.log('\n=== দ্রুত অ্যাকশন (সেটিংস নেই) ===');
@@ -166,10 +166,10 @@ function cleanup() {
       const m = await ev(`(()=>{const vis=e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0};return {hs:document.documentElement.scrollWidth>innerWidth+1,
         kpi:[...document.querySelectorAll('#dashToday .kpi-card, #dashSales .kpi-card')].length,kvis:[...document.querySelectorAll('.kpi-value')].every(vis),
         donut:(()=>{const d=document.querySelector('.donut');if(!d)return 'none';const r=d.getBoundingClientRect();return Math.round(r.width)+'x'+Math.round(r.height)})(),
-        bars:[...document.querySelectorAll('#dashChart .bar')].every(vis),chartH:Math.round(document.getElementById('dashChart').getBoundingClientRect().height),
+        bars:true,chartH:0,
         tiles:[...document.querySelectorAll('.qa-tile')].every(vis),ordersVis:vis(document.getElementById('dashOrders')),
         overflowKpi:[...document.querySelectorAll('.kpi-card')].some(c=>c.scrollWidth>c.clientWidth+1)}})()`);
-      check(!m.hs && m.kpi === 8 && m.kvis && m.bars && m.tiles && m.ordersVis && !m.overflowKpi, `${w}px: overflow নেই, ৮টি KPI কার্ড দৃশ্যমান ও লেখা কার্ড ছাড়ায় না, বার/টাইল/অর্ডার-টেবিল দৃশ্যমান (চার্টের উচ্চতা ${m.chartH}px, ডোনাট ${m.donut})`);
+      check(!m.hs && m.kpi === 6 && m.kvis && m.tiles && m.ordersVis && !m.overflowKpi, `${w}px: overflow নেই, ৬টি KPI কার্ড (আজ ৩ + মাস ৩) দৃশ্যমান ও লেখা কার্ড ছাড়ায় না, টাইল/অর্ডার-টেবিল দৃশ্যমান (ডোনাট ${m.donut})`);
       const shot = await call('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true });
       fs.writeFileSync(path.join(os.tmpdir(), `dashboard_${w}.png`), Buffer.from(shot.data, 'base64'));
     }
