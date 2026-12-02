@@ -14,6 +14,7 @@ $money2 = fn($n) => ((float)$n < 0 ? '−' : '') . '৳' . number_format(abs((fl
 $range = rp_parse_range($_GET);
 $basis = fi_basis(is_string($_GET['basis'] ?? null) ? $_GET['basis'] : 'all');
 $p = fi_pnl($pdo, $range, $basis);
+$rcv = rp_receivable($pdo, $range);
 $months = fi_pnl_months($pdo, $range, $basis);
 $cats = fi_profit_by_category($pdo, $range, $basis);
 $prods = fi_profit_by_product($pdo, $range, $basis, 10);
@@ -76,6 +77,14 @@ require_once __DIR__.'/header.php';
     <div class="col-6 col-md-1 d-grid"><button class="btn btn-primary">দেখুন</button></div>
   </div>
 </form>
+
+<?php if (!empty($rcv) && $rcv['delivered'] > 0): ?>
+<div class="alert <?php echo $rcv['due'] > 0 ? 'alert-warning' : 'alert-success'; ?> py-2 small" id="rpReceivable">
+  <strong>টাকা আদায়:</strong> ডেলিভারড <span id="rcvDelivered"><?php echo (int)$rcv['delivered']; ?></span>টি অর্ডারের মধ্যে আদায় হয়েছে <span id="rcvCollected"><?php echo money_bd($rcv['collected']); ?></span>,
+  <strong>বাকি <span id="rcvDue"><?php echo money_bd($rcv['due']); ?></span></strong> (<span id="rcvOrders"><?php echo (int)$rcv['orders']; ?></span>টি অর্ডার)।
+  <?php if ($rcv['due'] > 0): ?>রাজস্ব ডেলিভারির ভিত্তিতে ধরা হয়, তাই বাকি টাকা এখনো হাতে আসেনি। অর্ডার-ভিউ থেকে আদায় রেকর্ড করুন; পুরোনো অর্ডারের আদায় রেকর্ড না থাকলে এখানে বাকি দেখাবে।<?php endif; ?>
+</div>
+<?php endif; ?>
 
 <div class="row g-3 mb-3" id="plKpis">
   <div class="col-6 col-xl-3"><div class="card kpi-card"><div class="card-body py-3"><div class="text-muted small">রাজস্ব</div><div class="kpi-value" id="kRevenue"><?php echo $money($p['revenue']); ?></div><div class="small text-muted"><?php echo $p['orders']; ?>টি অর্ডার</div></div></div></div>

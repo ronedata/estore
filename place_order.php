@@ -1,6 +1,7 @@
 <?php
 // place_order.php — Free Shipping: কার্টের সব প্রোডাক্টে 'Free' ট্যাগ থাকলেই শিপিং ফি ০
 require_once __DIR__.'/includes/config.php';
+require_once __DIR__.'/includes/ledger.php';
 require_once __DIR__.'/includes/delivery.php';
 require_once __DIR__.'/includes/order_access.php';
 require_once __DIR__.'/includes/costs.php';
@@ -211,6 +212,7 @@ try {
   foreach ($items as $it) {
     $stm->execute([$order_id, $it['id'], $it['qty'], $it['price']]);
     $dec->execute([(int)$it['qty'], (int)$it['id']]);
+    lg_stock_record($pdo, (int)$it['id'], -(int)$it['qty'], 'order', 'order', $order_id, 'অর্ডার #' . $code);
   }
   cs_snapshot_order($pdo, $order_id);
 

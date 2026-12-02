@@ -1,6 +1,7 @@
 <?php
 // admin/orders.php — Status dropdown works (auto-submit), mobile+PC friendly
 require_once __DIR__.'/../includes/config.php';
+require_once __DIR__.'/../includes/ledger.php';
 require_once __DIR__ . '/auth.php';
 if (session_status() !== PHP_SESSION_ACTIVE) session_start();
 gate('manage_orders');
@@ -47,6 +48,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_status'])) {
         // cancelled → স্টক ফেরত; cancelled থেকে ফিরলে আবার কাটা
         sync_order_stock_status($pdo, $order, $status);
         $pdo->prepare("UPDATE orders SET status=? WHERE id=?")->execute([$status, $oid]);
+        $__from = strtolower((string)($order['status'] ?? $o['status'] ?? ''));
+        lg_status_log($pdo, $oid, $__from ?: null, $status, 'admin');
+        if ($__from !== $status) {
+          if ($status === 'cancelled') lg_stock_record_order($pdo, $oid, +1, 'order_cancel', null);
+          elseif ($__from === 'cancelled') lg_stock_record_order($pdo, $oid, -1, 'order', null);
+        }
         $_SESSION['flash'] = ['ok'=>true, 'message'=>'স্ট্যাটাস ও স্টক আপডেট হয়েছে।'];
       } else {
         $_SESSION['flash'] = ['ok'=>false, 'message'=>'অর্ডার পাওয়া যায়নি।'];

@@ -1,5 +1,6 @@
 <?php
 // includes/stock_helpers.php
+require_once __DIR__ . '/ledger.php';
 // অর্ডার ↔ প্রোডাক্ট স্টক সামঞ্জস্য রাখার হেল্পার।
 // orders টেবিলে দুটি ফ্ল্যাগ ব্যবহার করা হয়:
 //   stock_deducted = 1  → অর্ডারের সময় স্টক কমানো হয়েছে
@@ -35,7 +36,7 @@ if (!function_exists('order_stock_is_held')) {
 
 if (!function_exists('stock_deduct_item')) {
   /** স্টক কমানো (পর্যাপ্ত স্টক না থাকলে RuntimeException) */
-  function stock_deduct_item(PDO $pdo, int $productId, int $qty): void {
+  function stock_deduct_item(PDO $pdo, int $productId, int $qty, ?int $orderId = null): void {
     if ($productId <= 0 || $qty <= 0) return;
 
     $stm = $pdo->prepare("SELECT name, stock FROM products WHERE id=? FOR UPDATE");
@@ -53,14 +54,24 @@ if (!function_exists('stock_deduct_item')) {
     }
 
     $pdo->prepare("UPDATE products SET stock = stock - ? WHERE id=?")->execute([$qty, $productId]);
+
+    /* স্টক লেজার (হেল্পার না থাকলে চুপচাপ বাদ) */
+    if (function_exists('lg_stock_record')) {
+      lg_stock_record($pdo, $productId, -$qty, $orderId ? 'order' : 'adjustment',
+                      $orderId ? 'order' : null, $orderId, 'স্টক কাটা');
+    }
   }
 }
 
 if (!function_exists('stock_restore_item')) {
   /** স্টক ফেরত যোগ করা */
-  function stock_restore_item(PDO $pdo, int $productId, int $qty): void {
+  function stock_restore_item(PDO $pdo, int $productId, int $qty, ?int $orderId = null): void {
     if ($productId <= 0 || $qty <= 0) return;
     $pdo->prepare("UPDATE products SET stock = stock + ? WHERE id=?")->execute([$qty, $productId]);
+
+    if (function_exists('lg_stock_record')) {
+      lg_stock_record($pdo, $productId, $qty, 'restore', $orderId ? 'order' : null, $orderId, 'স্টক ফেরত');
+    }
   }
 }
 
@@ -70,7 +81,7 @@ if (!function_exists('stock_deduct_order')) {
     $stm = $pdo->prepare("SELECT product_id, qty FROM order_items WHERE order_id=?");
     $stm->execute([$orderId]);
     foreach ($stm->fetchAll(PDO::FETCH_ASSOC) as $r) {
-      stock_deduct_item($pdo, (int)$r['product_id'], (int)$r['qty']);
+      stock_deduct_item($pdo, (int)$r['product_id'], (int)$r['qty'], $orderId);
     }
   }
 }
@@ -81,7 +92,7 @@ if (!function_exists('stock_restore_order')) {
     $stm = $pdo->prepare("SELECT product_id, qty FROM order_items WHERE order_id=?");
     $stm->execute([$orderId]);
     foreach ($stm->fetchAll(PDO::FETCH_ASSOC) as $r) {
-      stock_restore_item($pdo, (int)$r['product_id'], (int)$r['qty']);
+      stock_restore_item($pdo, (int)$r['product_id'], (int)$r['qty'], $orderId);
     }
   }
 }

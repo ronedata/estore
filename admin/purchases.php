@@ -1,6 +1,7 @@
 <?php
 // admin/purchases.php — ক্রয়ের তালিকা: ফিল্টার (সময়, সরবরাহকারী, অবস্থা, খোঁজা), বাকির সারাংশ
 require_once __DIR__.'/../includes/config.php';
+require_once __DIR__.'/../includes/ledger.php';
 require_once __DIR__.'/../includes/purchases.php';
 require_once __DIR__.'/auth.php';
 if (session_status() !== PHP_SESSION_ACTIVE) session_start();

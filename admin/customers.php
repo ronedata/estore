@@ -1,6 +1,7 @@
 <?php
 // admin/customers.php — customer list + order history
 require_once __DIR__.'/../includes/config.php';
+require_once __DIR__.'/../includes/customer_guard.php';
 require_once __DIR__.'/auth.php';
 if (session_status() !== PHP_SESSION_ACTIVE) session_start();
 gate('manage_customers');
@@ -17,6 +18,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($action === 'toggle') {
       $pdo->prepare("UPDATE customers SET active = 1 - active WHERE id=?")->execute([$id]);
       $_SESSION['flash'] = ['ok'=>true,'msg'=>'স্ট্যাটাস আপডেট হয়েছে।'];
+    } elseif ($action === 'reset_link') {
+      $st = $pdo->prepare("SELECT id, mobile FROM customers WHERE id=? AND active=1");
+      $st->execute([$id]);
+      $cu = $st->fetch(PDO::FETCH_ASSOC);
+      $tok = $cu ? cg_reset_create((int)$cu['id']) : null;
+      if ($tok) {
+        $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+        $_SESSION['reset_link'] = ['mobile' => $cu['mobile'], 'url' => $scheme.'://'.($_SERVER['HTTP_HOST'] ?? '').BASE_URL.'/forgot_password.php?token='.$tok, 'ttl' => cg_setting('reset_ttl_minutes', 30)];
+        $_SESSION['flash'] = ['ok'=>true,'msg'=>'রিসেট লিংক তৈরি হয়েছে — নিচে দেখুন।'];
+      } else {
+        $_SESSION['flash'] = ['ok'=>false,'msg'=>'লিংক তৈরি করা যায়নি (কাস্টমার ব্লকড বা পাওয়া যায়নি)।'];
+      }
     } elseif ($action === 'delete') {
       $pdo->prepare("DELETE FROM wishlists WHERE customer_id=?")->execute([$id]);
       $pdo->prepare("UPDATE orders SET customer_id=NULL WHERE customer_id=?")->execute([$id]);
@@ -53,6 +66,13 @@ $totalCustomers = (int)$pdo->query("SELECT COUNT(*) FROM customers")->fetchColum
 
 require_once __DIR__.'/header.php';
 ?>
+<?php if (!empty($_SESSION['reset_link'])): $rl = $_SESSION['reset_link']; unset($_SESSION['reset_link']); ?>
+  <div class="alert alert-warning" id="resetLinkBox">
+    <div class="fw-bold mb-1"><?php echo h($rl['mobile']); ?> — পাসওয়ার্ড রিসেট লিংক (<?php echo (int)$rl['ttl']; ?> মিনিট বৈধ, একবারই কাজ করে)</div>
+    <input class="form-control form-control-sm" id="resetLinkUrl" readonly value="<?php echo h($rl['url']); ?>" onclick="this.select()">
+    <div class="small mt-1">কাস্টমারের পরিচয় যাচাই করে শুধু তাকেই দিন। এই পেজ রিফ্রেশ করলে লিংক আর দেখা যাবে না।</div>
+  </div>
+<?php endif; ?>
 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
   <div>
     <h4 class="mb-1">কাস্টমার</h4>
@@ -105,6 +125,12 @@ require_once __DIR__.'/header.php';
               <td class="text-end">
                 <a class="btn btn-sm btn-outline-primary"
                    href="../admin/orders.php?q=<?php echo urlencode($r['mobile']); ?>">অর্ডার</a>
+                <form method="post" class="d-inline">
+                  <?php echo csrf_field(); ?>
+                  <input type="hidden" name="action" value="reset_link">
+                  <input type="hidden" name="id" value="<?php echo (int)$r['id']; ?>">
+                  <button class="btn btn-sm btn-outline-secondary" title="পাসওয়ার্ড রিসেট লিংক তৈরি"><i class="fa-solid fa-key"></i></button>
+                </form>
                 <form method="post" class="d-inline" onsubmit="return confirm('কাস্টমারটি মুছে ফেলবেন? অর্ডার ইতিহাস অটুট থাকবে।')">
                   <?php echo csrf_field(); ?>
                   <input type="hidden" name="action" value="delete">

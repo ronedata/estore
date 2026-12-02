@@ -37,7 +37,7 @@ const EXPECT = {
   people: ['কাস্টমার', 'রিভিউ', 'মেসেজ'],
   catalog: ['পণ্য ব্যবস্থাপনা', 'দ্রুত পণ্য যোগ', 'ক্যাটেগরি'],
   accounts: ['ক্রয়', 'সরবরাহকারী', 'খরচ'],
-  reports: ['বিক্রয় রিপোর্ট', 'স্টক রিপোর্ট', 'Page Views'],
+  reports: ['বিক্রয় রিপোর্ট', 'স্টক রিপোর্ট', 'স্টক লেজার', 'Page Views'],
   site: ['স্লাইডার', 'হোম সেকশন', 'ঘোষণা', 'পেজ'],
   system: ['সেটিংস', 'ইউজার ও রোল', 'লগইন সুরক্ষা', 'সিকিউরিটি', 'ব্যাকআপ'],
 };
@@ -98,7 +98,7 @@ const PAGE_GROUP = {
       check(n.groups[g] && n.groups[g].label === GROUP_LABELS[g] && JSON.stringify(n.groups[g].items) === JSON.stringify(EXPECT[g]), `গ্রুপ "${GROUP_LABELS[g]}": ${EXPECT[g].join(', ')}`);
     }
     const flat = [...EXPECT.main, ...Object.keys(GROUP_LABELS).flatMap((g) => EXPECT[g]), 'লগআউট'];
-    check(n.allSpans.length === flat.length && new Set(n.allSpans).size === n.allSpans.length && flat.every((x) => n.allSpans.includes(x)), `মোট ${n.allSpans.length}টি মেনু-লিংক (২৬ + লগআউট), কোনোটি বাদ বা ডুপ্লিকেট নয়`);
+    check(n.allSpans.length === flat.length && new Set(n.allSpans).size === n.allSpans.length && flat.every((x) => n.allSpans.includes(x)), `মোট ${n.allSpans.length}টি মেনু-লিংক (২৭ + লগআউট), কোনোটি বাদ বা ডুপ্লিকেট নয়`);
     check(Object.values(n.groups).every((g) => !g.open && !g.visible && g.expanded === 'false'), 'ড্যাশবোর্ডে কোনো গ্রুপ খোলা নেই (সব ভাঁজ-করা), aria-expanded=false');
     check(n.activeLinks.join() === 'ড্যাশবোর্ড', 'সক্রিয় মেনু: ড্যাশবোর্ড');
 

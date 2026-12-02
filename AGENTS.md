@@ -57,9 +57,9 @@
 
 ---
 
-## ৪. ডেটাবেস স্কিমা (v2–v18 অটো-মাইগ্রেশন)
+## ৪. ডেটাবেস স্কিমা (v2–v19 অটো-মাইগ্রেশন)
 
-`includes/config.php` (ও `live.config.php`) শেষে চেইন করা মাইগ্রেটর (v2–v18) চলে:
+`includes/config.php` (ও `live.config.php`) শেষে চেইন করা মাইগ্রেটর (v2–v19) চলে:
 
 | ফাইল | যোগ করে |
 |---|---|
@@ -74,6 +74,7 @@
 | `schema_v11.php` | `login_attempts` (চেষ্টার লগ), `login_locks` (লক) — অ্যাডমিন লগইন সুরক্ষা |
 | `schema_v16.php` | `orders.courier_consignment_id/tracking_code/status/sent_at/synced_at`, `courier_logs`, `manage_courier` পারমিশন, `settings.steadfast_enabled=0`/`steadfast_auto_status=0` (INSERT IGNORE — **বন্ধ অবস্থায় আসে**) |
 | `schema_v17.php` | `orders`-এ `idx_orders_created` (created_at), `idx_orders_mobile` (mobile), `idx_orders_status` (status) — ট্র্যাকিং/রিপোর্ট/তালিকা ফুল-স্ক্যান বন্ধ |
+| `schema_v19.php` | `customer_login_attempts`, `customer_password_resets` (শুধু hash), `public_throttle` (contact/review/search-এর হার-সীমা), `stock_movements` (স্টক লেজার), `order_status_history`, `order_payments` + `orders.paid_amount/paid_at/payment_status/payment_note/payment_by`, `purchase_returns` + `purchase_return_items`; settings ডিফল্ট `customer_login_*`, `*_throttle_*`, `reset_ttl_minutes` |
 | `schema_v18.php` | `manage_messages` পারমিশন (মেসেজ মেনু আর `manage_pages`-এ চলে না) + Super Admin রোলে যুক্ত |
 | `schema_v15.php` | `suppliers`, `purchases` (বাতিল = `status='cancelled'`), `purchase_items` (পণ্যের নাম snapshot), `purchase_payments`, `manage_purchases` পারমিশন |
 | `schema_v14.php` | `products.cost_price` (গড় ক্রয়মূল্য, **NULL = অজানা, ০ নয়**), `order_items.cost` (অর্ডারের সময়ের ক্রয়মূল্য snapshot), `expenses` টেবিল, `manage_expenses` পারমিশন |
@@ -143,6 +144,15 @@
 - কুয়েরি **রেঞ্জ** (`created_at >= from 00:00:00 AND created_at < to+1দিন 00:00:00`) — `DATE(created_at)` ফাংশন দিলে `idx_orders_created` কাজে লাগে না (schema_v17)
 - তালিকা/ভিউ/ইনভয়েসের তারিখ **ইংরেজি অঙ্কে** (`25 Nov, 2026, 3:31 PM`); `bn_digits()` কপি সরানো হয়েছে
 - `admin/product_form.php`-এ ছবি মোছা **POST `rm_image` + CSRF** (আগে `?delimg=` GET — CSRF ছাড়া ছবি মুছত); GET প্যারামিটার আর কিছু মোছে না
+
+### গ্রাহক সুরক্ষা, লেজার ও পেমেন্ট আদায়ের নিয়ম (schema_v19)
+- **গ্রাহক লগইন:** `includes/customer_guard.php` (`cg_*`) — মোবাইল+আইপি ধরে ভুল চেষ্টা গোনে (ডিফল্ট ৫ বার/১৫ মিনিট); `account.php`-এ যুক্ত। **হার-সীমা** `th_hit(bucket, max, minutes)` (`public_throttle`): contact, review, search_suggest-এ
+- **পাসওয়ার্ড রিসেট — লিংক কখনো পাবলিক পেজে দেখানো যাবে না** (মোবাইল নম্বর গোপন নয়, দেখালে যে কেউ অন্যের অ্যাকাউন্ট দখল করত; প্রথম সংস্করণে এই ফাঁক ছিল, ঠিক করা হয়েছে)। এখন: `forgot_password.php` শুধু যোগাযোগের নির্দেশ দেখায় ও লিংক খুললে নতুন পাসওয়ার্ড নেয়; **লিংক বানায় অ্যাডমিন** `admin/customers.php`-এর 🔑 বাটন (`manage_customers`, POST+CSRF) — লিংক একবারই দেখা যায় (সেশন-ফ্ল্যাশ), ৩০ মিনিট বৈধ, একবার ব্যবহারযোগ্য, ডাটাবেসে শুধু sha256 hash, ব্লক-করা গ্রাহকের জন্য হয় না। SMS/ইমেইল এলে তখন স্বয়ংক্রিয় পাঠানো যোগ হবে
+- **স্টক লেজার:** `includes/ledger.php` (`lg_stock_record*`), `admin/stock_ledger.php` (মেনু রিপোর্ট গ্রুপে; পারমিশন `view_stock_report`) — প্রতিটি স্টক বদল (অর্ডার, বাতিল, ক্রয়, ফেরত, হাতে সমন্বয়) কারণসহ; নষ্ট/হারানো স্টক সমন্বয় ফর্ম (`do_adjust`)
+- **অর্ডার স্ট্যাটাস-ইতিহাস:** `lg_status_log()` / `order_status_history` (কে, কখন, কী থেকে কী)
+- **পেমেন্ট আদায়:** `order_payments` (কিস্তি-সারি) থেকে `lg_pay_sync()` `orders.paid_amount/payment_status` (`unpaid`/`partial`/`paid`) ঠিক করে; অ্যাডমিন `admin/order_payment.php` (POST+CSRF, `manage_orders`); মোটের বেশি/ভবিষ্যৎ তারিখ নেওয়া হয় না। **রিপোর্টে:** `rp_receivable()` — ডেলিভারড অর্ডারের আদায়/বাকি, `report_orders.php` ও `report_profit.php`-এ `#rpReceivable` বার্তা। রাজস্ব এখনো ডেলিভারি/অর্ডারের ভিত্তিতে (আদায়ের ভিত্তিতে নয়); **পুরোনো অর্ডারের আদায় রেকর্ড নেই**, তাই শুরুতে বাকি বেশি দেখাবে
+- **ক্রয় ফেরত (সরবরাহকারীকে):** `purchase_returns`/`purchase_return_items`, `lg_return_create()` (`purchase_view.php`-এ ফর্ম) — স্টক কমে ও লেজারে ওঠে। গ্রাহকের পণ্য ফেরত/রিফান্ড এখনো নেই
+- **হেডার (`.htaccess`):** CSP (`'unsafe-inline'` সহ, CDN allow-list), HSTS (শুধু HTTPS), Permissions-Policy, X-Frame-Options, Referrer-Policy, nosniff। নতুন CDN/ফন্ট যোগ করলে CSP-তে হোস্ট যোগ করুন, নইলে ব্রাউজার ব্লক করবে
 
 ### হোম সেকশন নিয়ম
 - সর্বোচ্চ **৮**, ন্যূনতম **২** সেকশন (`HS_MAX`/`HS_MIN`); মোছা/বন্ধ করা সার্ভারে ট্রানজাকশনের ভেতরে আটকানো হয়
@@ -324,6 +334,11 @@ home_sections: 3   home_section_products: 30
 | `node tools/shot_admin.js <page> [width] [name] [scrollY]` | নির্দিষ্ট অ্যাডমিন পেজের মোবাইল স্ক্রিনশট (ভিজ্যুয়াল যাচাই; `%TEMP%`-এ সেভ) |
 | `node tools/verify_admin_nav.js <url>` | অ্যাডমিন সাইডবারের গ্রুপ ৬৫টি চেক (Super Admin: ২৬টি মেনু ৭টি গ্রুপে ঠিক ক্রমে, ডুপ্লিকেট নেই; ৩০টি পেজে নিজের গ্রুপ খোলা ও ১টি মেনু সক্রিয়; `manage_pages` ও `manage_messages` আলাদা — একজন অন্যের মেনু দেখে না; খোলা-বন্ধ ও localStorage মনে রাখা, নষ্ট/অবৈধ মান; `html.js` না থাকলে সব দেখা; সীমিত-পারমিশনে খালি গ্রুপ লুকানো, Super-only মেনু; মোবাইল ড্রয়ার; অস্থায়ী সেশন নিজে বানায়-মোছে, ডাটাবেস বদলায় না) |
 | `node tools/verify_full_journey.js <url>` | **পুরো প্রবাহ আসল ফর্ম/এন্ডপয়েন্টে ৭৫টি চেক:** পণ্য এন্ট্রি → সরবরাহকারী → ক্রয় (বাকি/কিস্তি/একসাথে/বাতিল) → গ্রাহকের কার্ট+চেকআউট অর্ডার (স্টক, ক্রয়মূল্য snapshot, ডেলিভারি, স্টকের বেশি আটকানো) → অ্যাডমিন স্ট্যাটাস/ডিসকাউন্ট/পরিমাণ বদল → কুরিয়ার (নকল সার্ভার; delivered/cancelled, স্টক ফেরা) → খরচ → রিপোর্ট/P&L/ড্যাশবোর্ড/CSV/ট্র্যাকিং হাতে-হিসাবে মেলানো; `[T]` ডেটা ও steadfast সেটিংস নিজে ফেরায়, আসল স্টক/সারি-সংখ্যা অপরিবর্তিত যাচাই। **নোট:** লোকালে ঢাকা জেলার ডেলিভারি ফি ০ (ফ্রি) আছে |
+| `php tools/test_guards.php` | গ্রাহক লগইন/রিসেট টোকেন/হার-সীমা লজিক ৩০টি চেক |
+| `php tools/test_payments.php` | পেমেন্ট আদায় (`lg_pay_*`) ৩৮টি চেক |
+| `php tools/test_receivable.php` | `rp_receivable()` ৪টি চেক (২০১৯ `[T]` ডেটা, নিজে মোছে) |
+| `node tools/verify_ledger.js <url>` | স্টক লেজার, স্ট্যাটাস-ইতিহাস, পেমেন্ট, ক্রয় ফেরত end-to-end ৪৭টি চেক |
+| `node tools/verify_reset_flow.js <url>` | পাসওয়ার্ড রিসেট ১৭টি চেক: পাবলিক পেজে লিংক নেই/টোকেন তৈরি হয় না, অ্যাডমিন লিংক বানায় (পারমিশন/CSRF/ব্লক), একবারই কাজ করে, hash রাখা; `[T]` গ্রাহক নিজে মোছে |
 | `php tools/test_steadfast.php` | কুরিয়ার লজিক ১৩১টি চেক (বন্ধ অবস্থায় শূন্য কল, sf_ready, Base URL/কী যাচাই ও মাস্ক, payload সীমা, সংযোগ পরীক্ষা, পাঠানো সফল/ব্যর্থ (422/JSON 400/HTML/আইডি-ছাড়া/ভুল কী/সার্ভার-বন্ধ), ডুপ্লিকেট ও দখল, সিঙ্ক ও auto-status (cancel-এ স্টক ফেরা, উল্টো যাত্রা নয়), sync_all, সম্পাদনার তালা, লগে সিক্রেট নেই; `tools/mock_steadfast.php` নিজে চালায় (পোর্ট 8131); steadfast সেটিংস ফেরায়, `[T]` ডেটা মোছে) |
 | `node tools/verify_steadfast.js <url>` | কুরিয়ার end-to-end ৪৬টি চেক (বন্ধ অবস্থা, সেটিংস মাস্কিং, সংযোগ পরীক্ষা, পাঠানো/ডুপ্লিকেট/সিঙ্ক, তালা, পারমিশন, CSRF; অস্থায়ী সেশন ও নকল সার্ভার নিজে বানায়-মোছে) |
 | `php tools/test_order_access.php` | গোপন কোড, মোবাইল/কোড নরমালাইজ, `oa_find`, আইডি-মালিক নিয়ম, ট্র্যাকিং সীমা, মাইগ্রেশন idempotent ৯০টি চেক (`[T]` অর্ডার নিজে মোছে) |

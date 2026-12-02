@@ -2,6 +2,7 @@
 // admin/purchase_view.php — ক্রয়ের বিস্তারিত: আইটেম, পরিশোধ (কিস্তি/একসাথে), পরিশোধ মোছা, ক্রয় বাতিল
 require_once __DIR__.'/../includes/config.php';
 require_once __DIR__.'/../includes/purchases.php';
+require_once __DIR__.'/../includes/ledger.php';
 require_once __DIR__.'/auth.php';
 if (session_status() !== PHP_SESSION_ACTIVE) session_start();
 gate('manage_purchases');
@@ -13,6 +14,16 @@ $money2 = fn($n) => '৳' . number_format((float)$n, 2, '.', ',');
 
 $id = is_string($_GET['id'] ?? null) && ctype_digit($_GET['id']) ? (int)$_GET['id'] : 0;
 $flash = function (bool $ok, string $msg) { $_SESSION['flash'] = ['ok' => $ok, 'msg' => $msg]; };
+
+/* ফেরতের জন্য ক্রয়ের আইটেম (POST-এর আগেই দরকার) */
+$itemsForReturn = [];
+try {
+  if ($id > 0) {
+    $__st = $pdo->prepare("SELECT id, product_id, product_name, qty, unit_cost FROM purchase_items WHERE purchase_id=? ORDER BY id");
+    $__st->execute([$id]);
+    $itemsForReturn = $__st->fetchAll(PDO::FETCH_ASSOC);
+  }
+} catch (Throwable $e) {}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   $action = is_string($_POST['action'] ?? null) ? $_POST['action'] : '';
@@ -28,6 +39,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $own = $pdo->prepare("SELECT 1 FROM purchase_payments WHERE id=? AND purchase_id=?"); $own->execute([$payId, $pid]);
     if ($own->fetchColumn()) { [$ok, $msg] = pu_delete_payment($pdo, $payId); $flash($ok, $ok ? 'পরিশোধ মুছে ফেলা হয়েছে — বাকি আবার বেড়েছে।' : $msg); }
     else $flash(false, 'পরিশোধটি পাওয়া যায়নি।');
+  } elseif ($action === 'return_items') {
+    $retQty = is_array($_POST['ret_qty'] ?? null) ? $_POST['ret_qty'] : [];
+    $retItems = [];
+    foreach ($itemsForReturn as $ri) {
+      $q = safe_int($retQty[$ri['id']] ?? null, 0);
+      if ($q <= 0) continue;
+      if ($q > (int)$ri['qty']) $q = (int)$ri['qty'];
+      $retItems[] = ['product_id' => (int)$ri['product_id'], 'qty' => $q, 'unit_cost' => (float)$ri['unit_cost']];
+    }
+    [$ok, $msg] = lg_return_create($pdo, $pid, $retItems, ps('return_reason'), ps('return_date'));
+    $flash($ok, $msg);
   } elseif ($action === 'void') {
     [$ok, $msg, $short] = pu_void($pdo, $pid);
     $flash($ok, $ok ? 'ক্রয় বাতিল হয়েছে — স্টক ফেরানো হয়েছে।' . ($short > 0 ? " ($short টি পণ্যের স্টক কম ছিল, ০-তে নামানো হয়েছে)" : '') . ' গড় ক্রয়মূল্য ফেরানো হয়নি।' : $msg);
@@ -118,6 +140,73 @@ $methods = ['ক্যাশ', 'ব্যাংক', 'bKash', 'Nagad', 'চে�
   </div>
 </div>
 
+<?php
+$retList = lg_return_list($pdo, (int)$p['id'], 50);
+$retDone = 0;
+foreach ($retList as $rl) $retDone += (float)$rl['total'];
+?>
+<div class="card mt-3" id="pvReturns"><div class="card-body">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+    <h6 class="m-0">সরবরাহকারীকে ফেরত</h6>
+    <span class="small text-muted">এখন পর্যন্ত ফেরত <?php echo $money2($retDone); ?></span>
+  </div>
+
+  <?php if ($retList): ?>
+  <div class="table-responsive mb-3">
+    <table class="table table-sm align-middle mb-0" id="pvReturnTable">
+      <thead class="table-light"><tr><th>তারিখ</th><th class="text-end">মোট</th><th>কারণ</th><th>আইটেম</th><th>এন্ট্রি</th></tr></thead>
+      <tbody>
+      <?php foreach ($retList as $rl): $ris = lg_return_items($pdo, (int)$rl['id']); ?>
+        <tr>
+          <td class="small"><?php echo h($rl['return_date']); ?></td>
+          <td class="text-end"><?php echo $money2($rl['total']); ?></td>
+          <td class="small text-muted"><?php echo h($rl['reason'] ?: '—'); ?></td>
+          <td class="small"><?php foreach ($ris as $rx): ?><div><?php echo h($rx['product_name']); ?> × <?php echo (int)$rx['qty']; ?></div><?php endforeach; ?></td>
+          <td class="small text-muted"><?php echo h($rl['by_user'] ?: '—'); ?></td>
+        </tr>
+      <?php endforeach; ?>
+      </tbody>
+    </table>
+  </div>
+  <?php endif; ?>
+
+  <?php if (!$cancelled && $itemsForReturn): ?>
+  <form method="post" id="pvReturnForm">
+    <?php echo csrf_field(); ?>
+    <input type="hidden" name="action" value="return_items">
+    <input type="hidden" name="purchase_id" value="<?php echo (int)$p['id']; ?>">
+    <div class="table-responsive mb-2">
+      <table class="table table-sm align-middle mb-0">
+        <thead class="table-light"><tr><th>পণ্য</th><th class="text-end">ক্রয়ের পরিমাণ</th><th class="text-end">একক দাম</th><th style="width:110px">ফেরত</th></tr></thead>
+        <tbody>
+        <?php foreach ($itemsForReturn as $ri): ?>
+          <tr>
+            <td class="small"><?php echo h($ri['product_name']); ?></td>
+            <td class="text-end"><?php echo (int)$ri['qty']; ?></td>
+            <td class="text-end"><?php echo $money2($ri['unit_cost']); ?></td>
+            <td><input class="form-control form-control-sm" type="number" name="ret_qty[<?php echo (int)$ri['id']; ?>]" min="0" max="<?php echo (int)$ri['qty']; ?>" value="0"></td>
+          </tr>
+        <?php endforeach; ?>
+        </tbody>
+      </table>
+    </div>
+    <div class="row g-2 align-items-end">
+      <div class="col-12 col-md-4">
+        <label class="form-label small mb-1">তারিখ</label>
+        <input class="form-control form-control-sm" type="date" name="return_date" max="<?php echo h(today()); ?>" value="<?php echo h(today()); ?>" required>
+      </div>
+      <div class="col-12 col-md-5">
+        <label class="form-label small mb-1">কারণ</label>
+        <input class="form-control form-control-sm" name="return_reason" maxlength="255" placeholder="যেমন: নষ্ট, ভুল পণ্য">
+      </div>
+      <div class="col-12 col-md-3">
+        <button class="btn btn-outline-danger btn-sm w-100" type="submit" onclick="return confirm('নির্বাচিত আইটেম সরবরাহকারীকে ফেরত দেবেন? স্টক কমে যাবে।');">ফেরত সংরক্ষণ</button>
+      </div>
+    </div>
+  </form>
+  <?php endif; ?>
+</div></div>
+
 <div class="modal fade" id="voidModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
   <div class="modal-header py-2"><h6 class="modal-title">ক্রয় বাতিল</h6><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
   <div class="modal-body">ক্রয় #<?php echo (int)$p['id']; ?> বাতিল হবে এবং এর স্টক বিয়োগ হবে। চালিয়ে যাবেন?</div>
@@ -133,13 +222,15 @@ $methods = ['ক্যাশ', 'ব্যাংক', 'bKash', 'Nagad', 'চে�
 </div></div></div>
 
 <script>
-(function(){
-  const full = document.getElementById('pvFull');
-  if (full) full.addEventListener('click', ()=>{ document.getElementById('pvAmount').value = '<?php echo h(number_format((float)$p['due'], 2, '.', '')); ?>'; });
-  document.querySelectorAll('.btn-delpay').forEach(b=>b.addEventListener('click', ()=>{
-    document.getElementById('delPayId').value = b.dataset.id; document.getElementById('delPayAmt').textContent = b.dataset.amt;
-    bootstrap.Modal.getOrCreateInstance(document.getElementById('delPayModal')).show();
-  }));
-})();
+document.addEventListener('DOMContentLoaded', function(){
+  (function(){
+    const full = document.getElementById('pvFull');
+    if (full) full.addEventListener('click', ()=>{ document.getElementById('pvAmount').value = '<?php echo h(number_format((float)$p['due'], 2, '.', '')); ?>'; });
+    document.querySelectorAll('.btn-delpay').forEach(b=>b.addEventListener('click', ()=>{
+      document.getElementById('delPayId').value = b.dataset.id; document.getElementById('delPayAmt').textContent = b.dataset.amt;
+      bootstrap.Modal.getOrCreateInstance(document.getElementById('delPayModal')).show();
+    }));
+  })();
+});
 </script>
 <?php require __DIR__.'/footer.php'; ?>

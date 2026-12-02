@@ -450,4 +450,8 @@ try { ensure_estore_schema_v17(get_pdo()); } catch (Throwable $e) { /* DB unavai
 require_once __DIR__ . '/schema_v18.php';
 try { ensure_estore_schema_v18(get_pdo()); } catch (Throwable $e) { /* DB unavailable */ }
 
+// ---------- eStore V19 schema (customer login guard, reset tokens, throttle, stock ledger, status history, payments, purchase returns) ----------
+require_once __DIR__ . '/schema_v19.php';
+try { ensure_estore_schema_v19(get_pdo()); } catch (Throwable $e) { /* DB unavailable */ }
+
 ?>

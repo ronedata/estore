@@ -2,6 +2,7 @@
 // account.php — customer login / registration
 require_once __DIR__.'/includes/config.php';
 require_once __DIR__.'/includes/customer_auth.php';
+require_once __DIR__.'/includes/customer_guard.php';
 
 if (current_customer()) { header('Location: '.BASE_URL.'/account_dashboard.php'); exit; }
 
@@ -23,24 +24,37 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!$mobile) $errors[] = 'বৈধ মোবাইল নম্বর দিন (যেমন 017XXXXXXXX)।';
 
     if (!$errors && $mode === 'login') {
-      $stm = $pdo->prepare("SELECT * FROM customers WHERE mobile=? LIMIT 1");
-      $stm->execute([$mobile]);
-      $cust = $stm->fetch();
-
-      if (!$cust || !password_verify($pass, $cust['password_hash'])) {
-        $errors[] = 'মোবাইল নম্বর বা পাসওয়ার্ড ভুল।';
-      } elseif (!(int)$cust['active']) {
-        $errors[] = 'আপনার অ্যাকাউন্ট বন্ধ আছে। যোগাযোগ করুন।';
+      /* বারবার ভুল পাসওয়ার্ডে ব্রুটফোর্স ঠেকাতে IP-ভিত্তিক সীমা */
+      $gate = cg_login_state();
+      if (cg_login_enabled() && $gate['locked']) {
+        $errors[] = 'অনেকবার ভুল চেষ্টা হয়েছে। ' . h(cg_wait_text($gate['wait'])) . ' পর আবার চেষ্টা করুন।';
       } else {
-        session_regenerate_id(true);
-        $_SESSION['customer_id']   = (int)$cust['id'];
-        $_SESSION['customer_name'] = $cust['name'] ?: $cust['mobile'];
-        header('Location: '.($nextUrl !== '' ? $nextUrl : BASE_URL.'/account_dashboard.php'));
-        exit;
+        $stm = $pdo->prepare("SELECT * FROM customers WHERE mobile=? LIMIT 1");
+        $stm->execute([$mobile]);
+        $cust = $stm->fetch();
+
+        if (!$cust || !password_verify($pass, $cust['password_hash'])) {
+          cg_login_fail($mobile);
+          $left = max(0, $gate['max'] - $gate['count'] - 1);
+          $errors[] = 'মোবাইল নম্বর বা পাসওয়ার্ড ভুল।'
+            . ($left > 0 ? ' আর ' . $left . ' বার ভুল হলে সাময়িকভাবে আটকে যাবে।' : '');
+        } elseif (!(int)$cust['active']) {
+          $errors[] = 'আপনার অ্যাকাউন্ট বন্ধ আছে। যোগাযোগ করুন।';
+        } else {
+          cg_login_success($mobile);
+          session_regenerate_id(true);
+          $_SESSION['customer_id']   = (int)$cust['id'];
+          $_SESSION['customer_name'] = $cust['name'] ?: $cust['mobile'];
+          header('Location: '.($nextUrl !== '' ? $nextUrl : BASE_URL.'/account_dashboard.php'));
+          exit;
+        }
       }
     }
 
     if (!$errors && $mode === 'register') {
+      if (!th_hit('register', 10, 60)) {
+        $errors[] = 'অনেকবার রেজিস্ট্রেশনের চেষ্টা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।';
+      }
       $name = trim(ps('name'));
       if (strlen($pass) < 6) $errors[] = 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।';
       if (mb_strlen($name) > 120) $errors[] = 'নাম অনেক বড়।';
@@ -113,6 +127,10 @@ include __DIR__.'/includes/partials_header.php';
       </div>
 
       <button class="btn-pill wide" type="submit"><i class="fa-solid fa-right-to-bracket"></i> লগইন</button>
+
+      <p style="text-align:center;font-size:.82rem;margin:12px 0 0">
+        <a href="<?php echo BASE_URL; ?>/forgot_password.php" style="color:var(--primary-purple);font-weight:700">পাসওয়ার্ড ভুলে গেছেন?</a>
+      </p>
     </form>
 
     <!-- Register -->

@@ -206,7 +206,7 @@ function render_pagination(int $current_page, int $total_pages, array $params = 
           ['can' => 'view_dashboard', 'files' => ['index.php'], 'href' => 'index.php', 'icon' => 'fa-gauge-high', 'label' => 'ড্যাশবোর্ড'],
         ]],
         ['key' => 'sales', 'label' => 'বিক্রয়', 'icon' => 'fa-cart-shopping', 'items' => [
-          ['can' => 'manage_orders', 'files' => ['orders.php','order_view.php','order_print.php','order_edit.php'], 'href' => 'orders.php', 'icon' => 'fa-list-check', 'label' => 'অর্ডার ব্যবস্থাপনা'],
+          ['can' => 'manage_orders', 'files' => ['orders.php','order_view.php','order_print.php','order_edit.php','order_payment.php'], 'href' => 'orders.php', 'icon' => 'fa-list-check', 'label' => 'অর্ডার ব্যবস্থাপনা'],
           ['can' => 'payments', 'files' => ['payments.php'], 'href' => 'payments.php', 'icon' => 'fa-credit-card', 'label' => 'পেমেন্ট'],
           ['can' => 'manage_delivery', 'files' => ['delivery.php'], 'href' => 'delivery.php', 'icon' => 'fa-location-dot', 'label' => 'ডেলিভারি চার্জ'],
           ['can' => 'manage_courier', 'files' => ['courier.php'], 'href' => 'courier.php', 'icon' => 'fa-truck-fast', 'label' => 'কুরিয়ার'],
@@ -229,6 +229,7 @@ function render_pagination(int $current_page, int $total_pages, array $params = 
         ['key' => 'reports', 'label' => 'রিপোর্ট', 'icon' => 'fa-chart-line', 'items' => [
           ['can' => 'view_reports', 'files' => ['report_orders.php','report_profit.php','report_purchases.php','report_expenses.php'], 'href' => 'report_orders.php', 'icon' => 'fa-chart-line', 'label' => 'বিক্রয় রিপোর্ট'],
           ['can' => 'view_stock_report', 'files' => ['stock_report.php'], 'href' => 'stock_report.php', 'icon' => 'fa-warehouse', 'label' => 'স্টক রিপোর্ট'],
+          ['can' => 'view_stock_report', 'files' => ['stock_ledger.php'], 'href' => 'stock_ledger.php', 'icon' => 'fa-clock-rotate-left', 'label' => 'স্টক লেজার'],
           ['can' => 'view_page_views', 'files' => ['page_views.php'], 'href' => 'page_views.php', 'icon' => 'fa-chart-simple', 'label' => 'Page Views'],
         ]],
         ['key' => 'site', 'label' => 'সাইট সাজানো', 'icon' => 'fa-palette', 'items' => [

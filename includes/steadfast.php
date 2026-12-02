@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/ledger.php';
 // includes/steadfast.php — কুরিয়ার (Steadfast) সংযোগ: সেটিংস, অর্ডার পাঠানো, স্ট্যাটাস সিঙ্ক, ব্যালেন্স, লগ
 //
 // ⚠ API-র নির্দিষ্ট তথ্য (base URL, হেডারের নাম, এন্ডপয়েন্ট, ফিল্ড, স্ট্যাটাসের নাম) সবই নিচের sf_profile()-এ — এক জায়গায়।
@@ -210,6 +211,12 @@ if (!function_exists('sf_profile')) {
       if (!$o || !in_array((string)$o['status'], $allowedFrom[$new], true)) { $pdo->rollBack(); return false; }
       sync_order_stock_status($pdo, $o, $new);
       $pdo->prepare("UPDATE orders SET status=? WHERE id=?")->execute([$new, $orderId]);
+        $__from = strtolower((string)($o['status'] ?? ''));
+        lg_status_log($pdo, $orderId, $__from ?: null, $new, 'courier');
+        if ($__from !== $new) {
+          if ($new === 'cancelled') lg_stock_record_order($pdo, $orderId, +1, 'order_cancel', null);
+          elseif ($__from === 'cancelled') lg_stock_record_order($pdo, $orderId, -1, 'order', null);
+        }
       $pdo->commit();
       return true;
     } catch (Throwable $e) {

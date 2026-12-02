@@ -2,6 +2,7 @@
 // review_submit.php — customer submits a product review (moderated)
 require_once __DIR__.'/includes/config.php';
 require_once __DIR__.'/includes/customer_auth.php';
+require_once __DIR__.'/includes/customer_guard.php';
 
 $pdo = get_pdo();
 
@@ -32,6 +33,12 @@ $chk = $pdo->prepare("SELECT COUNT(*) FROM orders o
 $chk->execute([(int)$customer['id'], $pid]);
 if (!(int)$chk->fetchColumn()) {
   $_SESSION['review_flash'] = 'err:রিভিউ দিতে হলে আগে এই পণ্যটি কিনতে হবে।';
+  header('Location: '.$back); exit;
+}
+
+/* একই গ্রাহক খুব বেশি রিভিউ দিতে পারবে না (স্প্যাম ঠেকাতে) */
+if (!th_hit('review', th_setting('review_throttle_max', 5), th_setting('review_throttle_minutes', 60))) {
+  $_SESSION['review_flash'] = 'err:অনেকবার রিভিউ দেওয়া হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।';
   header('Location: '.$back); exit;
 }
 

@@ -79,6 +79,21 @@ if (!function_exists('rp_parse_range')) {
             'subtotal' => round((float)$r[6], 2), 'avg' => $valid > 0 ? round((float)$r[3] / $valid, 2) : 0.0];
   }
 
+  /** ডেলিভারড অর্ডারের আদায়: ['orders'=>বাকি-অর্ডার সংখ্যা,'due'=>অনাদায়ী টাকা,'collected'=>আদায়,'delivered'=>ডেলিভারড অর্ডার সংখ্যা]; কলাম না থাকলে null */
+  function rp_receivable(PDO $pdo, array $range): ?array {
+    [$w, $p] = rp_where($range, 'delivered');
+    try {
+      $st = $pdo->prepare("SELECT COUNT(*),
+          COALESCE(SUM(o.total > COALESCE(o.paid_amount,0) + 0.004),0),
+          COALESCE(SUM(GREATEST(0, o.total - COALESCE(o.paid_amount,0))),0),
+          COALESCE(SUM(LEAST(o.total, COALESCE(o.paid_amount,0))),0)
+        FROM orders o WHERE $w");
+      $st->execute($p);
+      $r = $st->fetch(PDO::FETCH_NUM);
+      return ['delivered' => (int)$r[0], 'orders' => (int)$r[1], 'due' => round((float)$r[2], 2), 'collected' => round((float)$r[3], 2)];
+    } catch (Throwable $e) { return null; }
+  }
+
   /** @return array<string,array{count:int,sum:float}> */
   function rp_by_status(PDO $pdo, array $range): array {
     [$w, $p] = rp_where($range, 'all');

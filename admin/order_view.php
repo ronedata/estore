@@ -3,6 +3,7 @@
 require_once __DIR__.'/header.php';
 require_once __DIR__.'/../includes/delivery.php';
 require_once __DIR__.'/../includes/steadfast.php';
+require_once __DIR__.'/../includes/ledger.php';
 gate('manage_orders');
 $pdo = get_pdo();
 
@@ -33,10 +34,21 @@ $id = safe_int($_GET['id'] ?? null, 0);
 $stm = $pdo->prepare("SELECT * FROM orders WHERE id=?");
 $stm->execute([$id]);
 $o = $stm->fetch(PDO::FETCH_ASSOC);
+
 if (!$o) {
   echo '<div class="alert alert-warning">অর্ডার পাওয়া যায়নি</div>';
   require __DIR__.'/footer.php'; exit;
 }
+
+/* ---------- পেমেন্ট আদায় ও স্ট্যাটাস-ইতিহাস (লেজার) ---------- */
+$ovPaid = 0.0; $ovPayStatus = 'unpaid'; $ovDue = 0.0; $ovPayments = []; $ovHistory = [];
+try {
+  $ovPaid  = lg_pay_total($pdo, (int)$o['id']);
+  $ovDue   = max(0.0, round((float)$o['total'] - $ovPaid, 2));
+  $ovPayStatus = $ovPaid <= 0 ? 'unpaid' : ($ovPaid + 0.005 < (float)$o['total'] ? 'partial' : 'paid');
+  $ovPayments = lg_pay_list($pdo, (int)$o['id']);
+  $ovHistory  = lg_status_list($pdo, (int)$o['id']);
+} catch (Throwable $e) {}
 
 /* ---------- Load items ---------- */
 $it = $pdo->prepare("
@@ -146,6 +158,15 @@ if ($created) { $ts = strtotime($created); if ($ts) $created = date('Y-m-d H:i',
 
           <dt class="col-5 col-sm-4">মোট</dt>
           <dd class="col-7 col-sm-8 fw-bold"><?php echo money_bd($total); ?></dd>
+
+          <dt class="col-5 col-sm-4">আদায়</dt>
+          <dd class="col-7 col-sm-8">
+            <span class="badge <?php echo $ovPayStatus === 'paid' ? 'bg-success' : ($ovPayStatus === 'partial' ? 'bg-warning text-dark' : 'bg-secondary'); ?>" id="ovPayState"><?php echo h(lg_pay_status_label($ovPayStatus)); ?></span>
+            <span id="ovPaid" class="ms-1"><?php echo money_bd($ovPaid); ?></span>
+          </dd>
+
+          <dt class="col-5 col-sm-4">বাকি</dt>
+          <dd class="col-7 col-sm-8 fw-bold <?php echo $ovDue > 0 ? 'text-danger' : 'text-success'; ?>" id="ovDue"><?php echo money_bd($ovDue); ?></dd>
 <?php if (function_exists('can') && can('view_reports')): $ofit = fi_order_profits($pdo, [['id' => (int)$o['id'], 'total' => $total]])[(int)$o['id']] ?? null; ?>
           <dt class="col-5 col-sm-4">লাভ</dt>
           <dd class="col-7 col-sm-8" id="ovProfit"><?php if ($ofit && $ofit['profit'] !== null): ?><span class="fw-bold <?php echo $ofit['profit'] < 0 ? 'text-danger' : 'text-success'; ?>"><?php echo ($ofit['profit'] < 0 ? '&minus;' : '') . money_bd(abs($ofit['profit'])); ?></span> <span class="small text-muted">(মোট − ক্রয়মূল্য <?php echo money_bd($ofit['cost']); ?>)</span><?php else: ?><span class="text-muted">অজানা</span> <span class="small text-muted">(<?php echo (int)($ofit['unknown'] ?? 0); ?>টি আইটেমের ক্রয়মূল্য নেই)</span><?php endif; ?></dd>
@@ -244,5 +265,99 @@ if ($cSent || $cReady):
     </div>
   </div>
 </div>
+
+<!-- পেমেন্ট আদায় -->
+<div class="card mt-3" id="payCard"><div class="card-body">
+  <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+    <h6 class="fw-bold m-0">পেমেন্ট আদায়</h6>
+    <span class="small text-muted">মোট <?php echo money_bd($total); ?> · আদায় <?php echo money_bd($ovPaid); ?> · বাকি <span class="fw-bold"><?php echo money_bd($ovDue); ?></span></span>
+  </div>
+
+  <?php if ($ovPayments): ?>
+  <div class="table-responsive mb-3">
+    <table class="table table-sm align-middle mb-0" id="payTable">
+      <thead><tr><th>তারিখ</th><th>পরিমাণ</th><th>মাধ্যম</th><th>নোট</th><th>এন্ট্রি</th><th class="text-end">অ্যাকশন</th></tr></thead>
+      <tbody>
+      <?php foreach ($ovPayments as $pm): ?>
+        <tr>
+          <td><?php echo h($pm['received_at']); ?></td>
+          <td class="fw-semibold"><?php echo money_bd($pm['amount']); ?></td>
+          <td><?php echo h($pm['method'] ?: '—'); ?></td>
+          <td class="small text-muted"><?php echo h($pm['note'] ?: ''); ?></td>
+          <td class="small text-muted"><?php echo h($pm['by_user'] ?: '—'); ?></td>
+          <td class="text-end">
+            <form method="post" action="order_payment.php" class="d-inline" onsubmit="return confirm('এই আদায়-সারিটি মুছবেন?');">
+              <?php echo csrf_field(); ?>
+              <input type="hidden" name="order_id" value="<?php echo (int)$o['id']; ?>">
+              <input type="hidden" name="action" value="delete">
+              <input type="hidden" name="payment_id" value="<?php echo (int)$pm['id']; ?>">
+              <button class="btn btn-sm btn-outline-danger" type="submit">মুছুন</button>
+            </form>
+          </td>
+        </tr>
+      <?php endforeach; ?>
+      </tbody>
+    </table>
+  </div>
+  <?php else: ?>
+    <div class="text-muted small mb-3" id="payNone">এখনো কোনো আদায় যোগ হয়নি।</div>
+  <?php endif; ?>
+
+  <?php if (strtolower((string)$o['status']) !== 'cancelled' && $ovDue > 0): ?>
+  <form method="post" action="order_payment.php" class="row g-2 align-items-end" id="payForm">
+    <?php echo csrf_field(); ?>
+    <input type="hidden" name="order_id" value="<?php echo (int)$o['id']; ?>">
+    <input type="hidden" name="action" value="add">
+    <div class="col-6 col-md-3">
+      <label class="form-label mb-1 small">পরিমাণ</label>
+      <input class="form-control form-control-sm" name="amount" inputmode="decimal" value="<?php echo h(number_format($ovDue, 2, '.', '')); ?>" required>
+    </div>
+    <div class="col-6 col-md-3">
+      <label class="form-label mb-1 small">তারিখ</label>
+      <input class="form-control form-control-sm" type="date" name="received_at" max="<?php echo h(today()); ?>" value="<?php echo h(today()); ?>" required>
+    </div>
+    <div class="col-6 col-md-2">
+      <label class="form-label mb-1 small">মাধ্যম</label>
+      <select class="form-select form-select-sm" name="method">
+        <?php foreach (['cash' => 'নগদ', 'bkash' => 'bKash', 'nagad' => 'Nagad', 'rocket' => 'Rocket', 'bank' => 'ব্যাংক', 'cod' => 'COD'] as $kv => $lv): ?>
+          <option value="<?php echo h($kv); ?>" <?php echo ($o['payment_method'] ?? '') === $kv ? 'selected' : ''; ?>><?php echo h($lv); ?></option>
+        <?php endforeach; ?>
+      </select>
+    </div>
+    <div class="col-6 col-md-2">
+      <label class="form-label mb-1 small">নোট</label>
+      <input class="form-control form-control-sm" name="note" maxlength="255">
+    </div>
+    <div class="col-12 col-md-2">
+      <button class="btn btn-primary btn-sm w-100" type="submit">আদায় যোগ</button>
+    </div>
+  </form>
+  <?php endif; ?>
+</div></div>
+
+<!-- স্ট্যাটাস ইতিহাস -->
+<div class="card mt-3" id="histCard"><div class="card-body">
+  <h6 class="fw-bold mb-2">স্ট্যাটাস ইতিহাস</h6>
+  <?php if ($ovHistory): ?>
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0" id="histTable">
+      <thead><tr><th>সময়</th><th>পরিবর্তন</th><th>উৎস</th><th>করেছেন</th><th>নোট</th></tr></thead>
+      <tbody>
+      <?php foreach ($ovHistory as $hs): ?>
+        <tr>
+          <td class="small"><?php echo dateBD(h($hs['created_at'])); ?></td>
+          <td><?php echo h(ucfirst((string)($hs['from_status'] ?: '—'))) . ' → ' . h(ucfirst((string)$hs['to_status'])); ?></td>
+          <td class="small text-muted"><?php echo h($hs['source'] ?: '—'); ?></td>
+          <td class="small text-muted"><?php echo h($hs['by_user'] ?: '—'); ?></td>
+          <td class="small text-muted"><?php echo h($hs['note'] ?: ''); ?></td>
+        </tr>
+      <?php endforeach; ?>
+      </tbody>
+    </table>
+  </div>
+  <?php else: ?>
+    <div class="text-muted small" id="histNone">এই অর্ডারে এখনো কোনো স্ট্যাটাস বদল হয়নি।</div>
+  <?php endif; ?>
+</div></div>
 
 <?php require __DIR__.'/footer.php'; ?>

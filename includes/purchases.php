@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/ledger.php';
 // includes/purchases.php — সরবরাহকারী, ক্রয়, ক্রয়ের পরিশোধ (helper)
 // নিয়ম: ক্রয় সংরক্ষণে স্টক বাড়ে ও পণ্যের ক্রয়মূল্য গড়ে (weighted average) হালনাগাদ হয়, সবই একটি ট্রানজাকশনে;
 //        বাকি = মোট − পরিশোধ (পরিশোধ-সারির যোগফল থেকে হিসাব, আলাদা জমা-সংখ্যা নেই); পরিশোধ কিস্তিতে বা একাধিক ক্রয় মিলিয়ে একসাথে;
@@ -205,6 +206,9 @@ if (!function_exists('pu_cents')) {
         $s['stock'] += $it['qty']; $s['cost'] = $newCost;
         unset($s);
         $hasCost ? $updP->execute([$state[$it['product_id']]['stock'], $newCost, $it['product_id']]) : $updP->execute([$state[$it['product_id']]['stock'], $it['product_id']]);
+        if (function_exists('lg_stock_record')) {
+          lg_stock_record($pdo, (int)$it['product_id'], (int)$it['qty'], 'purchase', 'purchase', $pid, 'ক্রয় #' . $c['invoice_no']);
+        }
       }
 
       if ($c['paid'] > 0) {
@@ -392,6 +396,9 @@ if (!function_exists('pu_cents')) {
         if ($cur === false) continue;
         if ((int)$cur < (int)$r['qty']) $short++;
         $upd->execute([(int)$r['qty'], (int)$r['product_id']]);
+        if (function_exists('lg_stock_record')) {
+          lg_stock_record($pdo, (int)$r['product_id'], -(int)$r['qty'], 'purchase_cancel', 'purchase', $id, 'ক্রয় বাতিল');
+        }
       }
       $pdo->prepare("UPDATE purchases SET status='cancelled', cancelled_at=NOW() WHERE id=?")->execute([$id]);
       $pdo->commit();

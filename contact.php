@@ -3,6 +3,7 @@
 require_once __DIR__.'/includes/config.php';
 require_once __DIR__.'/includes/functions.php';
 require_once __DIR__.'/includes/render_page.php';
+require_once __DIR__.'/includes/customer_guard.php';
 increment_page_view('contact');
 
 $pdo = get_pdo();
@@ -32,6 +33,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     /* honeypot */
     if (trim(ps('website')) !== '') {
       $err = 'অবৈধ অনুরোধ।';
+    } elseif (!th_hit('contact', th_setting('contact_throttle_max', 5), th_setting('contact_throttle_minutes', 15))) {
+      $err = 'অনেকবার মেসেজ পাঠানো হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।';
     } elseif (mb_strlen($name) < 2 || mb_strlen($name) > 120) {
       $err = 'আপনার নাম লিখুন (২–১২০ অক্ষর)।';
     } elseif (mb_strlen($message) < 5 || mb_strlen($message) > 3000) {

@@ -56,6 +56,16 @@
   Header always set X-Content-Type-Options "nosniff"
   Header always set X-Frame-Options "SAMEORIGIN"
   Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "geolocation=(), microphone=(), camera=(), payment=(), usb=()"
+  Header always set Cross-Origin-Opener-Policy "same-origin"
+
+  # HSTS — শুধু HTTPS-এ পাঠানো হয় (http-তে পাঠালে সাইট একবারই লোড হয়ে আটকে যেত)
+  Header always set Strict-Transport-Security "max-age=15552000; includeSubDomains" "expr=%{HTTPS} == 'on'"
+
+  # CSP — সাইটের CDN (Bootstrap, Font Awesome, Google Fonts, jsDelivr Swiper) ও
+  # Steadfast=সার্ভার-সাইড, তাই connect-src-এ বাইরের ডোমেইন লাগে না।
+  # inline style/script ব্যবহার হয়েছে (থিম ভেরিয়েবল, chart), তাই 'unsafe-inline' রাখা হয়েছে।
+  Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://code.jquery.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; img-src 'self' data: blob: https:; connect-src 'self'; frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com; frame-ancestors 'self'; form-action 'self'; base-uri 'self'; object-src 'none'"
 
   # PHP সোর্স কখনো ডাউনলোড হবে না
   <FilesMatch "\.(?i:php|phtml|phps|phar)$">

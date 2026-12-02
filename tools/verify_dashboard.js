@@ -73,7 +73,8 @@ function cleanup() {
     let h = await text('/admin/index.php', S.admin);
     check(h.includes('id="dashHero"') && /শুভ (সকাল|দুপুর|বিকাল|সন্ধ্যা|রাত্রি), রনি/.test(h), 'হিরো: সময় অনুযায়ী শুভেচ্ছা + ইউজারের নাম');
     check(/<span class="chip"><i class="fa-regular fa-calendar"><\/i> [A-Z][a-z]+, \d{2} [A-Z][a-z]{2} \d{4}<\/span>/.test(h), 'হিরোতে আজকের তারিখ ইংরেজি অঙ্কে (Wednesday, 25 Nov 2026)');
-    for (const idn of ['dashToday', 'dashSales', 'dashCats', 'dashStatus', 'dashAlerts', 'dashQuick', 'dashOrders']) check(h.includes(`id="${idn}"`), `সেকশন #${idn} আছে`);
+    for (const idn of ['dashToday', 'dashSales', 'dashStatus', 'dashAlerts', 'dashQuick', 'dashOrders']) check(h.includes(`id="${idn}"`), `সেকশন #${idn} আছে`);
+    check(h.includes('id="dashCats"') || h.includes('id="dashNoCats"'), 'ক্যাটেগরি ডোনাট অথবা "এই মাসে বিক্রি নেই" বার্তা আছে');
     check(!h.includes('id="dashChart"'), 'মাসিক বিক্রি চার্ট সরানো হয়েছে (টাকার হিসাব ড্যাশবোর্ডে নেই)');
 
     console.log('\n=== আজকের KPI ও গতকালের সাথে তুলনা ===');
