@@ -99,7 +99,7 @@ node tools/verify_hero.js      http://estore.test  # হিরো স্লা�
 node tools/verify_see_all.js   http://estore.test  # "সব দেখুন" ও লেআউট
 ```
 
-অ্যাডমিন-ভিত্তিক টেস্টে `ADMIN_COOKIE="PHPSESSID=..."` লাগে। পুরো তালিকা [AGENTS.md](AGENTS.md)-এর "টেস্ট টুল" অংশে।
+অ্যাডমিন-ভিত্তিক টেস্টে `ADMIN_COOKIE="PHPSESSID=..."` লাগে। পুরো তালিকা [docs/testing.md](docs/testing.md)-এ।
 
 ---
 

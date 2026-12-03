@@ -1,0 +1,28 @@
+# Front end
+
+Design reference: https://mfeex.shop/ and https://demo2.mfeex.shop/
+
+| Token | Value |
+|---|---|
+| primary / accent / success | `#0284c7` / `#ff7043` / `#2e7d32` |
+| fonts | Poppins + Hind Siliguri |
+| shell | `--shell-max: 1240px`, `--shell-pad: clamp(14px,3.2vw,26px)` |
+
+Layout files: `includes/partials_header.php` (glass header, search, drawer, announcement bar), `includes/partials_footer.php` (bottom nav, footer, popup), `assets/css/`, `assets/js/`.
+
+## Do not break
+- `.main-header` keeps `overflow: hidden`; `visible` causes mobile horizontal overflow and breaks the bottom nav.
+- Header sweep animation uses `inset:0` + `background-position`, never `left:-50%; width:200%`.
+- No `overflow-x:hidden` on `body` (breaks `position:fixed`); `html` uses `overflow-x: clip`.
+- CSS grid columns use `minmax(0, 1fr)`. The home info bar uses `repeat(3, 1fr)`.
+- No fixed height on image boxes; use `aspect-ratio` matching the image: `.fruit-img` 1:1, `.hero-card-content` 16:9, side cards ≈16:10 (columns `2.3fr 1fr`, cards `flex:1`). If changed, run `verify_hero.js` and re-measure at 3 widths.
+- Swiper CSS stays non-blocking and JS deferred (bottom nav must appear quickly).
+- `main.wrap` card sections (`payment-service-section`, `info-bar-section`) need their own `padding-left/right:24px`.
+- Admin sidebar is a flex column with `.navy{flex:1;min-height:0;overflow-y:auto}`.
+- There is no `?v=` cache busting: hard refresh after CSS/JS changes, also when measuring.
+- When measuring layout, finish reveal animations first (`scale(.96)` skews numbers).
+
+## Digits, fonts, icons
+- System-generated numbers (money, quantity, phone, date) use English digits: `number_format` / `en-US`, `dateBD()` → `09 Nov 2026, 4:26 PM`. Never use Bangla digits or the Arabic separator `٬`.
+- Admin-typed text is shown unchanged. A digits-only subset of Noto Sans Bengali is loaded so Bangla digits stay readable: `body{font-family:'Poppins','Noto Sans Bengali','Hind Siliguri',…}`.
+- No emoji (fallback font mismatch); use Font Awesome.

@@ -1,0 +1,49 @@
+# Products, images, home page content
+
+## Product list and form
+Files: `admin/products.php`, `admin/product_form.php`, `admin/product_add_for_mobile.php`
+- List: 10/20/50/100 per page (default 20, whitelist); CSV export of the filtered set (UTF-8 BOM, prefix `'` for cells starting with `= + - @`).
+- "কপি" opens `product_form.php?copy=ID` in a new tab. Nothing is written until Save. With the copy-images checkbox the server copies image files under new names (`_cpN`); never share files between products. `copy_from` works only for new products.
+- Forms save only when the submit field `save_product` is posted.
+- Uploading a real image removes the `default.jpg` rows in `product_images` (not the file); new `sort_order` starts after the current maximum.
+- Image delete is POST `rm_image` + CSRF; never delete via GET.
+- Cost price is optional: blank = NULL; invalid value saves nothing; an old form without the field keeps the existing value.
+- Deleting a product must also delete its `home_section_products` rows (no FK cascade).
+- Variants (color/size) are not supported: each variant is a separate product.
+
+## Images
+Files: `includes/image_processor.php` (`estore_process_image`, `estore_process_product_image`), `img_url()` in config
+
+| Type | Size | Ratio |
+|---|---|---|
+| Product | 700×700 | 1:1 |
+| Slider hero | 1200×675 | 16:9 |
+| Slider side | 600×375 | 16:10 |
+| Category | 400×400 | 1:1 |
+
+- Larger images are center-cropped, smaller ones padded white.
+- HEIC/HEIF and GD failures save the raw file; files over 5 MB or non-images are rejected.
+- Cropped uploads cannot be recovered with CSS; re-upload.
+- Keep `object-fit:cover` with boxes matching the image ratio (see `docs/frontend.md`).
+- Use `img_url()` (absolute) for image paths. Logo deletion is guarded by `sf_delete_logo_file()`.
+
+## Home sections
+Files: `includes/home_sections.php` (`hs_*`), `admin/home_sections.php`, `admin/home_section_form.php` · Permission: `manage_home_sections`
+- Min 2, max 8 sections (`HS_MIN`/`HS_MAX`), enforced inside a transaction with `SELECT COUNT(*) … FOR UPDATE`.
+- Types: `manual`, `category`, `discount`, `latest`, `bestseller`; product limit 1–48.
+- `new_default=1` pre-ticks the section for new products. Empty sections are hidden on the home page.
+- Product forms post `section_ids[]`; `hs_set_product_sections()` filters input.
+- "সব দেখুন" button sits below the grid, centered; links to `shop.php?section=ID`.
+- In `shop.php` do not mix named and positional SQL parameters (`hs_query_parts($sec, true)`).
+
+## Announcements (bar + popup)
+Files: `includes/announcements.php`, `admin/announcements.php`, `admin/announcement_form.php`, `assets/js/announcements.js`, CSS `.ann-*` · Permission: `manage_announcements`
+- Bar shows on all pages; popup only on `index.php`.
+- Admin text is shown exactly as typed (including Bangla digits).
+
+## Other
+- COD note: `settings.cod_note`, edited in settings, shown at checkout.
+- Product card: `includes/partials_product_card.php`. Static pages: `includes/render_page.php`.
+- Live search box `#suggestBox` stays outside the header with `position:fixed`, positioned by `positionSuggest()`.
+- Flash messages: use `flash_message()`; prefixes `ok:` and `err:` differ in length.
+- Review form is hidden after the customer already reviewed.

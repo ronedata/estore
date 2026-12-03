@@ -1,0 +1,40 @@
+# Admin panel
+
+## Login and permissions
+- URL `/admin/login.php`. Users are in `admin_users`. Never write passwords in code or docs.
+- `admin/auth_functions.php`: `can()`, `gate()`. Role `Super Admin` bypasses all checks. `can()` returns false for an empty permission list even for Super Admin, so test sessions need at least one permission.
+- `admin/permission_labels.php` maps identifiers to Bangla label, icon and group. Group names must match sidebar groups exactly: বিক্রয় / গ্রাহক / পণ্য ও ক্যাটালগ / ক্রয় ও হিসাব / রিপোর্ট / সাইট সাজানো / সিস্টেম. Labels must match sidebar menu names.
+- Messages use `manage_messages` (not `manage_pages`).
+- `admin/security.php`, `admin/login_security.php`, `admin/backup.php` are Super Admin only.
+
+## Adding a menu (4 places)
+1. `admin/header.php` `$NAV_GROUPS`: one item with `can` (permission or `'super'`), `files` (every page that should highlight it), `href`, `icon`, `label`.
+2. `admin/permission_labels.php`.
+3. `get_first_allowed_page` in `admin/auth_functions.php`.
+4. A migration inserting the permission.
+Then update the permission count in `tools/verify_permissions_ui.js` (currently 22).
+
+## Sidebar
+- The current page's group is open (server side); others collapsed; manual state in `localStorage.adminNavOpen`.
+- A group with no allowed items has no header. Collapsing CSS applies only under `html.js`. Group headers are `<button>`, not `<a>` (tests rely on this).
+
+## Dashboard (`admin/index.php`)
+- Shows NO money values (no revenue, profit, dues or order totals) — counts only.
+- Order: greeting hero → today cards (with yesterday comparison) → month cards, category donut, status bar (needs `view_reports`) → "মনোযোগ দরকার" alerts → quick actions (per permission, no settings tile) → latest 8 orders.
+- No chart libraries or images; CSS only; Font Awesome, no emoji.
+- Tests depend on ids: `kOrdersToday kPendingToday kLowStock dMonthOrders dMonthItems dMonthDelivered dOldPending aOutStock aLowStock aSupplierDue dashChart dashCats dashStatus dashQuick dashOrders` (check `tools/verify_dashboard.js` before renaming).
+
+## Store name
+`admin_store_name()`: `settings.store_name`, fallback `APP_NAME`, max 60 chars, escaped. Same value as the public site.
+
+## Backup
+Files: `admin/backup.php`, `includes/backup.php` (`bk_*`)
+- Streams downloads from PHP (no exec/mysqldump); nothing is stored on the server.
+- The demo dump keeps only structure for personal tables. The code zip excludes `uploads/ logs/ database/ tools/ docs/ .git` and config files.
+- Zip needs `ZipArchive`; local Apache has `extension=zip` disabled, so test with `php -S 127.0.0.1:8123 -t .`.
+
+## Other pages
+- Settings: `admin/settings.php`, saved by `admin/settings_save.php`. Product pages use the `manage_products` permission.
+- Page views: `admin/page_views.php` (`view_page_views`). Security report: `admin/security.php`.
+- Customers: `admin/customers.php` (`manage_customers`), includes the password reset link button (see `docs/security.md`).
+- Admin pages must work on mobile; run `tools/verify_admin_mobile.js` after layout changes.

@@ -1,0 +1,62 @@
+# Cart, checkout, delivery, orders, payments, courier
+
+## Cart and checkout
+Files: `cart.php`, `cart_add.php`, `cart_update.php`, `cart_remove.php`, `cart_count.php`, `checkout.php`, `place_order.php`, `success.php`
+- `+` / `−` / input changes auto-save via `cart_update.php` after 350 ms (fetch, `redirect:'manual'`).
+- "চেকআউট করুন" must stay a submit button (`name=next value=checkout.php`); a plain link loses unsaved quantities.
+- Cart badge (`#cartCount`, `#bnCartCount`) = number of distinct products, not the sum of quantities. Same rule in `cart_count.php`, header/footer partials and cart JS.
+- Each cart row shows unit price (`.cr-price` + "প্রতিটি") and a separate line total (`.cr-line`); totals and badges update without reload.
+- All money, quantities, phones and dates use English digits (see `docs/frontend.md`). JS cart requests must send the CSRF token from `meta[name=csrf-token]`.
+- `place_order.php` writes `customer_id` only after validating the logged-in customer.
+- After the order insert, cost snapshot runs as a separate step (`cs_snapshot_order()`), so a missing column never blocks an order.
+
+## Delivery charge
+Files: `admin/delivery.php`, `includes/delivery.php` (`dl_quote()` is the only calculation), `assets/js/district-picker.js` · Permission: `manage_delivery`
+- `fee` NULL (blank) = global (`settings.delivery_global`); 0 = free. Never convert `''` to 0.
+- If every product has the `free` tag the fee is 0. Computed on the server; client fee/flags are ignored.
+- `orders.shipping_area` ENUM stays unchanged; `shipping_district` (Bangla name) is separate; area is filled automatically (Dhaka → `dhaka`, else `nationwide`).
+- Old cached checkout forms without `district_id`: `shipping_area=dhaka` → Dhaka district, else global. An invalid `district_id` rejects the order.
+- Empty/missing district table: hide the field and use the global fee.
+- District picker is a searchable combobox (Bangla, English and old spellings via `dl_aliases()`): dropdown on desktop, full-screen sheet at ≤640px (16px input font). The real `<select name=district_id>` stays as the submitted field and works without JS. The panel is appended to `<body>` with `position:fixed`. Shared by checkout and `admin/order_edit.php`.
+- Future sub-districts: new `delivery_upazilas` table keyed on `delivery_districts.id`.
+
+## Discount
+Files: `admin/order_edit.php`, `includes/order_discount.php` (`od_resolve()`) · Permission: `manage_orders`
+- total = subtotal − discount + delivery. `orders.total` is the net value.
+- Admin enters ৳ or %; the money amount is stored. Later item changes keep the amount, capped at subtotal (with a message).
+- Server recalculates; reject negative, text, array, >100% or >1 crore.
+- `discount_by` = admin who set/changed the amount; note ≤160 chars; discount 0 → both NULL.
+- Customer pages show only the amount; note and author are admin-only.
+- "Update Price" also saves the shipping fee.
+
+## Order privacy and tracking
+Files: `includes/order_access.php` (`oa_*`), `track_orders.php`, `single_order_details.php`, `success.php`
+- An order id (`?id=`) must never reveal name/mobile/address to a guest or another customer.
+- `track_orders.php` is public: a mobile number lists the last 7 days, then "আরও দেখুন" loads 10 more (`?more=1&before=ID`). The list has no customer name.
+- Wrong order-code attempts are rate limited per IP (10 per 10 minutes, `tracking_attempts`).
+- Order details require customer login and ownership (`customer_id` or same mobile); a token does not open them. The secret token `?t=<32 hex>` (`orders.public_token`) is only for `success.php`.
+- Accepted formats: mobile `01…`, `+8801…`, `8801…`; code `ORD0000034`, `ord34`, `#34`.
+
+## Admin order list and printing
+- Default date range is the last 30 days; invalid/array dates fall back; `from > to` is swapped.
+- Query by range (`created_at >= from 00:00:00 AND created_at < to+1 day`), not `DATE(created_at)`, so the index is used.
+- Invoice (`admin/order_print.php`): use `col-12 col-sm-6` and `@media print` rules; never rely on Bootstrap `lg`/`xl` in print (page width ≈794px). `@page{size:A4;margin:12mm}`. Shows the store logo, or only the store name when there is no logo file.
+
+## Status history and payment collection
+Files: `includes/ledger.php` (`lg_status_log`, `lg_pay_sync`), `admin/order_payment.php` · Permission: `manage_orders`
+- `order_status_history` records who changed what and when.
+- `order_payments` rows are the source; `lg_pay_sync()` derives `paid_amount` and `payment_status` (`unpaid`/`partial`/`paid`).
+- No overpayment, no future date. POST + CSRF.
+- Receivable report `rp_receivable()` covers delivered orders. Revenue is not payment-based. Orders older than v19 have no payment records.
+
+## Courier (Steadfast) — built, off by default
+Files: `includes/steadfast.php` (`sf_*`), `admin/courier.php`, `admin/courier_action.php`, courier card in `admin/order_view.php`, lock in `admin/order_edit.php` · Permission: `manage_courier`
+- When disabled, keyless or columns missing (`sf_ready()` false), make no outbound call.
+- WARNING: all API details (base URL, headers, endpoints, field and status names, tracking URL) live in `sf_profile()` and are NOT verified against official documentation. Before enabling: run the connection test and one small real order; fix only `sf_profile()` if they differ.
+- Base URL must be https (http only for 127.0.0.1/localhost mocks). Keys live in `settings`, are masked in the UI, removed from logs; saving a blank key keeps the old one.
+- Double send is prevented by claiming `courier_status='sending'` (stale after 5 minutes).
+- COD orders send `cod_amount` = total; online payment sends 0.
+- Status sync is button-based (no webhook). With `steadfast_auto_status=1` status only moves forward; cancelled restores stock.
+- After sending, name, mobile, address, delivery fee, discount and items are locked; status and notes stay editable.
+- Not built yet: tracking code on the customer order page, courier column in the order list.
+- InfinityFree may block inbound webhooks; verify outbound cURL works on live before enabling.
