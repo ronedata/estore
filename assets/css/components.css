@@ -613,9 +613,9 @@ main.wrap .payment-service-section{
   .hero-side-cards{display:none}
   .btn-hero-shop{padding:5px 12px;font-size:.7rem;border-radius:6px}
   .btn-side-shop{padding:3px 8px;font-size:.6rem;border-radius:5px}
-  .categories-section{gap:12px 18px;padding-top:10px;padding-bottom:10px}
-  .category-item{width:84px}
-  .category-icon-box{width:70px;height:70px;border-radius:16px}
+  .categories-section{gap:12px 8px;padding-top:10px;padding-bottom:10px}
+  .category-item{width:calc((100% - 24px) / 4);min-width:0;gap:7px}
+  .category-icon-box{width:min(70px,100%);height:auto;aspect-ratio:1/1;border-radius:16px}
   .category-item span{font-size:.72rem}
   .section-title-wrapper{margin:26px 0 16px}
   .section-title-wrapper h2{font-size:1.5rem}
