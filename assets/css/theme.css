@@ -321,3 +321,8 @@ button{font-family:inherit}
 @media screen and (max-width:480px){
   .site-title{display:none}
 }
+/* মোবাইলে সার্চে থাকলে (বা সাজেশন খোলা থাকলে) লোগো সরে ইনপুট বড় হয় */
+@media screen and (max-width:600px){
+  .header-container:has(.search-box input:focus) .brand-area > a,
+  .main-header:has(~ .suggest-box.is-open) .brand-area > a{display:none}
+}
