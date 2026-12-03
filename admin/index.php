@@ -389,27 +389,27 @@ $arrow = ['up' => '▲', 'down' => '▼', 'flat' => '■', 'new' => '★', 'none
     <table class="table align-middle mb-0 ord-table" id="dashOrders">
       <thead>
         <tr>
-          <th style="min-width:90px">অর্ডার</th>
-          <th>গ্রাহক</th>
-          <th>মোবাইল</th>
-          <th class="text-center">আইটেম</th>
-          <th style="min-width:130px">স্ট্যাটাস</th>
-          <th>সময়</th>
-          <th class="text-end">অ্যাকশন</th>
+          <th style="min-width:90px">Order</th>
+          <th>Customer</th>
+          <th>Mobile</th>
+          <th class="text-center">Items</th>
+          <th style="min-width:130px">Status</th>
+          <th>Time</th>
+          <th class="text-end">Action</th>
         </tr>
       </thead>
       <tbody>
       <?php foreach($recent as $o): ?>
         <tr>
-          <td data-label="অর্ডার">#<?php echo h($o['order_code']); ?></td>
-          <td data-label="গ্রাহক" class="fw-semibold"><?php echo h($o['customer_name']); ?></td>
-          <td data-label="মোবাইল"><?php echo h($o['mobile']); ?></td>
-          <td data-label="আইটেম" class="text-center"><?php echo h((int)($o['item_count'] ?? 0)); ?></td>
-          <td data-label="স্ট্যাটাস">
+          <td data-label="Order">#<?php echo h($o['order_code']); ?></td>
+          <td data-label="Customer" class="fw-semibold"><?php echo h($o['customer_name']); ?></td>
+          <td data-label="Mobile"><?php echo h($o['mobile']); ?></td>
+          <td data-label="Items" class="text-center"><?php echo h((int)($o['item_count'] ?? 0)); ?></td>
+          <td data-label="Status">
             <span class="badge badge-status <?php echo status_badge_class($o['status']); ?>"><?php echo ucfirst(h($o['status'])); ?></span>
           </td>
-          <td data-label="সময়"><?php echo h(substr($o['created_at'], 0, 10) === $td ? 'আজ ' . date('g:i A', strtotime($o['created_at'])) : date('d M, g:i A', strtotime($o['created_at']))); ?></td>
-          <td data-label="অ্যাকশন" class="text-end td-actions">
+          <td data-label="Time"><?php echo h(substr($o['created_at'], 0, 10) === $td ? 'আজ ' . date('g:i A', strtotime($o['created_at'])) : date('d M, g:i A', strtotime($o['created_at']))); ?></td>
+          <td data-label="Action" class="text-end td-actions">
             <a class="btn btn-sm btn-outline-secondary" href="order_print.php?id=<?php echo (int)$o['id']; ?>" target="_blank" title="Print"><i class="fa-solid fa-print"></i></a>
             <a class="btn btn-sm btn-outline-primary" href="order_view.php?id=<?php echo (int)$o['id']; ?>" title="View"><i class="fa-solid fa-eye"></i></a>
           </td>

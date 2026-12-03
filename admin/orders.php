@@ -189,7 +189,7 @@ require_once __DIR__ . '/header.php';
     ?></div>
   </div>
   <a class="btn btn-outline-secondary btn-sm flex-shrink-0" href="orders.php?from=<?php echo h(today()); ?>&to=<?php echo h(today()); ?>&status=all">
-    আজকের অর্ডার
+    Today's Orders
   </a>
 </div>
 
@@ -214,7 +214,7 @@ require_once __DIR__ . '/header.php';
     </select>
   </div>
   <div class="col-6 col-md-3 d-grid">
-    <button class="btn btn-outline-secondary">ফিল্টার</button>
+    <button class="btn btn-outline-secondary">Filter</button>
   </div>
 </form>
 
@@ -224,26 +224,26 @@ require_once __DIR__ . '/header.php';
       <thead class="table-light">
         <tr>
           <th>#</th>
-          <th>গ্রাহক</th>
-          <th>মোবাইল</th>
-          <th class="text-center">আইটেম</th>
-          <th class="text-end">মোট</th>
-          <th style="min-width:150px">স্ট্যাটাস</th>
-          <th>তারিখ</th>
-          <th class="text-end">অ্যাকশন</th>
+          <th>Customer</th>
+          <th>Mobile</th>
+          <th class="text-center">Items</th>
+          <th class="text-end">Total</th>
+          <th style="min-width:150px">Status</th>
+          <th>Date</th>
+          <th class="text-end">Action</th>
         </tr>
       </thead>
       <tbody>
       <?php $returnQS = h($_SERVER['QUERY_STRING'] ?? ''); ?>
       <?php foreach($rows as $o): ?>
         <tr>
-          <td data-label="অর্ডার">#<?php echo h($o['order_code']); ?></td>
-          <td data-label="গ্রাহক" class="fw-semibold"><?php echo h($o['customer_name']); ?></td>
-          <td data-label="মোবাইল"><?php echo h($o['mobile']); ?></td>
-          <td data-label="আইটেম" class="text-center"><?php echo h((int)($o['item_count'] ?? 0)); ?></td>
-          <td data-label="মোট" class="text-end"><?php echo money_bd($o['total']); ?></td>
+          <td data-label="Order">#<?php echo h($o['order_code']); ?></td>
+          <td data-label="Customer" class="fw-semibold"><?php echo h($o['customer_name']); ?></td>
+          <td data-label="Mobile"><?php echo h($o['mobile']); ?></td>
+          <td data-label="Items" class="text-center"><?php echo h((int)($o['item_count'] ?? 0)); ?></td>
+          <td data-label="Total" class="text-end"><?php echo money_bd($o['total']); ?></td>
 
-          <td data-label="স্ট্যাটাস">
+          <td data-label="Status">
             <!-- একটাই নিয়ন্ত্রণ: রঙিন স্ট্যাটাস-সিলেক্ট; বদলালে নিজে সেভ হয় -->
             <form method="post" class="status-form m-0">
               <?php echo csrf_field(); ?>
@@ -263,8 +263,8 @@ require_once __DIR__ . '/header.php';
             </form>
           </td>
 
-          <td data-label="তারিখ"><?php echo dateBD(h($o['created_at'])); ?></td>
-          <td data-label="অ্যাকশন" class="text-end td-actions">
+          <td data-label="Date"><?php echo dateBD(h($o['created_at'])); ?></td>
+          <td data-label="Action" class="text-end td-actions">
 			<a class="btn btn-sm btn-outline-warning"
 			   href="order_edit.php?id=<?php echo (int)$o['id']; ?>&return=<?php echo urlencode($_SERVER['QUERY_STRING'] ?? ''); ?>">
 			  Edit

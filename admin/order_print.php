@@ -142,8 +142,8 @@ if ($created) {
   <div class="d-flex justify-content-between align-items-center no-print mb-2">
     <div class="fw-semibold">অর্ডার ইনভয়েস</div>
     <div class="btn-toolbar">
-      <a class="btn btn-sm btn-outline-secondary" href="orders.php">সব অর্ডার</a>
-      <button class="btn btn-sm btn-primary" onclick="window.print()">প্রিন্ট</button>
+      <a class="btn btn-sm btn-outline-secondary" href="orders.php">All Orders</a>
+      <button class="btn btn-sm btn-primary" onclick="window.print()">Print</button>
     </div>
   </div>
 
@@ -265,8 +265,8 @@ if ($created) {
 
   <!-- footer actions (hidden on print) -->
   <div class="no-print mt-3 d-flex gap-2">
-    <button class="btn btn-dark" onclick="window.print()">প্রিন্ট</button>
-    <a class="btn btn-outline-secondary" href="order_view.php?id=<?php echo (int)$o['id']; ?>">বিস্তারিত</a>
+    <button class="btn btn-dark" onclick="window.print()">Print</button>
+    <a class="btn btn-outline-secondary" href="order_view.php?id=<?php echo (int)$o['id']; ?>">Details</a>
   </div>
 </div>
 </body>

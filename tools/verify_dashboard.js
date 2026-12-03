@@ -142,7 +142,7 @@ function cleanup() {
     console.log('\n=== সাম্প্রতিক অর্ডার ===');
     h = await text('/admin/index.php', S.admin);
     const tbl = (h.match(/id="dashOrders"[\s\S]*?<\/table>/) || [''])[0];
-    const codes = [...tbl.matchAll(/<td data-label="অর্ডার">#(ORD\d+)<\/td>/g)].map((m) => m[1]);
+    const codes = [...tbl.matchAll(/<td data-label="Order">#(ORD\d+)<\/td>/g)].map((m) => m[1]);
     const dbCodes = sql('SELECT order_code FROM orders ORDER BY created_at DESC, id DESC LIMIT 8').split(String.fromCharCode(10)).filter(Boolean);
     check(codes.length === 8 && JSON.stringify(codes) === JSON.stringify(dbCodes), 'সর্বশেষ ৮টি অর্ডার, নতুন আগে (ডাটাবেসের ক্রমের সাথে হুবহু)');
     check(/আজ \d{1,2}:\d{2} (AM|PM)/.test(tbl), 'আজকের অর্ডারের সময় "আজ 4:26 PM" ধরনে');

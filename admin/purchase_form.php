@@ -58,7 +58,7 @@ require_once __DIR__.'/header.php';
 
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
   <h5 class="m-0">নতুন ক্রয়</h5>
-  <a class="btn btn-outline-secondary btn-sm" href="purchases.php">ক্রয়ের তালিকা</a>
+  <a class="btn btn-outline-secondary btn-sm" href="purchases.php">Purchase List</a>
 </div>
 
 <?php if ($errors): ?><div class="alert alert-danger" id="pfErrors"><?php foreach ($errors as $e): ?><div><?php echo h($e); ?></div><?php endforeach; ?></div><?php endif; ?>
@@ -85,7 +85,7 @@ require_once __DIR__.'/header.php';
     <h6 class="mb-3">পণ্য</h6>
     <div class="table-responsive">
       <table class="table align-middle pf-tbl mb-2" id="pfTable">
-        <thead class="table-light"><tr><th style="min-width:260px">পণ্য</th><th style="width:120px">পরিমাণ</th><th style="width:150px">ক্রয়-দাম (প্রতি পিস)</th><th style="width:140px" class="text-end">লাইন মোট</th><th style="width:50px"></th></tr></thead>
+        <thead class="table-light"><tr><th style="min-width:260px">Product</th><th style="width:120px">Qty</th><th style="width:150px">Cost Price (per piece)</th><th style="width:140px" class="text-end">Line Total</th><th style="width:50px"></th></tr></thead>
         <tbody id="pfBody">
         <?php foreach ($rows as $r): ?>
           <tr class="pf-line">
@@ -105,7 +105,7 @@ require_once __DIR__.'/header.php';
         </tbody>
       </table>
     </div>
-    <button type="button" class="btn btn-outline-primary btn-sm" id="pfAdd"><i class="fa-solid fa-plus"></i> আরেকটি পণ্য</button>
+    <button type="button" class="btn btn-outline-primary btn-sm" id="pfAdd"><i class="fa-solid fa-plus"></i> Add Item</button>
   </div></div>
 
   <div class="card mb-3"><div class="card-body">
@@ -114,11 +114,11 @@ require_once __DIR__.'/header.php';
       <div class="col-6 col-md-3"><label class="form-label small mb-1">এখন পরিশোধ (৳)</label><input type="number" name="paid" id="pfPaid" class="form-control" min="0" step="0.01" placeholder="০ = সবটা বাকি" value="<?php echo $pv('paid'); ?>"></div>
       <div class="col-6 col-md-3"><label class="form-label small mb-1">মাধ্যম</label><input name="method" class="form-control" maxlength="30" list="pfMethods" value="<?php echo $pv('method'); ?>"><datalist id="pfMethods"><option value="ক্যাশ"><option value="ব্যাংক"><option value="bKash"><option value="Nagad"><option value="চেক"></datalist></div>
       <div class="col-12 col-md-3"><div class="text-muted small">বাকি থাকবে</div><div class="fs-4 fw-bold text-danger" id="pfDue">৳0</div></div>
-      <div class="col-12"><div class="d-flex gap-2 flex-wrap"><button type="button" class="btn btn-sm btn-outline-success" id="pfPayAll">পুরোটা এখনই পরিশোধ</button><button type="button" class="btn btn-sm btn-outline-secondary" id="pfPayNone">সবটা বাকি</button></div></div>
+      <div class="col-12"><div class="d-flex gap-2 flex-wrap"><button type="button" class="btn btn-sm btn-outline-success" id="pfPayAll">Pay in Full Now</button><button type="button" class="btn btn-sm btn-outline-secondary" id="pfPayNone">All Due</button></div></div>
       <div class="col-12"><label class="form-label small mb-1">নোট</label><input name="note" class="form-control" maxlength="255" value="<?php echo $pv('note'); ?>"></div>
     </div>
     <div class="form-text mt-2">সংরক্ষণ করলে প্রতিটি পণ্যের স্টক বাড়বে এবং ক্রয়মূল্য <strong>গড়ে</strong> হালনাগাদ হবে (আগের স্টক ও নতুন স্টক মিলিয়ে)। বাকি টাকা পরে কিস্তিতে বা একসাথে শোধ করা যাবে।</div>
-    <div class="mt-3 d-flex gap-2"><button class="btn btn-primary" id="pfSave">ক্রয় সংরক্ষণ</button><a class="btn btn-outline-secondary" href="purchases.php">বাতিল</a></div>
+    <div class="mt-3 d-flex gap-2"><button class="btn btn-primary" id="pfSave">Save Purchase</button><a class="btn btn-outline-secondary" href="purchases.php">Cancel</a></div>
   </div></div>
 </form>
 

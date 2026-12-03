@@ -153,9 +153,9 @@ function cleanup() {
     const rowOf = (name) => rows.find((r) => r.includes(name)) || '';
     const cells = (r) => [...r.matchAll(/data-label="([^"]+)"[^>]*>([\s\S]*?)<\/td>/g)].reduce((o, m) => (o[m[1]] = m[2].replace(/<[^>]+>/g, '').trim(), o), {});
     const a = cells(rowOf('[T] Stk A')), b = cells(rowOf('[T] Stk B')), c = cells(rowOf('[T] Stk C'));
-    check(a['ক্রয়মূল্য'] === '৳40' && a['ক্রয়-ভ্যালু'] === '৳400' && a['ভ্যালু'] === '৳1,000', 'A: ক্রয়মূল্য ৳40, ক্রয়-ভ্যালু 10×40 = ৳400, বিক্রয়-ভ্যালু ৳1,000');
-    check(b['ক্রয়মূল্য'] === '—' && b['ক্রয়-ভ্যালু'] === '—', 'B (ক্রয়মূল্য অজানা): "—" দেখায়, ০ নয়');
-    check(c['ক্রয়-ভ্যালু'] === '৳0' && c['ক্রয়মূল্য'] === '৳10', 'C (স্টক ০): ক্রয়-ভ্যালু ৳0');
+    check(a['Cost'] === '৳40' && a['Cost Value'] === '৳400' && a['Value'] === '৳1,000', 'A: ক্রয়মূল্য ৳40, ক্রয়-ভ্যালু 10×40 = ৳400, বিক্রয়-ভ্যালু ৳1,000');
+    check(b['Cost'] === '—' && b['Cost Value'] === '—', 'B (ক্রয়মূল্য অজানা): "—" দেখায়, ০ নয়');
+    check(c['Cost Value'] === '৳0' && c['Cost'] === '৳10', 'C (স্টক ০): ক্রয়-ভ্যালু ৳0');
     check(idv(h, 'mSku') === '3' && idv(h, 'mUnits') === '15', 'ফিল্টার-কার্ড: ৩টি পণ্য, ১৫ ইউনিট');
     const inv = sql("SELECT COALESCE(SUM(CASE WHEN cost_price IS NOT NULL THEN stock*cost_price END),0), COALESCE(SUM(stock*price),0), COALESCE(SUM(CASE WHEN cost_price IS NOT NULL THEN stock*price END),0), COALESCE(SUM(stock>0 AND cost_price IS NULL),0) FROM products").split('\t').map(Number);
     check(idv(h, 'invCost') === money(inv[0]) && idv(h, 'invRetail') === money(inv[1]), `সব-পণ্যের ইনভেন্টরি: ক্রয়মূল্যে ${money(inv[0])}, বিক্রয়মূল্যে ${money(inv[1])} (ডাটাবেসের যোগফলের সাথে মেলে)`);
@@ -179,9 +179,9 @@ function cleanup() {
     check(!(await r.text()).includes('তারিখ,শিরোনাম'), 'পারমিশন ছাড়া CSV পায় না');
     r = await get('/admin/expenses.php', S.exp);
     h = await r.text();
-    check(r.status === 200 && h.includes('id="exForm"') && />খরচ<\/span>/.test(h), 'manage_expenses পারমিশনে পায়, সাইডবারে "খরচ" মেনু আছে');
+    check(r.status === 200 && h.includes('id="exForm"') && />Expenses<\/span>/.test(h), 'manage_expenses পারমিশনে পায়, সাইডবারে "খরচ" মেনু আছে');
     h = await text('/admin/index.php', S.noexp);
-    check(!/>খরচ<\/span>/.test(h), 'পারমিশন ছাড়া সাইডবারে "খরচ" মেনু নেই');
+    check(!/>Expenses<\/span>/.test(h), 'পারমিশন ছাড়া সাইডবারে "খরচ" মেনু নেই');
 
     console.log('\n=== খরচ: যোগ/যাচাই/XSS ===');
     const today = new Date().toISOString().slice(0, 10);

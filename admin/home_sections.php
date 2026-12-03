@@ -46,11 +46,11 @@ require_once __DIR__.'/header.php';
   </div>
   <?php if ($total < HS_MAX): ?>
     <a class="btn btn-primary" href="home_section_form.php" id="btnNewSection">
-      <i class="fa-solid fa-plus"></i> নতুন সেকশন
+      <i class="fa-solid fa-plus"></i> New Section
     </a>
   <?php else: ?>
     <button class="btn btn-secondary" disabled id="btnNewSection" title="সর্বোচ্চ <?php echo HS_MAX; ?>টি সেকশন">
-      <i class="fa-solid fa-plus"></i> নতুন সেকশন (সীমা পূর্ণ)
+      <i class="fa-solid fa-plus"></i> New Section (Limit Reached)
     </button>
   <?php endif; ?>
 </div>
@@ -67,12 +67,12 @@ require_once __DIR__.'/header.php';
       <table class="table table-hover align-middle mb-0" id="hsTable">
         <thead>
           <tr>
-            <th style="width:110px">ক্রম</th>
-            <th>শিরোনাম</th>
-            <th style="width:210px">ধরন</th>
-            <th style="width:90px">পণ্য</th>
-            <th style="width:90px">চালু</th>
-            <th style="width:170px" class="text-end">অ্যাকশন</th>
+            <th style="width:110px">Sort</th>
+            <th>Title</th>
+            <th style="width:210px">Type</th>
+            <th style="width:90px">Product</th>
+            <th style="width:90px">Active</th>
+            <th style="width:170px" class="text-end">Action</th>
           </tr>
         </thead>
         <tbody>

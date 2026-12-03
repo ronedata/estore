@@ -56,7 +56,7 @@ require_once __DIR__.'/header.php';
           <div class="input-group">
             <input type="number" min="0" max="<?php echo DL_FEE_MAX; ?>" step="1" inputmode="numeric" class="form-control"
                    name="global_fee" id="dlGlobal" value="<?php echo h($fmt($global)); ?>" required>
-            <button class="btn btn-primary" id="dlSaveGlobal" type="submit">সংরক্ষণ</button>
+            <button class="btn btn-primary" id="dlSaveGlobal" type="submit">Save</button>
           </div>
           <div class="form-text">যে জেলার আলাদা চার্জ ফাঁকা, সেখানে এটাই লাগবে। শুধু এটি সংরক্ষণ হবে, জেলার তালিকা নয়।</div>
         </div>
@@ -96,8 +96,8 @@ require_once __DIR__.'/header.php';
           <input type="number" min="0" max="<?php echo DL_FEE_MAX; ?>" class="form-control" id="dlBulkAmount" placeholder="টাকা">
         </div>
         <div class="col-12 col-md-3 d-flex gap-2">
-          <button type="button" class="btn btn-outline-primary" id="dlBulkApply" title="শুধু ফর্মে বসায়, সংরক্ষণ করতে হবে">প্রয়োগ</button>
-          <button type="button" class="btn btn-outline-secondary" id="dlBulkClear" title="বিভাগের সব জেলা ফাঁকা (গ্লোবাল) করে">ফাঁকা করুন</button>
+          <button type="button" class="btn btn-outline-primary" id="dlBulkApply" title="শুধু ফর্মে বসায়, সংরক্ষণ করতে হবে">Apply</button>
+          <button type="button" class="btn btn-outline-secondary" id="dlBulkClear" title="বিভাগের সব জেলা ফাঁকা (গ্লোবাল) করে">Clear</button>
         </div>
       </div>
     </div>
@@ -110,10 +110,10 @@ require_once __DIR__.'/header.php';
           <thead>
             <tr>
               <th style="width:60px">#</th>
-              <th>জেলা</th>
-              <th style="width:150px" class="d-none d-md-table-cell">বিভাগ</th>
-              <th style="width:200px">চার্জ (টাকা)</th>
-              <th style="width:170px">কার্যকর চার্জ</th>
+              <th>District</th>
+              <th style="width:150px" class="d-none d-md-table-cell">Division</th>
+              <th style="width:200px">Charge (Tk)</th>
+              <th style="width:170px">Effective Charge</th>
             </tr>
           </thead>
           <tbody>
@@ -139,7 +139,7 @@ require_once __DIR__.'/header.php';
       </div>
     </div>
     <div class="card-footer d-flex gap-2 align-items-center">
-      <button class="btn btn-primary" id="dlSave" name="save_delivery" value="1"><i class="fa-solid fa-floppy-disk"></i> জেলার চার্জ সংরক্ষণ</button>
+      <button class="btn btn-primary" id="dlSave" name="save_delivery" value="1"><i class="fa-solid fa-floppy-disk"></i> Save District Charges</button>
       <span class="small text-muted" id="dlShown"></span>
     </div>
   </div>

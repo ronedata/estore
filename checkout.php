@@ -297,7 +297,7 @@ include __DIR__.'/includes/partials_header.php';
 #coSummary .sum-row.total span:last-child{font-weight:800}
 </style>
 
-<script src="<?php echo BASE_URL; ?>/assets/js/district-picker.js"></script>
+<script src="<?php echo h(asset_url('/assets/js/district-picker.js')); ?>"></script>
 <script>
 (function(){
   function moneyBD(n){

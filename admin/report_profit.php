@@ -74,7 +74,7 @@ require_once __DIR__.'/header.php';
     <div class="col-6 col-md-2 pl-f pl-custom"><label class="form-label small mb-1">শেষ</label><input type="date" name="to" class="form-control" value="<?php echo h($range['to']); ?>"></div>
     <div class="col-6 col-md-3"><label class="form-label small mb-1">কোন অর্ডার ধরব</label>
       <select name="basis" id="plBasis" class="form-select"><option value="all" <?php echo $basis==='all'?'selected':''; ?>>বাতিল বাদে সব</option><option value="delivered" <?php echo $basis==='delivered'?'selected':''; ?>>শুধু Delivered</option></select></div>
-    <div class="col-6 col-md-1 d-grid"><button class="btn btn-primary">দেখুন</button></div>
+    <div class="col-6 col-md-1 d-grid"><button class="btn btn-primary">View</button></div>
   </div>
 </form>
 
@@ -122,7 +122,7 @@ require_once __DIR__.'/header.php';
     <div class="card h-100"><div class="card-body p-0">
       <div class="p-3 pb-2"><h6 class="m-0">ক্যাটেগরি অনুযায়ী মার্জিন</h6><div class="small text-muted">শুধু ক্রয়মূল্য-জানা আইটেম; ডিসকাউন্ট ও ডেলিভারি আগে</div></div>
       <div class="table-responsive"><table class="table table-striped mb-0" id="plCats">
-        <thead class="table-light"><tr><th>ক্যাটেগরি</th><th class="text-end">পরিমাণ</th><th class="text-end">বিক্রি</th><th class="text-end">ক্রয়মূল্য</th><th class="text-end">মার্জিন</th></tr></thead>
+        <thead class="table-light"><tr><th>Category</th><th class="text-end">Qty</th><th class="text-end">Sales</th><th class="text-end">Cost</th><th class="text-end">Margin</th></tr></thead>
         <tbody><?php foreach ($cats as $c): ?><tr><td><?php echo h($c['name']); ?></td><td class="text-end"><?php echo $c['qty']; ?></td><td class="text-end"><?php echo $money($c['sales']); ?></td><td class="text-end"><?php echo $money($c['cost']); ?></td><td class="text-end fw-semibold <?php echo $c['profit'] < 0 ? 'text-danger' : 'text-success'; ?>"><?php echo $money($c['profit']); ?></td></tr><?php endforeach; ?>
         <?php if (!$cats): ?><tr><td colspan="5" class="text-center text-muted py-3">ক্রয়মূল্য-জানা কোনো বিক্রি নেই</td></tr><?php endif; ?></tbody>
       </table></div>
@@ -134,7 +134,7 @@ require_once __DIR__.'/header.php';
 <div class="card mb-3"><div class="card-body p-0">
   <div class="p-3 pb-2"><h6 class="m-0">মাস অনুযায়ী</h6></div>
   <div class="table-responsive"><table class="table table-striped mb-0" id="plMonths">
-    <thead class="table-light"><tr><th>মাস</th><th class="text-end">অর্ডার</th><th class="text-end">রাজস্ব</th><th class="text-end">COGS</th><th class="text-end">খরচ</th><th class="text-end">নিট লাভ</th></tr></thead>
+    <thead class="table-light"><tr><th>Month</th><th class="text-end">Order</th><th class="text-end">Revenue</th><th class="text-end">COGS</th><th class="text-end">Expense</th><th class="text-end">Net Profit</th></tr></thead>
     <tbody><?php foreach ($months as $m): ?><tr data-key="<?php echo h($m['key']); ?>"><td><?php echo h($m['label']); ?></td><td class="text-end"><?php echo $m['orders']; ?></td><td class="text-end"><?php echo $money($m['revenue']); ?></td><td class="text-end"><?php echo $money($m['cogs']); ?></td><td class="text-end"><?php echo $money($m['expenses']); ?></td><td class="text-end fw-semibold <?php echo $m['profit'] > 0 ? 'text-success' : ($m['profit'] < 0 ? 'text-danger' : ''); ?>"><?php echo $money($m['profit']); ?></td></tr><?php endforeach; ?></tbody>
   </table></div>
 </div></div>
@@ -143,7 +143,7 @@ require_once __DIR__.'/header.php';
 <div class="card"><div class="card-body p-0">
   <div class="p-3 pb-2"><h6 class="m-0">সবচেয়ে বেশি লাভের পণ্য (শীর্ষ ১০)</h6><div class="small text-muted">শুধু ক্রয়মূল্য-জানা আইটেম; ডিসকাউন্ট ও ডেলিভারি আগে</div></div>
   <div class="table-responsive"><table class="table table-striped mb-0" id="plProducts">
-    <thead class="table-light"><tr><th>পণ্য</th><th class="text-end">পরিমাণ</th><th class="text-end">বিক্রি</th><th class="text-end">ক্রয়মূল্য</th><th class="text-end">মার্জিন</th></tr></thead>
+    <thead class="table-light"><tr><th>Product</th><th class="text-end">Qty</th><th class="text-end">Sales</th><th class="text-end">Cost</th><th class="text-end">Margin</th></tr></thead>
     <tbody><?php foreach ($prods as $r): ?><tr><td><?php echo h($r['name']); ?></td><td class="text-end"><?php echo $r['qty']; ?></td><td class="text-end"><?php echo $money($r['sales']); ?></td><td class="text-end"><?php echo $money($r['cost']); ?></td><td class="text-end fw-semibold <?php echo $r['profit'] < 0 ? 'text-danger' : 'text-success'; ?>"><?php echo $money($r['profit']); ?></td></tr><?php endforeach; ?>
     <?php if (!$prods): ?><tr><td colspan="5" class="text-center text-muted py-3">ক্রয়মূল্য-জানা কোনো বিক্রি নেই</td></tr><?php endif; ?></tbody>
   </table></div>

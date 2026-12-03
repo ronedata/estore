@@ -145,7 +145,7 @@ require_once __DIR__.'/header.php';
     <span class="text-muted small d-none d-sm-inline">আজ: <?php echo h(date('d M Y')); ?></span>
     <div class="dropdown">
       <button class="btn btn-sm btn-outline-danger dropdown-toggle" data-bs-toggle="dropdown">
-        <i class="fa-regular fa-trash-can"></i> কাউন্ট রিসেট
+        <i class="fa-regular fa-trash-can"></i> Reset Counts
       </button>
       <ul class="dropdown-menu dropdown-menu-end">
         <li>
@@ -153,7 +153,7 @@ require_once __DIR__.'/header.php';
             <?php echo csrf_field(); ?>
             <input type="hidden" name="clear" value="products">
             <button class="dropdown-item text-danger rounded">
-              <i class="fa-solid fa-box"></i> শুধু প্রোডাক্ট ভিউ
+              <i class="fa-solid fa-box"></i> Product Views Only
             </button>
           </form>
         </li>
@@ -163,7 +163,7 @@ require_once __DIR__.'/header.php';
             <?php echo csrf_field(); ?>
             <input type="hidden" name="clear" value="all">
             <button class="dropdown-item text-danger rounded">
-              <i class="fa-solid fa-trash"></i> সব কাউন্ট
+              <i class="fa-solid fa-trash"></i> All Counts
             </button>
           </form>
         </li>
@@ -233,9 +233,9 @@ require_once __DIR__.'/header.php';
         <thead class="table-light">
           <tr>
             <th style="width:56px">#</th>
-            <th>পেজ</th>
-            <th class="text-end" style="width:100px">ভিউ</th>
-            <th style="width:170px" class="d-none d-md-table-cell">শেয়ার</th>
+            <th>Page</th>
+            <th class="text-end" style="width:100px">Views</th>
+            <th style="width:170px" class="d-none d-md-table-cell">Share</th>
           </tr>
         </thead>
         <tbody>
@@ -273,9 +273,9 @@ require_once __DIR__.'/header.php';
         <thead class="table-light">
           <tr>
             <th style="width:56px">#</th>
-            <th>প্রোডাক্ট</th>
-            <th class="text-end" style="width:100px">ভিউ</th>
-            <th style="width:170px" class="d-none d-md-table-cell">শেয়ার</th>
+            <th>Product</th>
+            <th class="text-end" style="width:100px">Views</th>
+            <th style="width:170px" class="d-none d-md-table-cell">Share</th>
           </tr>
         </thead>
         <tbody>

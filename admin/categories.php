@@ -244,7 +244,7 @@ require_once __DIR__.'/header.php';
         </div>
 
         <button class="btn btn-primary"><?php echo $edit ? 'Update' : 'Save'; ?></button>
-        <?php if ($edit): ?><a href="categories.php" class="btn btn-secondary ms-2">ক্যান্সেল</a><?php endif; ?>
+        <?php if ($edit): ?><a href="categories.php" class="btn btn-secondary ms-2">Cancel</a><?php endif; ?>
       </form>
     </div></div>
   </div>
@@ -254,7 +254,7 @@ require_once __DIR__.'/header.php';
       <h5 class="card-title mb-3">ক্যাটেগরি লিস্ট</h5>
       <div class="table-responsive">
       <table class="table table-striped table-hover align-middle mb-0">
-        <thead><tr><th>ID</th><th>ইমেজ</th><th>Name</th><th>ক্রম</th><th>স্ট্যাটাস</th><th class="text-end">Action</th></tr></thead>
+        <thead><tr><th>ID</th><th>Image</th><th>Name</th><th>Sort</th><th>Status</th><th class="text-end">Action</th></tr></thead>
         <tbody>
           <?php foreach ($rows as $r): ?>
           <tr>

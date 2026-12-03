@@ -147,13 +147,17 @@ function render_pagination(int $current_page, int $total_pages, array $params = 
     .navy .nav-group-toggle .ng-caret{ font-size:.7rem; transition:transform .2s ease; }
     .navy .nav-group.open > .nav-group-toggle .ng-caret{ transform:rotate(180deg); }
     .navy .nav-group.has-active > .nav-group-toggle{ color:#fff; }
+    .navy .nav-badge{ margin-left:auto; min-width:20px; padding:2px 6px; border-radius:999px; background:#ef4444; color:#fff; font-size:.7rem; font-weight:700; line-height:1.3; text-align:center; font-style:normal; }
+    .navy .nav-badge::after{ content:attr(data-count); }
+    .navy .nav-group.open > .nav-group-toggle .nav-badge{ display:none; }
     .navy .nav-group-body{ padding-left:6px; border-left:1px solid rgba(148,163,184,.25); margin-left:18px; }
     .navy .nav-group-body a{ padding:8px 10px; margin-bottom:3px; font-weight:500; font-size:.92rem; }
     .js .navy .nav-group:not(.open) > .nav-group-body{ display:none; }
 
     /* Mobile: sidebar becomes offcanvas-like */
     @media(max-width:992px){
-      .layout{ grid-template-columns:1fr; }
+      .layout{ grid-template-columns:minmax(0,1fr); }
+      .content{ min-width:0; }
       .sidebar{
         position:fixed; left:-260px; top:56px; height:calc(100vh - 56px);
         width:240px; z-index:1040; transition:left .25s ease; border-right:1px solid rgba(255,255,255,.08);
@@ -203,49 +207,58 @@ function render_pagination(int $current_page, int $total_pages, array $params = 
       $isSuperAdmin = (($_SESSION['admin_role_name'] ?? '') === 'Super Admin');
       $NAV_GROUPS = [
         ['key' => 'main', 'label' => null, 'icon' => '', 'items' => [
-          ['can' => 'view_dashboard', 'files' => ['index.php'], 'href' => 'index.php', 'icon' => 'fa-gauge-high', 'label' => 'ড্যাশবোর্ড'],
+          ['can' => 'view_dashboard', 'files' => ['index.php'], 'href' => 'index.php', 'icon' => 'fa-gauge-high', 'label' => 'Dashboard'],
         ]],
-        ['key' => 'sales', 'label' => 'বিক্রয়', 'icon' => 'fa-cart-shopping', 'items' => [
-          ['can' => 'manage_orders', 'files' => ['orders.php','order_view.php','order_print.php','order_edit.php','order_payment.php'], 'href' => 'orders.php', 'icon' => 'fa-list-check', 'label' => 'অর্ডার ব্যবস্থাপনা'],
-          ['can' => 'payments', 'files' => ['payments.php'], 'href' => 'payments.php', 'icon' => 'fa-credit-card', 'label' => 'পেমেন্ট'],
-          ['can' => 'manage_delivery', 'files' => ['delivery.php'], 'href' => 'delivery.php', 'icon' => 'fa-location-dot', 'label' => 'ডেলিভারি চার্জ'],
-          ['can' => 'manage_courier', 'files' => ['courier.php'], 'href' => 'courier.php', 'icon' => 'fa-truck-fast', 'label' => 'কুরিয়ার'],
+        ['key' => 'sales', 'label' => 'Sales', 'icon' => 'fa-cart-shopping', 'items' => [
+          ['can' => 'manage_orders', 'files' => ['orders.php','order_view.php','order_print.php','order_edit.php','order_payment.php'], 'href' => 'orders.php', 'icon' => 'fa-list-check', 'label' => 'Orders'],
+          ['can' => 'payments', 'files' => ['payments.php'], 'href' => 'payments.php', 'icon' => 'fa-credit-card', 'label' => 'Payments'],
+          ['can' => 'manage_delivery', 'files' => ['delivery.php'], 'href' => 'delivery.php', 'icon' => 'fa-location-dot', 'label' => 'Delivery Charge'],
+          ['can' => 'manage_courier', 'files' => ['courier.php'], 'href' => 'courier.php', 'icon' => 'fa-truck-fast', 'label' => 'Courier'],
         ]],
-        ['key' => 'people', 'label' => 'গ্রাহক', 'icon' => 'fa-user-group', 'items' => [
-          ['can' => 'manage_customers', 'files' => ['customers.php'], 'href' => 'customers.php', 'icon' => 'fa-user-group', 'label' => 'কাস্টমার'],
-          ['can' => 'manage_reviews', 'files' => ['reviews.php'], 'href' => 'reviews.php', 'icon' => 'fa-star-half-stroke', 'label' => 'রিভিউ'],
-          ['can' => 'manage_messages', 'files' => ['messages.php'], 'href' => 'messages.php', 'icon' => 'fa-envelope', 'label' => 'মেসেজ'],
+        ['key' => 'people', 'label' => 'Customers', 'icon' => 'fa-user-group', 'items' => [
+          ['can' => 'manage_customers', 'files' => ['customers.php'], 'href' => 'customers.php', 'icon' => 'fa-user-group', 'label' => 'Customer List'],
+          ['can' => 'manage_reviews', 'files' => ['reviews.php'], 'href' => 'reviews.php', 'icon' => 'fa-star-half-stroke', 'label' => 'Reviews'],
+          ['can' => 'manage_messages', 'files' => ['messages.php'], 'href' => 'messages.php', 'icon' => 'fa-envelope', 'label' => 'Messages'],
         ]],
-        ['key' => 'catalog', 'label' => 'পণ্য ও ক্যাটালগ', 'icon' => 'fa-boxes-stacked', 'items' => [
-          ['can' => 'manage_products', 'files' => ['products.php','product_form.php'], 'href' => 'products.php', 'icon' => 'fa-boxes-stacked', 'label' => 'পণ্য ব্যবস্থাপনা'],
-          ['can' => 'manage_products_quick', 'files' => ['product_add_for_mobile.php'], 'href' => 'product_add_for_mobile.php', 'icon' => 'fa-mobile-screen-button', 'label' => 'দ্রুত পণ্য যোগ'],
-          ['can' => 'manage_categories', 'files' => ['categories.php'], 'href' => 'categories.php', 'icon' => 'fa-tags', 'label' => 'ক্যাটেগরি'],
+        ['key' => 'catalog', 'label' => 'Products & Catalog', 'icon' => 'fa-boxes-stacked', 'items' => [
+          ['can' => 'manage_products', 'files' => ['products.php','product_form.php'], 'href' => 'products.php', 'icon' => 'fa-boxes-stacked', 'label' => 'Products'],
+          ['can' => 'manage_products_quick', 'files' => ['product_add_for_mobile.php'], 'href' => 'product_add_for_mobile.php', 'icon' => 'fa-mobile-screen-button', 'label' => 'Quick Add Product'],
+          ['can' => 'manage_categories', 'files' => ['categories.php'], 'href' => 'categories.php', 'icon' => 'fa-tags', 'label' => 'Categories'],
         ]],
-        ['key' => 'accounts', 'label' => 'ক্রয় ও হিসাব', 'icon' => 'fa-scale-balanced', 'items' => [
-          ['can' => 'manage_purchases', 'files' => ['purchases.php','purchase_form.php','purchase_view.php'], 'href' => 'purchases.php', 'icon' => 'fa-cart-flatbed', 'label' => 'ক্রয়'],
-          ['can' => 'manage_purchases', 'files' => ['suppliers.php','supplier_view.php'], 'href' => 'suppliers.php', 'icon' => 'fa-truck-ramp-box', 'label' => 'সরবরাহকারী'],
-          ['can' => 'manage_expenses', 'files' => ['expenses.php'], 'href' => 'expenses.php', 'icon' => 'fa-wallet', 'label' => 'খরচ'],
+        ['key' => 'accounts', 'label' => 'Purchase & Accounts', 'icon' => 'fa-scale-balanced', 'items' => [
+          ['can' => 'manage_purchases', 'files' => ['purchases.php','purchase_form.php','purchase_view.php'], 'href' => 'purchases.php', 'icon' => 'fa-cart-flatbed', 'label' => 'Purchases'],
+          ['can' => 'manage_purchases', 'files' => ['suppliers.php','supplier_view.php'], 'href' => 'suppliers.php', 'icon' => 'fa-truck-ramp-box', 'label' => 'Suppliers'],
+          ['can' => 'manage_expenses', 'files' => ['expenses.php'], 'href' => 'expenses.php', 'icon' => 'fa-wallet', 'label' => 'Expenses'],
         ]],
-        ['key' => 'reports', 'label' => 'রিপোর্ট', 'icon' => 'fa-chart-line', 'items' => [
-          ['can' => 'view_reports', 'files' => ['report_orders.php','report_profit.php','report_purchases.php','report_expenses.php'], 'href' => 'report_orders.php', 'icon' => 'fa-chart-line', 'label' => 'বিক্রয় রিপোর্ট'],
-          ['can' => 'view_stock_report', 'files' => ['stock_report.php'], 'href' => 'stock_report.php', 'icon' => 'fa-warehouse', 'label' => 'স্টক রিপোর্ট'],
-          ['can' => 'view_stock_report', 'files' => ['stock_ledger.php'], 'href' => 'stock_ledger.php', 'icon' => 'fa-clock-rotate-left', 'label' => 'স্টক লেজার'],
+        ['key' => 'reports', 'label' => 'Reports', 'icon' => 'fa-chart-line', 'items' => [
+          ['can' => 'view_reports', 'files' => ['report_orders.php','report_profit.php','report_purchases.php','report_expenses.php'], 'href' => 'report_orders.php', 'icon' => 'fa-chart-line', 'label' => 'Sales Report'],
+          ['can' => 'view_stock_report', 'files' => ['stock_report.php'], 'href' => 'stock_report.php', 'icon' => 'fa-warehouse', 'label' => 'Stock Report'],
+          ['can' => 'view_stock_report', 'files' => ['stock_ledger.php'], 'href' => 'stock_ledger.php', 'icon' => 'fa-clock-rotate-left', 'label' => 'Stock Ledger'],
           ['can' => 'view_page_views', 'files' => ['page_views.php'], 'href' => 'page_views.php', 'icon' => 'fa-chart-simple', 'label' => 'Page Views'],
         ]],
-        ['key' => 'site', 'label' => 'সাইট সাজানো', 'icon' => 'fa-palette', 'items' => [
-          ['can' => 'manage_sliders', 'files' => ['sliders.php','slider_form.php'], 'href' => 'sliders.php', 'icon' => 'fa-images', 'label' => 'স্লাইডার'],
-          ['can' => 'manage_home_sections', 'files' => ['home_sections.php','home_section_form.php'], 'href' => 'home_sections.php', 'icon' => 'fa-table-cells-large', 'label' => 'হোম সেকশন'],
-          ['can' => 'manage_announcements', 'files' => ['announcements.php','announcement_form.php'], 'href' => 'announcements.php', 'icon' => 'fa-bullhorn', 'label' => 'ঘোষণা'],
-          ['can' => 'manage_pages', 'files' => ['pages.php'], 'href' => 'pages.php', 'icon' => 'fa-file-lines', 'label' => 'পেজ'],
+        ['key' => 'site', 'label' => 'Site Design', 'icon' => 'fa-palette', 'items' => [
+          ['can' => 'manage_sliders', 'files' => ['sliders.php','slider_form.php'], 'href' => 'sliders.php', 'icon' => 'fa-images', 'label' => 'Sliders'],
+          ['can' => 'manage_home_sections', 'files' => ['home_sections.php','home_section_form.php'], 'href' => 'home_sections.php', 'icon' => 'fa-table-cells-large', 'label' => 'Home Sections'],
+          ['can' => 'manage_announcements', 'files' => ['announcements.php','announcement_form.php'], 'href' => 'announcements.php', 'icon' => 'fa-bullhorn', 'label' => 'Announcements'],
+          ['can' => 'manage_pages', 'files' => ['pages.php'], 'href' => 'pages.php', 'icon' => 'fa-file-lines', 'label' => 'Pages'],
         ]],
-        ['key' => 'system', 'label' => 'সিস্টেম', 'icon' => 'fa-gear', 'items' => [
-          ['can' => 'settings', 'files' => ['settings.php'], 'href' => 'settings.php', 'icon' => 'fa-gear', 'label' => 'সেটিংস'],
-          ['can' => 'manage_admin_users', 'files' => ['users.php','roles.php','role_form.php','permissions.php','permission_form.php'], 'href' => 'users.php', 'icon' => 'fa-users-gear', 'label' => 'ইউজার ও রোল'],
-          ['can' => 'super', 'files' => ['login_security.php'], 'href' => 'login_security.php', 'icon' => 'fa-user-lock', 'label' => 'লগইন সুরক্ষা'],
-          ['can' => 'super', 'files' => ['security.php'], 'href' => 'security.php', 'icon' => 'fa-shield-halved', 'label' => 'সিকিউরিটি'],
-          ['can' => 'super', 'files' => ['backup.php'], 'href' => 'backup.php', 'icon' => 'fa-cloud-arrow-down', 'label' => 'ব্যাকআপ'],
+        ['key' => 'system', 'label' => 'System', 'icon' => 'fa-gear', 'items' => [
+          ['can' => 'settings', 'files' => ['settings.php'], 'href' => 'settings.php', 'icon' => 'fa-gear', 'label' => 'Settings'],
+          ['can' => 'manage_admin_users', 'files' => ['users.php','roles.php','role_form.php','permissions.php','permission_form.php'], 'href' => 'users.php', 'icon' => 'fa-users-gear', 'label' => 'Users & Roles'],
+          ['can' => 'super', 'files' => ['login_security.php'], 'href' => 'login_security.php', 'icon' => 'fa-user-lock', 'label' => 'Login Security'],
+          ['can' => 'super', 'files' => ['security.php'], 'href' => 'security.php', 'icon' => 'fa-shield-halved', 'label' => 'Security'],
+          ['can' => 'super', 'files' => ['backup.php'], 'href' => 'backup.php', 'icon' => 'fa-cloud-arrow-down', 'label' => 'Backup'],
+          ['can' => 'super', 'files' => ['unused_files.php'], 'href' => 'unused_files.php', 'icon' => 'fa-broom', 'label' => 'Unused Files'],
         ]],
       ];
+      $navBadges = [];
+      if (can('manage_messages')) {
+        try { $navBadges['messages.php'] = (int)get_pdo()->query("SELECT COUNT(*) FROM contact_messages WHERE is_read=0")->fetchColumn(); }
+        catch (Throwable $e) {}
+      }
+      $navBadge = function (int $n): string {
+        return $n > 0 ? '<em class="nav-badge" title="অপঠিত" data-count="' . ($n > 99 ? '99+' : $n) . '"></em>' : '';
+      };
       foreach ($NAV_GROUPS as $grp):
         $vis = [];
         foreach ($grp['items'] as $it) {
@@ -260,6 +273,7 @@ function render_pagination(int $current_page, int $total_pages, array $params = 
       <a class="<?php echo is_active($it['files']); ?>" href="<?php echo BASE_URL; ?>/admin/<?php echo h($it['href']); ?>">
         <i class="fa-solid <?php echo h($it['icon']); ?>"></i>
         <span><?php echo h($it['label']); ?></span>
+        <?php echo $navBadge($navBadges[$it['href']] ?? 0); ?>
       </a>
           <?php endforeach;
         else: ?>
@@ -267,6 +281,7 @@ function render_pagination(int $current_page, int $total_pages, array $params = 
         <button type="button" class="nav-group-toggle" aria-expanded="<?php echo $hasActive ? 'true' : 'false'; ?>" aria-controls="ng-<?php echo h($grp['key']); ?>">
           <i class="fa-solid <?php echo h($grp['icon']); ?> ng-icon"></i>
           <b class="ng-label"><?php echo h($grp['label']); ?></b>
+          <?php $grpCount = 0; foreach ($vis as $it) $grpCount += $navBadges[$it['href']] ?? 0; echo $navBadge($grpCount); ?>
           <i class="fa-solid fa-chevron-down ng-caret"></i>
         </button>
         <div class="nav-group-body" id="ng-<?php echo h($grp['key']); ?>">
@@ -274,6 +289,7 @@ function render_pagination(int $current_page, int $total_pages, array $params = 
           <a class="<?php echo is_active($it['files']); ?>" href="<?php echo BASE_URL; ?>/admin/<?php echo h($it['href']); ?>">
             <i class="fa-solid <?php echo h($it['icon']); ?>"></i>
             <span><?php echo h($it['label']); ?></span>
+            <?php echo $navBadge($navBadges[$it['href']] ?? 0); ?>
           </a>
           <?php endforeach; ?>
         </div>
@@ -284,7 +300,7 @@ function render_pagination(int $current_page, int $total_pages, array $params = 
 
       <a href="<?php echo BASE_URL; ?>/admin/logout.php">
         <i class="fa-solid fa-right-from-bracket"></i>
-        <span>লগআউট</span>
+        <span>Logout</span>
       </a>
     </nav>
   </aside>

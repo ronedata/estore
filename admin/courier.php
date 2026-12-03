@@ -93,7 +93,7 @@ require_once __DIR__.'/header.php';
           <input class="form-check-input" type="checkbox" role="switch" id="cAuto" name="auto_status" value="1" <?php echo $st['auto_status'] ? 'checked' : ''; ?>>
           <label class="form-check-label" for="cAuto">অর্ডারের স্ট্যাটাস নিজে বদলাক (পাঠালে Shipped; কুরিয়ারে Delivered/Cancelled হলে সেটাই। বাতিলে স্টক ফেরে)</label>
         </div>
-        <button class="btn btn-primary" type="submit" id="cSave"><i class="fa-solid fa-floppy-disk"></i> সংরক্ষণ</button>
+        <button class="btn btn-primary" type="submit" id="cSave"><i class="fa-solid fa-floppy-disk"></i> Save</button>
       </div>
     </form>
   </div>
@@ -102,10 +102,10 @@ require_once __DIR__.'/header.php';
     <div class="card mb-3"><div class="card-body">
       <h6 class="fw-bold mb-2">পরীক্ষা ও সিঙ্ক</h6>
       <form method="post" class="mb-2"><?php echo csrf_field(); ?><input type="hidden" name="action" value="test">
-        <button class="btn btn-outline-primary btn-sm" id="cTest" type="submit" <?php echo $ready ? '' : 'disabled'; ?>><i class="fa-solid fa-plug"></i> সংযোগ পরীক্ষা (ব্যালেন্স)</button>
+        <button class="btn btn-outline-primary btn-sm" id="cTest" type="submit" <?php echo $ready ? '' : 'disabled'; ?>><i class="fa-solid fa-plug"></i> Test Connection (Balance)</button>
       </form>
       <form method="post"><?php echo csrf_field(); ?><input type="hidden" name="action" value="sync_all">
-        <button class="btn btn-outline-secondary btn-sm" id="cSyncAll" type="submit" <?php echo $ready ? '' : 'disabled'; ?>><i class="fa-solid fa-rotate"></i> চলমান অর্ডারের স্ট্যাটাস মেলান</button>
+        <button class="btn btn-outline-secondary btn-sm" id="cSyncAll" type="submit" <?php echo $ready ? '' : 'disabled'; ?>><i class="fa-solid fa-rotate"></i> Sync Active Order Status</button>
       </form>
       <div class="text-muted small mt-2" id="cInFlight">কুরিয়ারে চলমান অর্ডার: <?php echo $inFlight; ?>টি</div>
       <?php if (!$ready): ?><div class="text-muted small mt-1">বাটন দুটি চালু হবে সংযোগ চালু ও দুই কী দেওয়ার পর।</div><?php endif; ?>
@@ -126,7 +126,7 @@ require_once __DIR__.'/header.php';
 <div class="card mt-3"><div class="card-body p-0">
   <div class="px-3 pt-3"><h6 class="fw-bold">সাম্প্রতিক লগ (শেষ ৫০)</h6></div>
   <div class="table-responsive"><table class="table table-sm align-middle mb-0" id="cLogs">
-    <thead><tr><th>সময়</th><th>অর্ডার</th><th>কাজ</th><th>ফল</th><th>HTTP</th><th>বার্তা</th><th>কে</th></tr></thead>
+    <thead><tr><th>Time</th><th>Order</th><th>Task</th><th>Result</th><th>HTTP</th><th>Message</th><th>By</th></tr></thead>
     <tbody>
     <?php if (!$logs): ?><tr><td colspan="7" class="text-muted text-center py-3">কোনো লগ নেই</td></tr><?php endif; ?>
     <?php foreach ($logs as $l): ?>

@@ -10,7 +10,7 @@ Read this file first. Then open only the doc that matches your task (table below
 - Layout: public pages in the root, admin in `admin/`, shared logic in `includes/`, tests and scripts in `tools/`.
 
 ## Owner rules
-- Reply to the owner in Bangla. Site and admin UI text is Bangla (technical terms may be English).
+- Reply to the owner in Bangla. Site and admin UI text is Bangla (technical terms may be English). Exception: admin menu names and admin table headers are English. The customer invoice (`admin/order_print.php`) stays Bangla.
 - These docs are in English. Keep them in English and update the matching doc after a change.
 - Work step by step; verify each step and report results.
 - New feature → add a test in `tools/` and show proof (headless Chrome + curl).

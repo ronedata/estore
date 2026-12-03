@@ -135,8 +135,8 @@ require_once __DIR__.'/header.php';
       <div class="col-12"><label class="form-label small mb-1">নোট</label><input name="note" class="form-control" maxlength="255" value="<?php echo $fv('note'); ?>"></div>
     </div>
     <div class="mt-3 d-flex gap-2">
-      <button class="btn btn-primary" id="exSave"><?php echo $isUpdate ? 'আপডেট' : 'খরচ সংরক্ষণ'; ?></button>
-      <?php if ($isUpdate): ?><a class="btn btn-outline-secondary" href="expenses.php">বাতিল</a><?php endif; ?>
+      <button class="btn btn-primary" id="exSave"><?php echo $isUpdate ? 'Update' : 'Save Expense'; ?></button>
+      <?php if ($isUpdate): ?><a class="btn btn-outline-secondary" href="expenses.php">Cancel</a><?php endif; ?>
     </div>
   </form>
 </div></div>
@@ -157,7 +157,7 @@ require_once __DIR__.'/header.php';
     <div class="col-6 col-md-2"><label class="form-label small mb-1">ক্যাটেগরি</label>
       <select name="cat" class="form-select"><option value="">সব</option><option value="__none" <?php echo $cat==='__none'?'selected':''; ?>>ক্যাটেগরি নেই</option>
         <?php foreach ($cats as $c): ?><option value="<?php echo h($c); ?>" <?php echo $cat===$c?'selected':''; ?>><?php echo h($c); ?></option><?php endforeach; ?></select></div>
-    <div class="col-6 col-md-2 d-grid"><button class="btn btn-outline-primary">দেখুন</button></div>
+    <div class="col-6 col-md-2 d-grid"><button class="btn btn-outline-primary">View</button></div>
   </div>
 </form>
 
@@ -175,15 +175,15 @@ require_once __DIR__.'/header.php';
 <div class="card"><div class="card-body p-0">
   <div class="table-responsive">
     <table class="table table-striped align-middle mb-0 ex-table" id="exTable">
-      <thead class="table-light"><tr><th>তারিখ</th><th>শিরোনাম</th><th>ক্যাটেগরি</th><th class="text-end">পরিমাণ</th><th>নোট</th><th></th></tr></thead>
+      <thead class="table-light"><tr><th>Date</th><th>Title</th><th>Category</th><th class="text-end">Qty</th><th>Note</th><th></th></tr></thead>
       <tbody>
       <?php foreach ($rows as $r): ?>
         <tr data-id="<?php echo (int)$r['id']; ?>">
-          <td data-label="তারিখ"><?php echo h(date('d M Y', strtotime($r['expense_date']))); ?></td>
-          <td data-label="শিরোনাম" class="fw-semibold"><?php echo h($r['title']); ?></td>
-          <td data-label="ক্যাটেগরি"><?php echo h($r['category'] ?? '—'); ?></td>
-          <td data-label="পরিমাণ" class="text-end"><?php echo money_bd($r['amount']); ?></td>
-          <td data-label="নোট" class="small text-muted"><?php echo h($r['note'] ?? ''); ?></td>
+          <td data-label="Date"><?php echo h(date('d M Y', strtotime($r['expense_date']))); ?></td>
+          <td data-label="Title" class="fw-semibold"><?php echo h($r['title']); ?></td>
+          <td data-label="Category"><?php echo h($r['category'] ?? '—'); ?></td>
+          <td data-label="Qty" class="text-end"><?php echo money_bd($r['amount']); ?></td>
+          <td data-label="Note" class="small text-muted"><?php echo h($r['note'] ?? ''); ?></td>
           <td class="text-end text-nowrap">
             <a class="btn btn-sm btn-outline-primary" href="expenses.php?<?php echo h(http_build_query(array_merge($keep, ['edit' => (int)$r['id']]))); ?>">Edit</a>
             <button type="button" class="btn btn-sm btn-outline-danger btn-del" data-id="<?php echo (int)$r['id']; ?>" data-title="<?php echo h($r['title']); ?>">Delete</button>
@@ -204,8 +204,8 @@ require_once __DIR__.'/header.php';
     <form method="post" class="modal-footer py-2">
       <?php echo csrf_field(); ?>
       <input type="hidden" name="action" value="delete"><input type="hidden" name="id" id="delId" value="">
-      <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">বাতিল</button>
-      <button class="btn btn-danger" id="delConfirm">মুছুন</button>
+      <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+      <button class="btn btn-danger" id="delConfirm">Delete</button>
     </form>
   </div></div>
 </div>

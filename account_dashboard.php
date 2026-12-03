@@ -3,6 +3,7 @@
 require_once __DIR__.'/includes/config.php';
 require_once __DIR__.'/includes/order_access.php';
 require_once __DIR__.'/includes/customer_auth.php';
+require_once __DIR__.'/includes/customer_guard.php';
 
 $customer = require_customer();
 $pdo = get_pdo();
@@ -34,6 +35,42 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'profi
       $_SESSION['customer_name'] = $name ?: $customer['mobile'];
       $flash = 'ok:প্রোফাইল সংরক্ষণ হয়েছে।';
       $customer = current_customer();
+    }
+  }
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'password') {
+  if (!csrf_verify()) {
+    $flash = 'err:সেশন মেয়াদোত্তীর্ণ।';
+  } else {
+    $cur  = ps('current_password');
+    $new1 = ps('new_password');
+    $new2 = ps('new_password2');
+    $gate = cg_login_state();
+    if (cg_login_enabled() && $gate['locked']) {
+      $flash = 'err:অনেকবার ভুল চেষ্টা হয়েছে। ' . cg_wait_text($gate['wait']) . ' পর আবার চেষ্টা করুন।';
+    } else {
+      $hq = $pdo->prepare("SELECT password_hash FROM customers WHERE id=?");
+      $hq->execute([(int)$customer['id']]);
+      if (!password_verify($cur, (string)$hq->fetchColumn())) {
+        cg_login_fail((string)$customer['mobile']);
+        $flash = 'err:বর্তমান পাসওয়ার্ড ভুল।';
+      } elseif (strlen($new1) < 6) {
+        $flash = 'err:নতুন পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।';
+      } elseif ($new1 !== $new2) {
+        $flash = 'err:দুইবার লেখা নতুন পাসওয়ার্ড মিলছে না।';
+      } elseif ($new1 === $cur) {
+        $flash = 'err:নতুন পাসওয়ার্ড আগেরটির থেকে আলাদা দিন।';
+      } else {
+        $pdo->prepare("UPDATE customers SET password_hash=? WHERE id=?")
+            ->execute([password_hash($new1, PASSWORD_DEFAULT), (int)$customer['id']]);
+        try {
+          $pdo->prepare("UPDATE customer_password_resets SET used_at=? WHERE customer_id=? AND used_at IS NULL")
+              ->execute([date('Y-m-d H:i:s'), (int)$customer['id']]);
+        } catch (Throwable $e) {}
+        session_regenerate_id(true);
+        $flash = 'ok:পাসওয়ার্ড বদলানো হয়েছে।';
+      }
     }
   }
 }
@@ -153,6 +190,29 @@ include __DIR__.'/includes/partials_header.php';
       </div>
 
       <button class="btn-pill" type="submit"><i class="fa-solid fa-floppy-disk"></i> সংরক্ষণ</button>
+    </form>
+  </div>
+
+  <div class="card-box" id="password">
+    <h3>পাসওয়ার্ড বদলান</h3>
+    <form method="post">
+      <input type="hidden" name="csrf" value="<?php echo h($_SESSION['csrf']); ?>">
+      <input type="hidden" name="action" value="password">
+
+      <div class="field">
+        <label for="pCur">বর্তমান পাসওয়ার্ড</label>
+        <input id="pCur" name="current_password" type="password" required autocomplete="current-password">
+      </div>
+      <div class="field">
+        <label for="pNew">নতুন পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)</label>
+        <input id="pNew" name="new_password" type="password" required minlength="6" autocomplete="new-password">
+      </div>
+      <div class="field">
+        <label for="pNew2">নতুন পাসওয়ার্ড আবার</label>
+        <input id="pNew2" name="new_password2" type="password" required minlength="6" autocomplete="new-password">
+      </div>
+
+      <button class="btn-pill" type="submit"><i class="fa-solid fa-key"></i> পাসওয়ার্ড বদলান</button>
     </form>
   </div>
 </div>

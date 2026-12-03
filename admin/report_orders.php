@@ -122,7 +122,7 @@ require_once __DIR__.'/header.php';
         <?php foreach (rp_statuses() as $s): ?><option value="<?php echo $s; ?>" <?php echo $status===$s?'selected':''; ?>><?php echo h(rp_status_label($s)); ?></option><?php endforeach; ?>
       </select>
     </div>
-    <div class="col-6 col-md-2 d-grid"><button class="btn btn-primary">দেখুন</button></div>
+    <div class="col-6 col-md-2 d-grid"><button class="btn btn-primary">View</button></div>
   </div>
 </form>
 
@@ -176,19 +176,19 @@ require_once __DIR__.'/header.php';
       </div>
       <div class="table-responsive">
         <table class="table table-striped align-middle mb-0 rp-table" id="rpTable">
-          <thead class="table-light"><tr><th>অর্ডার</th><th>তারিখ</th><th>গ্রাহক</th><th class="text-end">ডিসকাউন্ট</th><th class="text-end">ডেলিভারি</th><th class="text-end">মোট</th><th class="text-end">লাভ</th><th>স্ট্যাটাস</th><th></th></tr></thead>
+          <thead class="table-light"><tr><th>Order</th><th>Date</th><th>Customer</th><th class="text-end">Discount</th><th class="text-end">Delivery</th><th class="text-end">Total</th><th class="text-end">Profit</th><th>Status</th><th></th></tr></thead>
           <tbody>
           <?php foreach ($rows as $r): ?>
             <tr>
-              <td data-label="অর্ডার">#<?php echo h($r['order_code']); ?></td>
-              <td data-label="তারিখ"><?php echo h(date('d M Y, g:i A', strtotime($r['created_at']))); ?></td>
-              <td data-label="গ্রাহক"><?php echo h($r['customer_name']); ?><div class="small text-muted"><?php echo h($r['mobile']); ?></div></td>
-              <td data-label="ডিসকাউন্ট" class="text-end"><?php echo (float)$r['discount'] > 0 ? money_bd($r['discount']) : '—'; ?></td>
-              <td data-label="ডেলিভারি" class="text-end"><?php echo money_bd($r['shipping_fee']); ?></td>
-              <td data-label="মোট" class="text-end fw-semibold"><?php echo money_bd($r['total']); ?></td>
+              <td data-label="Order">#<?php echo h($r['order_code']); ?></td>
+              <td data-label="Date"><?php echo h(date('d M Y, g:i A', strtotime($r['created_at']))); ?></td>
+              <td data-label="Customer"><?php echo h($r['customer_name']); ?><div class="small text-muted"><?php echo h($r['mobile']); ?></div></td>
+              <td data-label="Discount" class="text-end"><?php echo (float)$r['discount'] > 0 ? money_bd($r['discount']) : '—'; ?></td>
+              <td data-label="Delivery" class="text-end"><?php echo money_bd($r['shipping_fee']); ?></td>
+              <td data-label="Total" class="text-end fw-semibold"><?php echo money_bd($r['total']); ?></td>
               <?php $pf = $profits[(int)$r['id']]['profit'] ?? null; $isC = $r['status'] === 'cancelled'; ?>
-              <td data-label="লাভ" class="text-end <?php echo ($pf !== null && !$isC) ? ($pf < 0 ? 'text-danger' : 'text-success') : 'text-muted'; ?>"<?php echo ($pf === null && !$isC) ? ' title="কোনো আইটেমের ক্রয়মূল্য অজানা"' : ''; ?>><?php echo ($pf === null || $isC) ? '—' : (($pf < 0 ? '−' : '') . money_bd(abs($pf))); ?></td>
-              <td data-label="স্ট্যাটাস"><span class="badge <?php echo $stClass[$r['status']] ?? 'bg-light text-dark'; ?>"><?php echo h(rp_status_label($r['status'])); ?></span></td>
+              <td data-label="Profit" class="text-end <?php echo ($pf !== null && !$isC) ? ($pf < 0 ? 'text-danger' : 'text-success') : 'text-muted'; ?>"<?php echo ($pf === null && !$isC) ? ' title="কোনো আইটেমের ক্রয়মূল্য অজানা"' : ''; ?>><?php echo ($pf === null || $isC) ? '—' : (($pf < 0 ? '−' : '') . money_bd(abs($pf))); ?></td>
+              <td data-label="Status"><span class="badge <?php echo $stClass[$r['status']] ?? 'bg-light text-dark'; ?>"><?php echo h(rp_status_label($r['status'])); ?></span></td>
               <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="order_view.php?id=<?php echo (int)$r['id']; ?>">View</a></td>
             </tr>
           <?php endforeach; ?>

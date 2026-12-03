@@ -128,7 +128,7 @@ require_once __DIR__.'/header.php';
                     <input type="hidden" name="action" value="approve">
                     <input type="hidden" name="id" value="<?php echo (int)$r['id']; ?>">
                     <input type="hidden" name="back" value="reviews.php<?php echo $status?'?status='.$status:''; ?>">
-                    <button class="btn btn-sm btn-success w-100">অনুমোদন</button>
+                    <button class="btn btn-sm btn-success w-100">Approve</button>
                   </form>
                 <?php endif; ?>
                 <?php if ($r['status'] !== 'rejected'): ?>
@@ -136,7 +136,7 @@ require_once __DIR__.'/header.php';
                     <input type="hidden" name="action" value="reject">
                     <input type="hidden" name="id" value="<?php echo (int)$r['id']; ?>">
                     <input type="hidden" name="back" value="reviews.php<?php echo $status?'?status='.$status:''; ?>">
-                    <button class="btn btn-sm btn-outline-secondary w-100">বাতিল</button>
+                    <button class="btn btn-sm btn-outline-secondary w-100">Cancel</button>
                   </form>
                 <?php endif; ?>
                 <form method="post" onsubmit="return confirm('রিভিউটি স্থায়ীভাবে মুছে ফেলবেন?')">
@@ -144,7 +144,7 @@ require_once __DIR__.'/header.php';
                   <input type="hidden" name="action" value="delete">
                   <input type="hidden" name="id" value="<?php echo (int)$r['id']; ?>">
                   <input type="hidden" name="back" value="reviews.php<?php echo $status?'?status='.$status:''; ?>">
-                  <button class="btn btn-sm btn-outline-danger w-100">মুছুন</button>
+                  <button class="btn btn-sm btn-outline-danger w-100">Delete</button>
                 </form>
               </div>
             </div>

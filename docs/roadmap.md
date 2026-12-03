@@ -3,7 +3,7 @@
 - Verify the real Steadfast API once keys exist; then customer-facing tracking code and a courier column.
 - Customer returns / refunds.
 - Automatic password reset delivery (SMS or e-mail).
-- CSS/JS cache version `?v=` from file mtime.
+- Admin product list: orders CSV, bulk actions; customer list pagination.
 - Recreate a config comparison tool (`tools/compare_configs.php` was removed).
 - Check whether `product.php` and `product_details.php` duplicate each other.
 - Manual home sections: product ordering UI (`home_section_products.sort_order` exists); drag-and-drop section order.

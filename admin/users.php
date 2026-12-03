@@ -73,7 +73,7 @@ require_once __DIR__.'/header.php';
     <div class="card"><div class="card-body">
       <div class="d-flex justify-content-between align-items-center mb-3">
         <h5 class="card-title m-0">ইউজার লিস্ট</h5>
-        <a href="roles.php" class="btn btn-sm btn-outline-primary">রোল ম্যানেজ করুন</a>
+        <a href="roles.php" class="btn btn-sm btn-outline-primary">Manage Roles</a>
       </div>
       <div class="table-responsive">
       <table class="table table-striped align-middle mb-0">

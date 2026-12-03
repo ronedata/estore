@@ -9,6 +9,8 @@ Files: `admin/products.php`, `admin/product_form.php`, `admin/product_add_for_mo
 - Image delete is POST `rm_image` + CSRF; never delete via GET.
 - Cost price is optional: blank = NULL; invalid value saves nothing; an old form without the field keeps the existing value.
 - Deleting a product must also delete its `home_section_products` rows (no FK cascade).
+- SKU is optional, ≤40 chars, unique (checked in the form, no DB index); blank = NULL. A duplicate or too long value saves the product but not the SKU, with a warning. Copies start with an empty SKU. The quick-add mobile form has no SKU field.
+- Rejected images (too big, wrong format, invalid, failed upload) and SKU warnings go into `flash['notes']`; `products.php` shows any non-ok flash as a persistent alert (`#flashAlert`), success stays a toast.
 - Variants (color/size) are not supported: each variant is a separate product.
 
 ## Images

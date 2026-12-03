@@ -53,7 +53,7 @@ require_once __DIR__.'/header.php';
 ?>
 <div class="d-flex align-items-center justify-content-between mb-3">
   <h4 class="mb-0"><?php echo $id ? 'ঘোষণা এডিট' : 'নতুন ঘোষণা'; ?></h4>
-  <a class="btn btn-outline-secondary btn-sm" href="announcements.php">← তালিকায় ফিরুন</a>
+  <a class="btn btn-outline-secondary btn-sm" href="announcements.php">← Back to List</a>
 </div>
 
 <?php foreach ($errors as $e): ?>
@@ -168,8 +168,8 @@ require_once __DIR__.'/header.php';
     </div>
   </div>
   <div class="card-footer d-flex gap-2">
-    <button class="btn btn-primary" name="save_announcement" value="1" id="annSave">সংরক্ষণ</button>
-    <a class="btn btn-outline-secondary" href="announcements.php">বাতিল</a>
+    <button class="btn btn-primary" name="save_announcement" value="1" id="annSave">Save</button>
+    <a class="btn btn-outline-secondary" href="announcements.php">Cancel</a>
   </div>
 </form>
 

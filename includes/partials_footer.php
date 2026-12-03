@@ -139,6 +139,6 @@ document.addEventListener('DOMContentLoaded', function(){
 });
 </script>
 <?php if (($currentPage ?? '') === 'index.php' && function_exists('ann_render_popup')) { ann_render_popup(get_pdo()); } ?>
-<script src="<?php echo BASE_URL; ?>/assets/js/home.js"></script>
+<script src="<?php echo h(asset_url('/assets/js/home.js')); ?>"></script>
 </body>
 </html>

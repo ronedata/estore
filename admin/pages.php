@@ -98,8 +98,8 @@ require_once __DIR__.'/header.php';
             <thead class="table-light">
               <tr>
                 <th style="width:38%">Placeholder</th>
-                <th>কী বসবে</th>
-                <th style="width:26%">এখনকার মান</th>
+                <th>Placeholder</th>
+                <th style="width:26%">Current Value</th>
               </tr>
             </thead>
             <tbody>
@@ -123,7 +123,7 @@ require_once __DIR__.'/header.php';
         </div>
         <div class="d-grid mt-2">
           <a class="btn btn-sm btn-outline-primary" href="settings.php">
-            <i class="fa-solid fa-gear"></i> Settings-এ মান পরিবর্তন করুন
+            <i class="fa-solid fa-gear"></i> Edit in Settings
           </a>
         </div>
       </div>
@@ -206,8 +206,8 @@ require_once __DIR__.'/header.php';
             <label class="form-check-label" for="pageActive">সক্রিয়</label>
           </div>
 
-          <button class="btn btn-primary"><i class="fa-solid fa-floppy-disk"></i> সংরক্ষণ</button>
-          <a class="btn btn-outline-secondary" href="../<?php echo h($edit['slug']); ?>.php" target="_blank" rel="noopener">প্রিভিউ</a>
+          <button class="btn btn-primary"><i class="fa-solid fa-floppy-disk"></i> Save</button>
+          <a class="btn btn-outline-secondary" href="../<?php echo h($edit['slug']); ?>.php" target="_blank" rel="noopener">Preview</a>
         </form>
       </div></div>
     <?php else: ?>

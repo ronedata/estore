@@ -40,7 +40,7 @@ $methods = ['ক্যাশ', 'ব্যাংক', 'bKash', 'Nagad', 'চে�
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
   <div><h5 class="m-0"><?php echo h($sup['name']); ?> <?php if (!(int)$sup['active']): ?><span class="badge bg-secondary">নিষ্ক্রিয়</span><?php endif; ?></h5>
     <div class="text-muted small"><?php echo h(trim(($sup['phone'] ?? '') . ' ' . ($sup['address'] ?? ''))); ?></div></div>
-  <div class="d-flex gap-2"><a class="btn btn-outline-secondary btn-sm" href="suppliers.php">সব সরবরাহকারী</a><a class="btn btn-primary btn-sm" href="purchase_form.php?supplier=<?php echo (int)$sup['id']; ?>"><i class="fa-solid fa-plus"></i> নতুন ক্রয়</a></div>
+  <div class="d-flex gap-2"><a class="btn btn-outline-secondary btn-sm" href="suppliers.php">All Suppliers</a><a class="btn btn-primary btn-sm" href="purchase_form.php?supplier=<?php echo (int)$sup['id']; ?>"><i class="fa-solid fa-plus"></i> New Purchase</a></div>
 </div>
 
 <?php if (!empty($_SESSION['flash'])): $fl = $_SESSION['flash']; unset($_SESSION['flash']); ?>
@@ -59,12 +59,12 @@ $methods = ['ক্যাশ', 'ব্যাংক', 'bKash', 'Nagad', 'চে�
   <div class="small text-muted mb-3">যত টাকা দেবেন তা সবচেয়ে পুরোনো বাকি ক্রয় থেকে শুরু করে ভাগ হবে। মোট বাকি <?php echo $money2($tot['due']); ?>।</div>
   <form method="post" id="svPayForm" autocomplete="off"><?php echo csrf_field(); ?><input type="hidden" name="action" value="pay_all"><input type="hidden" name="supplier_id" value="<?php echo (int)$sup['id']; ?>">
     <div class="row g-2">
-      <div class="col-12 col-md-4"><label class="form-label small mb-1">পরিমাণ (৳) *</label><div class="input-group"><input type="number" name="amount" id="svAmount" class="form-control" min="0.01" max="<?php echo h(number_format((float)$tot['due'], 2, '.', '')); ?>" step="0.01" required><button type="button" class="btn btn-outline-success" id="svFull">সব বাকি</button></div></div>
+      <div class="col-12 col-md-4"><label class="form-label small mb-1">পরিমাণ (৳) *</label><div class="input-group"><input type="number" name="amount" id="svAmount" class="form-control" min="0.01" max="<?php echo h(number_format((float)$tot['due'], 2, '.', '')); ?>" step="0.01" required><button type="button" class="btn btn-outline-success" id="svFull">All Due</button></div></div>
       <div class="col-6 col-md-2"><label class="form-label small mb-1">তারিখ *</label><input type="date" name="paid_date" class="form-control" max="<?php echo date('Y-m-d'); ?>" required value="<?php echo date('Y-m-d'); ?>"></div>
       <div class="col-6 col-md-2"><label class="form-label small mb-1">মাধ্যম</label><input name="method" class="form-control" maxlength="30" list="svMethods"><datalist id="svMethods"><?php foreach ($methods as $m): ?><option value="<?php echo h($m); ?>"><?php endforeach; ?></datalist></div>
       <div class="col-12 col-md-4"><label class="form-label small mb-1">নোট</label><input name="note" class="form-control" maxlength="200"></div>
     </div>
-    <button class="btn btn-primary mt-3" id="svPaySave">পরিশোধ সংরক্ষণ</button>
+    <button class="btn btn-primary mt-3" id="svPaySave">Save Payment</button>
   </form>
 </div></div>
 <?php endif; ?>
@@ -72,7 +72,7 @@ $methods = ['ক্যাশ', 'ব্যাংক', 'bKash', 'Nagad', 'চে�
 <div class="card"><div class="card-body p-0">
   <div class="p-3 pb-2"><h6 class="m-0">ক্রয়ের ইতিহাস</h6></div>
   <div class="table-responsive"><table class="table table-striped align-middle mb-0" id="svTable">
-    <thead class="table-light"><tr><th>তারিখ</th><th>ইনভয়েস</th><th class="text-end">মোট</th><th class="text-end">পরিশোধ</th><th class="text-end">বাকি</th><th>অবস্থা</th><th></th></tr></thead>
+    <thead class="table-light"><tr><th>Date</th><th>Invoice</th><th class="text-end">Total</th><th class="text-end">Paid</th><th class="text-end">Due</th><th>Status</th><th></th></tr></thead>
     <tbody>
     <?php foreach ($rows as $r): $c = $r['status'] === 'cancelled'; ?>
       <tr data-id="<?php echo (int)$r['id']; ?>" class="<?php echo $c ? 'text-muted' : ''; ?>"><td><?php echo h(date('d M Y', strtotime($r['purchase_date']))); ?></td><td><?php echo h($r['invoice_no'] ?? '—'); ?></td><td class="text-end"><?php echo $money2($r['total']); ?></td><td class="text-end"><?php echo $money2($r['paid']); ?></td>

@@ -21,7 +21,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !csrf_verify()) {
 /* POST অগ্রাধিকার; পুরোনো GET লিংকও কাজ করবে */
 $id = (int)($_POST['product_id'] ?? $_POST['id'] ?? $_GET['id'] ?? 0);
 
-if ($id > 0 && !empty($_SESSION['cart'][$id])) {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['all'] ?? '') === '1') {
+  unset($_SESSION['cart']);
+} elseif ($id > 0 && !empty($_SESSION['cart'][$id])) {
   unset($_SESSION['cart'][$id]);
   if (empty($_SESSION['cart'])) unset($_SESSION['cart']);
 }

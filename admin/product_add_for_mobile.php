@@ -191,7 +191,7 @@ require_once __DIR__.'/header.php';
   <h5 class="m-0">
     <i class="fa-solid fa-mobile-screen-button me-1"></i> দ্রুত পণ্য যোগ
   </h5>
-  <a href="products.php" class="btn btn-outline-secondary btn-pill">পণ্য তালিকা</a>
+  <a href="products.php" class="btn btn-outline-secondary btn-pill">Product List</a>
 </div>
 
 <div class="card form-card"><div class="card-body">

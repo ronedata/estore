@@ -27,6 +27,7 @@ Files: `includes/login_security.php` (`ls_*`), `admin/login_security.php`, `admi
 ## Customer accounts
 Files: `includes/customer_guard.php` (`cg_*`, `th_hit`), `account.php`, `forgot_password.php`, `admin/customers.php`
 - Login failures are limited by mobile + IP (default 5 / 15 min). `th_hit()` throttles contact, review and search suggest (`public_throttle`).
+- Password change (`account_dashboard.php`, `action=password`) requires the current password, shares the login failure limit, voids open reset links and rotates the session id. Other devices stay logged in.
 - NEVER show or generate a password reset link on a public page: mobile numbers are not secret, so that allows account takeover.
 - Only an admin with `manage_customers` creates the link (POST + CSRF): shown once, valid 30 minutes, single use, stored only as sha256, not for blocked customers. `forgot_password.php` shows contact instructions and accepts a link.
 

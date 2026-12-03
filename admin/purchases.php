@@ -59,8 +59,8 @@ require_once __DIR__.'/header.php';
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
   <div><h5 class="m-0">ক্রয়</h5><div class="text-muted small" id="puLabel"><?php echo $allTime ? 'সব সময়' : h($cur['label']); ?></div></div>
   <div class="d-flex gap-2">
-    <a class="btn btn-outline-secondary btn-sm" href="suppliers.php"><i class="fa-solid fa-truck-ramp-box"></i> সরবরাহকারী</a>
-    <a class="btn btn-primary btn-sm" href="purchase_form.php"><i class="fa-solid fa-plus"></i> নতুন ক্রয়</a>
+    <a class="btn btn-outline-secondary btn-sm" href="suppliers.php"><i class="fa-solid fa-truck-ramp-box"></i> Suppliers</a>
+    <a class="btn btn-primary btn-sm" href="purchase_form.php"><i class="fa-solid fa-plus"></i> New Purchase</a>
   </div>
 </div>
 
@@ -100,7 +100,7 @@ require_once __DIR__.'/header.php';
         <option value="cancelled" <?php echo $status==='cancelled'?'selected':''; ?>>বাতিল</option>
       </select></div>
     <div class="col-8 col-md-3"><label class="form-label small mb-1">ইনভয়েস / সরবরাহকারীর নাম</label><input name="q" maxlength="60" class="form-control" value="<?php echo h($q); ?>"></div>
-    <div class="col-4 col-md-2 d-grid"><button class="btn btn-outline-primary">দেখুন</button></div>
+    <div class="col-4 col-md-2 d-grid"><button class="btn btn-outline-primary">View</button></div>
   </div>
 </form>
 
@@ -108,18 +108,18 @@ require_once __DIR__.'/header.php';
   <div class="d-flex justify-content-between align-items-center p-3 pb-2"><h6 class="m-0">ক্রয়ের তালিকা</h6><span class="small text-muted" id="puCount"><?php echo $total; ?>টি<?php echo $total ? ' — পৃষ্ঠা ' . $page . '/' . $pages : ''; ?></span></div>
   <div class="table-responsive">
     <table class="table table-striped align-middle mb-0 pu-table" id="puTable">
-      <thead class="table-light"><tr><th>তারিখ</th><th>ইনভয়েস</th><th>সরবরাহকারী</th><th class="text-center">আইটেম</th><th class="text-end">মোট</th><th class="text-end">পরিশোধ</th><th class="text-end">বাকি</th><th>অবস্থা</th><th></th></tr></thead>
+      <thead class="table-light"><tr><th>Date</th><th>Invoice</th><th>Supplier</th><th class="text-center">Items</th><th class="text-end">Total</th><th class="text-end">Paid</th><th class="text-end">Due</th><th>Status</th><th></th></tr></thead>
       <tbody>
       <?php foreach ($rows as $r): $cancelled = $r['status'] === 'cancelled'; ?>
         <tr data-id="<?php echo (int)$r['id']; ?>" class="<?php echo $cancelled ? 'text-muted' : ''; ?>">
-          <td data-label="তারিখ"><?php echo h(date('d M Y', strtotime($r['purchase_date']))); ?></td>
-          <td data-label="ইনভয়েস"><?php echo h($r['invoice_no'] ?? '—'); ?></td>
-          <td data-label="সরবরাহকারী"><?php echo h($r['supplier_name'] ?? '—'); ?></td>
-          <td data-label="আইটেম" class="text-center"><?php echo (int)$r['item_count']; ?></td>
-          <td data-label="মোট" class="text-end"><?php echo money_bd($r['total']); ?></td>
-          <td data-label="পরিশোধ" class="text-end"><?php echo money_bd($r['paid']); ?></td>
-          <td data-label="বাকি" class="text-end fw-semibold <?php echo (!$cancelled && $r['due'] > 0) ? 'text-danger' : ''; ?>"><?php echo $cancelled ? '—' : money_bd($r['due']); ?></td>
-          <td data-label="অবস্থা"><?php if ($cancelled): ?><span class="badge bg-secondary">বাতিল</span><?php elseif ($r['due'] > 0): ?><span class="badge bg-warning text-dark">বাকি</span><?php else: ?><span class="badge bg-success">শোধ</span><?php endif; ?></td>
+          <td data-label="Date"><?php echo h(date('d M Y', strtotime($r['purchase_date']))); ?></td>
+          <td data-label="Invoice"><?php echo h($r['invoice_no'] ?? '—'); ?></td>
+          <td data-label="Supplier"><?php echo h($r['supplier_name'] ?? '—'); ?></td>
+          <td data-label="Items" class="text-center"><?php echo (int)$r['item_count']; ?></td>
+          <td data-label="Total" class="text-end"><?php echo money_bd($r['total']); ?></td>
+          <td data-label="Paid" class="text-end"><?php echo money_bd($r['paid']); ?></td>
+          <td data-label="Due" class="text-end fw-semibold <?php echo (!$cancelled && $r['due'] > 0) ? 'text-danger' : ''; ?>"><?php echo $cancelled ? '—' : money_bd($r['due']); ?></td>
+          <td data-label="Status"><?php if ($cancelled): ?><span class="badge bg-secondary">বাতিল</span><?php elseif ($r['due'] > 0): ?><span class="badge bg-warning text-dark">বাকি</span><?php else: ?><span class="badge bg-success">শোধ</span><?php endif; ?></td>
           <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="purchase_view.php?id=<?php echo (int)$r['id']; ?>">View</a></td>
         </tr>
       <?php endforeach; ?>

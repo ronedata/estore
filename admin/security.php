@@ -95,7 +95,7 @@ require_once __DIR__.'/header.php';
   <form method="post" class="m-0">
     <?php echo csrf_field(); ?>
     <button class="btn btn-primary btn-sm" name="run_scan" value="1">
-      <i class="fa-solid fa-rotate"></i> আবার স্ক্যান করুন
+      <i class="fa-solid fa-rotate"></i> Scan Again
     </button>
   </form>
 </div>
@@ -157,9 +157,9 @@ require_once __DIR__.'/header.php';
       <thead class="table-light">
         <tr>
           <th style="width:90px">Severity</th>
-          <th style="width:190px">ফাইল</th>
-          <th>সমস্যা</th>
-          <th style="width:34%">সমাধান</th>
+          <th style="width:190px">File</th>
+          <th>Issue</th>
+          <th style="width:34%">Fix</th>
         </tr>
       </thead>
       <tbody>

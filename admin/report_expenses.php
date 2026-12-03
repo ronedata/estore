@@ -57,7 +57,7 @@ require_once __DIR__.'/header.php';
 
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
   <div><h5 class="m-0">খরচ রিপোর্ট</h5><div class="text-muted small" id="erLabel"><?php echo h($range['label']); ?></div></div>
-  <div class="d-flex gap-2"><a class="btn btn-outline-secondary btn-sm" href="expenses.php">খরচ যোগ/সম্পাদনা</a><a class="btn btn-outline-secondary btn-sm" id="erCsv" href="report_expenses.php?<?php echo h(http_build_query(array_merge($keep, ['export' => 'csv']))); ?>"><i class="fa-solid fa-file-csv"></i> CSV</a></div>
+  <div class="d-flex gap-2"><a class="btn btn-outline-secondary btn-sm" href="expenses.php">Add/Edit Expense</a><a class="btn btn-outline-secondary btn-sm" id="erCsv" href="report_expenses.php?<?php echo h(http_build_query(array_merge($keep, ['export' => 'csv']))); ?>"><i class="fa-solid fa-file-csv"></i> CSV</a></div>
 </div>
 <?php echo fi_tabs('expenses'); ?>
 <?php if ($range['error']): ?><div class="alert alert-warning py-2" id="erError"><?php echo h($range['error']); ?></div><?php endif; ?>
@@ -77,7 +77,7 @@ require_once __DIR__.'/header.php';
     <div class="col-6 col-md-2 er-f er-custom"><label class="form-label small mb-1">শেষ</label><input type="date" name="to" class="form-control" value="<?php echo h($range['to']); ?>"></div>
     <div class="col-6 col-md-3"><label class="form-label small mb-1">ক্যাটেগরি</label>
       <select name="cat" class="form-select"><option value="">সব</option><option value="__none" <?php echo $cat==='__none'?'selected':''; ?>>ক্যাটেগরি নেই</option><?php foreach ($cats as $c): ?><option value="<?php echo h($c); ?>" <?php echo $cat===$c?'selected':''; ?>><?php echo h($c); ?></option><?php endforeach; ?></select></div>
-    <div class="col-6 col-md-1 d-grid"><button class="btn btn-primary">দেখুন</button></div>
+    <div class="col-6 col-md-1 d-grid"><button class="btn btn-primary">View</button></div>
   </div>
 </form>
 
@@ -104,7 +104,7 @@ require_once __DIR__.'/header.php';
     <div class="card h-100"><div class="card-body p-0">
       <div class="p-3 pb-2"><h6 class="m-0">সবচেয়ে বড় ৫টি খরচ</h6></div>
       <div class="table-responsive"><table class="table table-striped mb-0" id="erTop">
-        <thead class="table-light"><tr><th>তারিখ</th><th>শিরোনাম</th><th>ক্যাটেগরি</th><th class="text-end">পরিমাণ</th></tr></thead>
+        <thead class="table-light"><tr><th>Date</th><th>Title</th><th>Category</th><th class="text-end">Qty</th></tr></thead>
         <tbody><?php foreach ($top as $r): ?><tr><td><?php echo h(date('d M Y', strtotime($r['expense_date']))); ?></td><td><?php echo h($r['title']); ?></td><td><?php echo h($r['category'] ?? '—'); ?></td><td class="text-end"><?php echo $money($r['amount']); ?></td></tr><?php endforeach; ?>
         <?php if (!$top): ?><tr><td colspan="4" class="text-center text-muted py-3">এই সময়ে কোনো খরচ নেই</td></tr><?php endif; ?></tbody>
       </table></div>
@@ -126,7 +126,7 @@ require_once __DIR__.'/header.php';
 <div class="card"><div class="card-body p-0">
   <div class="d-flex justify-content-between align-items-center p-3 pb-2"><h6 class="m-0">খরচের তালিকা</h6><span class="small text-muted" id="erCount"><?php echo $count; ?>টি<?php echo $count ? ' — পৃষ্ঠা ' . $page . '/' . $pages : ''; ?></span></div>
   <div class="table-responsive"><table class="table table-striped mb-0" id="erTable">
-    <thead class="table-light"><tr><th>তারিখ</th><th>শিরোনাম</th><th>ক্যাটেগরি</th><th class="text-end">পরিমাণ</th><th>নোট</th></tr></thead>
+    <thead class="table-light"><tr><th>Date</th><th>Title</th><th>Category</th><th class="text-end">Qty</th><th>Note</th></tr></thead>
     <tbody><?php foreach ($rows as $r): ?><tr data-id="<?php echo (int)$r['id']; ?>"><td><?php echo h(date('d M Y', strtotime($r['expense_date']))); ?></td><td class="fw-semibold"><?php echo h($r['title']); ?></td><td><?php echo h($r['category'] ?? '—'); ?></td><td class="text-end"><?php echo $money($r['amount']); ?></td><td class="small text-muted"><?php echo h($r['note'] ?? ''); ?></td></tr><?php endforeach; ?>
     <?php if (!$rows): ?><tr><td colspan="5" class="text-center text-muted py-4">এই সময়ে কোনো খরচ নেই</td></tr><?php endif; ?></tbody>
   </table></div>

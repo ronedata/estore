@@ -103,13 +103,13 @@ require_once __DIR__.'/header.php';
       <form method="post" class="mb-2">
         <?php echo csrf_field(); ?>
         <input type="hidden" name="action" value="db_full">
-        <button class="btn btn-primary w-100" id="bkDbFull"><i class="fa-solid fa-download"></i> সম্পূর্ণ ডাটাবেস (.sql)</button>
+        <button class="btn btn-primary w-100" id="bkDbFull"><i class="fa-solid fa-download"></i> Full Database (.sql)</button>
         <div class="form-text">সব ডেটা — গ্রাহক, অর্ডার, অ্যাডমিন পাসওয়ার্ড-হ্যাশসহ। <strong>নিজের কাছে নিরাপদে রাখুন, কাউকে পাঠাবেন না।</strong></div>
       </form>
       <form method="post">
         <?php echo csrf_field(); ?>
         <input type="hidden" name="action" value="db_demo">
-        <button class="btn btn-outline-secondary w-100" id="bkDbDemo"><i class="fa-solid fa-download"></i> ডেমো ডাটাবেস (.sql)</button>
+        <button class="btn btn-outline-secondary w-100" id="bkDbDemo"><i class="fa-solid fa-download"></i> Demo Database (.sql)</button>
         <div class="form-text">গ্রাহক, অর্ডার, মেসেজ, রিভিউ, অ্যাডমিন ইউজার, ঘোষণা ও লগ বাদ — শুধু কাঠামো। GitHub বা অন্যকে দেখানোর জন্য নিরাপদ।</div>
       </form>
     </div></div>
@@ -125,14 +125,14 @@ require_once __DIR__.'/header.php';
           <?php echo csrf_field(); ?>
           <input type="hidden" name="action" value="zip_code">
           <div class="small text-muted mb-2">কোড: <span id="bkCodeInfo"><?php echo count($code); ?>টি ফাইল, <?php echo h(bk_human($codeBytes)); ?></span> · শেষ: <strong><?php echo h($fmt($last['code'])); ?></strong></div>
-          <button class="btn btn-primary w-100" id="bkZipCode"><i class="fa-solid fa-download"></i> সাইটের কোড (.zip)</button>
+          <button class="btn btn-primary w-100" id="bkZipCode"><i class="fa-solid fa-download"></i> Site Code (.zip)</button>
           <div class="form-text"><code>uploads</code>, <code>logs</code>, <code>database</code>, <code>tools</code>, <code>docs</code> এবং <strong>config ফাইল (ডাটাবেস পাসওয়ার্ড)</strong> জিপে যায় না।</div>
         </form>
         <form method="post">
           <?php echo csrf_field(); ?>
           <input type="hidden" name="action" value="zip_uploads">
           <div class="small text-muted mb-2">ছবি (uploads): <span id="bkUplInfo"><?php echo count($upl); ?>টি ফাইল, <?php echo h(bk_human($uplBytes)); ?></span> · শেষ: <strong><?php echo h($fmt($last['uploads'])); ?></strong></div>
-          <button class="btn btn-outline-secondary w-100" id="bkZipUploads"><i class="fa-solid fa-download"></i> আপলোড করা ছবি (.zip)</button>
+          <button class="btn btn-outline-secondary w-100" id="bkZipUploads"><i class="fa-solid fa-download"></i> Uploaded Files (.zip)</button>
           <div class="form-text">পণ্য, স্লাইডার, ক্যাটেগরি ও লোগোর ছবি।</div>
         </form>
       <?php endif; ?>

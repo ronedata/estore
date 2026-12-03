@@ -171,7 +171,7 @@ require_once __DIR__.'/header.php';
 <div class="d-flex justify-content-between align-items-center mb-3">
   <h5 class="m-0">স্টক রিপোর্ট</h5>
   <div class="d-none d-sm-flex gap-2">
-    <a class="btn btn-outline-secondary" href="stock_report.php">রিফ্রেশ</a>
+    <a class="btn btn-outline-secondary" href="stock_report.php">Refresh</a>
     <a class="btn btn-primary" href="?<?=h(http_build_query(array_merge($_GET,['export'=>'csv'])))?>">Export CSV</a>
   </div>
 </div>
@@ -255,8 +255,8 @@ require_once __DIR__.'/header.php';
       </div>
 
       <div class="col-12 col-md-12 d-flex gap-2">
-        <button class="btn btn-primary">ফিল্টার</button>
-        <a class="btn btn-outline-secondary" href="stock_report.php">ক্লিয়ার</a>
+        <button class="btn btn-primary">Filter</button>
+        <a class="btn btn-outline-secondary" href="stock_report.php">Clear</a>
         <a class="btn btn-outline-dark ms-auto d-sm-none sticky-actions"
            href="?<?=h(http_build_query(array_merge($_GET,['export'=>'csv'])))?>">Export CSV</a>
       </div>
@@ -272,14 +272,14 @@ require_once __DIR__.'/header.php';
         <thead class="table-light">
           <tr>
             <th style="width:50px;">ID</th>
-            <th>নাম</th>
-            <th>ক্যাটেগরি</th>
-            <th class="text-end">দাম</th>
-            <th class="text-end">স্টক</th>
-            <th class="text-end">ভ্যালু</th>
-            <th class="text-end">ক্রয়মূল্য</th>
-            <th class="text-end">ক্রয়-ভ্যালু</th>
-            <th>স্ট্যাটাস</th>
+            <th>Name</th>
+            <th>Category</th>
+            <th class="text-end">Price</th>
+            <th class="text-end">Stock</th>
+            <th class="text-end">Value</th>
+            <th class="text-end">Cost</th>
+            <th class="text-end">Cost Value</th>
+            <th>Status</th>
           </tr>
         </thead>
         <tbody>
@@ -291,20 +291,20 @@ require_once __DIR__.'/header.php';
           <tr class="<?= $isLow ? 'table-warning' : '' ?>">
             <td data-label="ID"><?= (int)$r['id'] ?></td>
 
-            <td data-label="নাম" class="td-title cell-name-with-img">
+            <td data-label="Name" class="td-title cell-name-with-img">
               <img class="thumb-report" src="<?= h($img) ?>" alt="<?= h($r['name']) ?>">
               <a class="link-primary fw-semibold" href="product_form.php?id=<?= (int)$r['id'] ?>"><?= h($r['name']) ?></a>
             </td>
 
-            <td data-label="ক্যাটেগরি"><?= h($r['cat_name']) ?></td>
-            <td data-label="দাম" class="text-end"><?= h(money_bd_safe($r['price'])) ?></td>
-            <td data-label="স্টক" class="text-end"><?= (int)$r['stock'] ?></td>
-            <td data-label="ভ্যালু" class="text-end"><?= h(money_bd_safe($value)) ?></td>
-            <td data-label="ক্রয়মূল্য" class="text-end"><?= $r['cost_price'] === null ? '<span class="text-muted">—</span>' : h(money_bd_safe($r['cost_price'])) ?></td>
-            <td data-label="ক্রয়-ভ্যালু" class="text-end"><?= $r['cost_price'] === null ? '<span class="text-muted">—</span>' : h(money_bd_safe((int)$r['stock'] * (float)$r['cost_price'])) ?></td>
+            <td data-label="Category"><?= h($r['cat_name']) ?></td>
+            <td data-label="Price" class="text-end"><?= h(money_bd_safe($r['price'])) ?></td>
+            <td data-label="Stock" class="text-end"><?= (int)$r['stock'] ?></td>
+            <td data-label="Value" class="text-end"><?= h(money_bd_safe($value)) ?></td>
+            <td data-label="Cost" class="text-end"><?= $r['cost_price'] === null ? '<span class="text-muted">—</span>' : h(money_bd_safe($r['cost_price'])) ?></td>
+            <td data-label="Cost Value" class="text-end"><?= $r['cost_price'] === null ? '<span class="text-muted">—</span>' : h(money_bd_safe((int)$r['stock'] * (float)$r['cost_price'])) ?></td>
 
             <!-- ✅ Active/Inactive টগল (POST + CSRF) -->
-            <td data-label="স্ট্যাটাস">
+            <td data-label="Status">
               <form method="post" action="product_toggle.php" class="d-inline">
                 <input type="hidden" name="id" value="<?= (int)$r['id'] ?>">
                 <input type="hidden" name="csrf" value="<?= h($_SESSION['csrf']) ?>">

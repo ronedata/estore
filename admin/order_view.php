@@ -101,8 +101,8 @@ if ($created) { $ts = strtotime($created); if ($ts) $created = date('Y-m-d H:i',
 <div class="d-flex justify-content-between align-items-center mb-3">
   <h5 class="m-0">অর্ডার #<?php echo h($o['order_code'] ?? $o['id']); ?></h5>
   <div class="d-flex gap-2">
-    <a class="btn btn-outline-secondary btn-sm" href="orders.php">সব অর্ডার</a>
-    <a class="btn btn-primary btn-sm" target="_blank" href="order_print.php?id=<?php echo (int)$o['id']; ?>">প্রিন্ট</a>
+    <a class="btn btn-outline-secondary btn-sm" href="orders.php">All Orders</a>
+    <a class="btn btn-primary btn-sm" target="_blank" href="order_print.php?id=<?php echo (int)$o['id']; ?>">Print</a>
   </div>
 </div>
 
@@ -200,12 +200,12 @@ if ($cSent || $cReady):
   </dl>
   <?php if ($cReady): ?>
   <form method="post" action="courier_action.php" class="d-inline"><?php echo csrf_field(); ?><input type="hidden" name="id" value="<?php echo (int)$o['id']; ?>"><input type="hidden" name="action" value="sync">
-    <button class="btn btn-outline-primary btn-sm" id="courierSync" type="submit"><i class="fa-solid fa-rotate"></i> স্ট্যাটাস মেলান</button></form>
+    <button class="btn btn-outline-primary btn-sm" id="courierSync" type="submit"><i class="fa-solid fa-rotate"></i> Sync Status</button></form>
   <?php endif; ?>
   <?php else: ?>
   <p class="text-muted small mb-2">এই অর্ডার এখনো কুরিয়ারে পাঠানো হয়নি।<?php echo (strtoupper(trim((string)($o['payment_method'] ?? ''))) === 'COD') ? ' কুরিয়ার আদায় করবে: ' . money_bd($total) : ' অনলাইন পেমেন্ট — আদায় ৳0'; ?></p>
   <form method="post" action="courier_action.php"><?php echo csrf_field(); ?><input type="hidden" name="id" value="<?php echo (int)$o['id']; ?>"><input type="hidden" name="action" value="send">
-    <button class="btn btn-success btn-sm" id="courierSend" type="submit" onclick="return confirm('অর্ডারটি এখন কুরিয়ারে পাঠানো হবে। নিশ্চিত?')"><i class="fa-solid fa-truck-fast"></i> কুরিয়ারে পাঠান</button></form>
+    <button class="btn btn-success btn-sm" id="courierSend" type="submit" onclick="return confirm('অর্ডারটি এখন কুরিয়ারে পাঠানো হবে। নিশ্চিত?')"><i class="fa-solid fa-truck-fast"></i> Send to Courier</button></form>
   <?php endif; ?>
 </div></div>
 <?php endif; ?>
@@ -218,10 +218,10 @@ if ($cSent || $cReady):
       <table class="table align-middle mb-0">
         <thead class="table-light">
           <tr>
-            <th>পণ্য</th>
-            <th class="text-center">পরিমাণ</th>
-            <th class="text-end">দাম</th>
-            <th class="text-end">লাইন</th>
+            <th>Product</th>
+            <th class="text-center">Qty</th>
+            <th class="text-end">Price</th>
+            <th class="text-end">Line Total</th>
           </tr>
         </thead>
         <tbody>
@@ -231,10 +231,10 @@ if ($cSent || $cReady):
             $line  = $price * $qty;
           ?>
           <tr>
-            <td data-label="পণ্য"><?php echo h($r['pname']); ?></td>
-            <td data-label="পরিমাণ" class="text-center"><?php echo $qty; ?></td>
-            <td data-label="দাম" class="text-end"><?php echo money_bd($price); ?></td>
-            <td data-label="লাইন" class="text-end"><?php echo money_bd($line); ?></td>
+            <td data-label="Product"><?php echo h($r['pname']); ?></td>
+            <td data-label="Qty" class="text-center"><?php echo $qty; ?></td>
+            <td data-label="Price" class="text-end"><?php echo money_bd($price); ?></td>
+            <td data-label="Line Total" class="text-end"><?php echo money_bd($line); ?></td>
           </tr>
           <?php endforeach; ?>
           <?php if(!$items): ?>
@@ -276,7 +276,7 @@ if ($cSent || $cReady):
   <?php if ($ovPayments): ?>
   <div class="table-responsive mb-3">
     <table class="table table-sm align-middle mb-0" id="payTable">
-      <thead><tr><th>তারিখ</th><th>পরিমাণ</th><th>মাধ্যম</th><th>নোট</th><th>এন্ট্রি</th><th class="text-end">অ্যাকশন</th></tr></thead>
+      <thead><tr><th>Date</th><th>Qty</th><th>Method</th><th>Note</th><th>Entry By</th><th class="text-end">Action</th></tr></thead>
       <tbody>
       <?php foreach ($ovPayments as $pm): ?>
         <tr>
@@ -291,7 +291,7 @@ if ($cSent || $cReady):
               <input type="hidden" name="order_id" value="<?php echo (int)$o['id']; ?>">
               <input type="hidden" name="action" value="delete">
               <input type="hidden" name="payment_id" value="<?php echo (int)$pm['id']; ?>">
-              <button class="btn btn-sm btn-outline-danger" type="submit">মুছুন</button>
+              <button class="btn btn-sm btn-outline-danger" type="submit">Delete</button>
             </form>
           </td>
         </tr>
@@ -329,7 +329,7 @@ if ($cSent || $cReady):
       <input class="form-control form-control-sm" name="note" maxlength="255">
     </div>
     <div class="col-12 col-md-2">
-      <button class="btn btn-primary btn-sm w-100" type="submit">আদায় যোগ</button>
+      <button class="btn btn-primary btn-sm w-100" type="submit">Add Payment</button>
     </div>
   </form>
   <?php endif; ?>
@@ -341,7 +341,7 @@ if ($cSent || $cReady):
   <?php if ($ovHistory): ?>
   <div class="table-responsive">
     <table class="table table-sm align-middle mb-0" id="histTable">
-      <thead><tr><th>সময়</th><th>পরিবর্তন</th><th>উৎস</th><th>করেছেন</th><th>নোট</th></tr></thead>
+      <thead><tr><th>Time</th><th>Change</th><th>Source</th><th>By</th><th>Note</th></tr></thead>
       <tbody>
       <?php foreach ($ovHistory as $hs): ?>
         <tr>

@@ -32,16 +32,16 @@ function send(ws, id, method, params = {}) {
 }
 
 const EXPECT = {
-  main: ['ড্যাশবোর্ড'],
-  sales: ['অর্ডার ব্যবস্থাপনা', 'পেমেন্ট', 'ডেলিভারি চার্জ', 'কুরিয়ার'],
-  people: ['কাস্টমার', 'রিভিউ', 'মেসেজ'],
-  catalog: ['পণ্য ব্যবস্থাপনা', 'দ্রুত পণ্য যোগ', 'ক্যাটেগরি'],
-  accounts: ['ক্রয়', 'সরবরাহকারী', 'খরচ'],
-  reports: ['বিক্রয় রিপোর্ট', 'স্টক রিপোর্ট', 'স্টক লেজার', 'Page Views'],
-  site: ['স্লাইডার', 'হোম সেকশন', 'ঘোষণা', 'পেজ'],
-  system: ['সেটিংস', 'ইউজার ও রোল', 'লগইন সুরক্ষা', 'সিকিউরিটি', 'ব্যাকআপ'],
+  main: ['Dashboard'],
+  sales: ['Orders', 'Payments', 'Delivery Charge', 'Courier'],
+  people: ['Customer List', 'Reviews', 'Messages'],
+  catalog: ['Products', 'Quick Add Product', 'Categories'],
+  accounts: ['Purchases', 'Suppliers', 'Expenses'],
+  reports: ['Sales Report', 'Stock Report', 'Stock Ledger', 'Page Views'],
+  site: ['Sliders', 'Home Sections', 'Announcements', 'Pages'],
+  system: ['Settings', 'Users & Roles', 'Login Security', 'Security', 'Backup', 'Unused Files'],
 };
-const GROUP_LABELS = { sales: 'বিক্রয়', people: 'গ্রাহক', catalog: 'পণ্য ও ক্যাটালগ', accounts: 'ক্রয় ও হিসাব', reports: 'রিপোর্ট', site: 'সাইট সাজানো', system: 'সিস্টেম' };
+const GROUP_LABELS = { sales: 'Sales', people: 'Customers', catalog: 'Products & Catalog', accounts: 'Purchase & Accounts', reports: 'Reports', site: 'Site Design', system: 'System' };
 const PAGE_GROUP = {
   'index.php': 'main', 'products.php': 'catalog', 'product_form.php': 'catalog', 'categories.php': 'catalog', 'product_add_for_mobile.php': 'catalog',
   'orders.php': 'sales', 'payments.php': 'sales', 'delivery.php': 'sales', 'courier.php': 'sales',
@@ -49,7 +49,7 @@ const PAGE_GROUP = {
   'purchases.php': 'accounts', 'purchase_form.php': 'accounts', 'suppliers.php': 'accounts', 'expenses.php': 'accounts',
   'report_orders.php': 'reports', 'report_profit.php': 'reports', 'report_purchases.php': 'reports', 'report_expenses.php': 'reports', 'stock_report.php': 'reports', 'page_views.php': 'reports',
   'sliders.php': 'site', 'home_sections.php': 'site', 'announcements.php': 'site', 'pages.php': 'site',
-  'settings.php': 'system', 'users.php': 'system', 'roles.php': 'system', 'login_security.php': 'system', 'security.php': 'system', 'backup.php': 'system',
+  'settings.php': 'system', 'users.php': 'system', 'roles.php': 'system', 'login_security.php': 'system', 'security.php': 'system', 'backup.php': 'system', 'unused_files.php': 'system',
 };
 
 (async () => {
@@ -77,7 +77,7 @@ const PAGE_GROUP = {
     const go = async (p, w = 1326, wait = 1300) => { await call('Emulation.setDeviceMetricsOverride', { width: w, height: 900, deviceScaleFactor: 1, mobile: w < 600 }); await call('Page.navigate', { url: BASE + p }); await sleep(wait); };
     const snap = () => ev(`(()=>{
       const nav=document.getElementById('adminNav');
-      const out={top:[...nav.querySelectorAll(':scope > a')].map(a=>a.querySelector('span').textContent.trim()).filter(x=>x!=='লগআউট'),groups:{}};
+      const out={top:[...nav.querySelectorAll(':scope > a')].map(a=>a.querySelector('span').textContent.trim()).filter(x=>x!=='Logout'),groups:{}};
       nav.querySelectorAll('.nav-group').forEach(g=>{
         const body=g.querySelector('.nav-group-body');
         out.groups[g.dataset.group]={label:g.querySelector('.ng-label').textContent.trim(),items:[...body.querySelectorAll('a span')].map(s=>s.textContent.trim()),open:g.classList.contains('open'),hasActive:g.classList.contains('has-active'),
@@ -97,10 +97,10 @@ const PAGE_GROUP = {
     for (const g of Object.keys(GROUP_LABELS)) {
       check(n.groups[g] && n.groups[g].label === GROUP_LABELS[g] && JSON.stringify(n.groups[g].items) === JSON.stringify(EXPECT[g]), `গ্রুপ "${GROUP_LABELS[g]}": ${EXPECT[g].join(', ')}`);
     }
-    const flat = [...EXPECT.main, ...Object.keys(GROUP_LABELS).flatMap((g) => EXPECT[g]), 'লগআউট'];
-    check(n.allSpans.length === flat.length && new Set(n.allSpans).size === n.allSpans.length && flat.every((x) => n.allSpans.includes(x)), `মোট ${n.allSpans.length}টি মেনু-লিংক (২৭ + লগআউট), কোনোটি বাদ বা ডুপ্লিকেট নয়`);
+    const flat = [...EXPECT.main, ...Object.keys(GROUP_LABELS).flatMap((g) => EXPECT[g]), 'Logout'];
+    check(n.allSpans.length === flat.length && new Set(n.allSpans).size === n.allSpans.length && flat.every((x) => n.allSpans.includes(x)), `মোট ${n.allSpans.length}টি মেনু-লিংক (২৮ + লগআউট), কোনোটি বাদ বা ডুপ্লিকেট নয়`);
     check(Object.values(n.groups).every((g) => !g.open && !g.visible && g.expanded === 'false'), 'ড্যাশবোর্ডে কোনো গ্রুপ খোলা নেই (সব ভাঁজ-করা), aria-expanded=false');
-    check(n.activeLinks.join() === 'ড্যাশবোর্ড', 'সক্রিয় মেনু: ড্যাশবোর্ড');
+    check(n.activeLinks.join() === 'Dashboard', 'সক্রিয় মেনু: ড্যাশবোর্ড');
 
     console.log('\n=== প্রতিটি পেজে নিজের গ্রুপ খোলা ও মেনু সক্রিয় ===');
     for (const [pg, grp] of Object.entries(PAGE_GROUP)) {
@@ -153,27 +153,27 @@ const PAGE_GROUP = {
     console.log('\n=== পারমিশন অনুযায়ী ===');
     await setSid(S.prod); await go('/admin/products.php');
     n = await snap();
-    check(JSON.stringify(n.order) === JSON.stringify(['catalog']) && JSON.stringify(n.groups.catalog.items) === JSON.stringify(['পণ্য ব্যবস্থাপনা']) && JSON.stringify(n.top) === JSON.stringify(['ড্যাশবোর্ড']), 'শুধু manage_products: ড্যাশবোর্ড + "পণ্য ও ক্যাটালগ" (১টি মেনু); বাকি সব গ্রুপ লুকানো');
+    check(JSON.stringify(n.order) === JSON.stringify(['catalog']) && JSON.stringify(n.groups.catalog.items) === JSON.stringify(['Products']) && JSON.stringify(n.top) === JSON.stringify(['Dashboard']), 'শুধু manage_products: ড্যাশবোর্ড + "পণ্য ও ক্যাটালগ" (১টি মেনু); বাকি সব গ্রুপ লুকানো');
     await setSid(S.acct); await go('/admin/purchases.php');
     n = await snap();
-    check(JSON.stringify(n.order) === JSON.stringify(['accounts']) && JSON.stringify(n.groups.accounts.items) === JSON.stringify(['ক্রয়', 'সরবরাহকারী', 'খরচ']), 'manage_purchases + manage_expenses: "ক্রয় ও হিসাব"-এ ৩টি (স্টক রিপোর্ট পারমিশন নেই বলে নেই)');
+    check(JSON.stringify(n.order) === JSON.stringify(['accounts']) && JSON.stringify(n.groups.accounts.items) === JSON.stringify(['Purchases', 'Suppliers', 'Expenses']), 'manage_purchases + manage_expenses: "ক্রয় ও হিসাব"-এ ৩টি (স্টক রিপোর্ট পারমিশন নেই বলে নেই)');
     await setSid(S.none); await go('/admin/index.php');
     n = await snap();
-    check(n.order.length === 0 && n.top.join() === 'ড্যাশবোর্ড' && n.allSpans.join() === 'ড্যাশবোর্ড,লগআউট', 'শুধু ড্যাশবোর্ড-পারমিশন: কোনো গ্রুপ-হেডারই নেই (খালি গ্রুপ লুকানো)');
+    check(n.order.length === 0 && n.top.join() === 'Dashboard' && n.allSpans.join() === 'Dashboard,Logout', 'শুধু ড্যাশবোর্ড-পারমিশন: কোনো গ্রুপ-হেডারই নেই (খালি গ্রুপ লুকানো)');
     await setSid(S.nonsuper); await go('/admin/settings.php');
     n = await snap();
-    check(JSON.stringify(n.groups.system.items) === JSON.stringify(['সেটিংস', 'ইউজার ও রোল']) && !n.allSpans.includes('ব্যাকআপ') && !n.allSpans.includes('সিকিউরিটি') && !n.allSpans.includes('লগইন সুরক্ষা'), 'Super Admin নন: "সিস্টেম"-এ শুধু সেটিংস ও ইউজার ও রোল; সিকিউরিটি/লগইন সুরক্ষা/ব্যাকআপ নেই');
-    check(n.groups.system.active.join() === 'সেটিংস', 'সেটিংস পেজে "সেটিংস" মেনু সক্রিয় (আগে এটি কখনো সক্রিয় দেখাত না — ফাইলের নাম মিলত না)');
+    check(JSON.stringify(n.groups.system.items) === JSON.stringify(['Settings', 'Users & Roles']) && !n.allSpans.includes('Backup') && !n.allSpans.includes('Security') && !n.allSpans.includes('Login Security'), 'Super Admin নন: "সিস্টেম"-এ শুধু সেটিংস ও ইউজার ও রোল; সিকিউরিটি/লগইন সুরক্ষা/ব্যাকআপ নেই');
+    check(n.groups.system.active.join() === 'Settings', 'সেটিংস পেজে "সেটিংস" মেনু সক্রিয় (আগে এটি কখনো সক্রিয় দেখাত না — ফাইলের নাম মিলত না)');
 
     /* manage_pages আর manage_messages আলাদা: পেজ-এডিটর মেসেজ দেখবে না, আর
        মেসেজ-পারমিশনধারী পেজ-ও দেখবে না (আগে দুটোই manage_pages-এ চলত) */
     await setSid(S.pages); await go('/admin/pages.php');
     n = await snap();
-    check(JSON.stringify(n.groups.site.items) === JSON.stringify(['পেজ']) && !n.allSpans.includes('মেসেজ'),
+    check(JSON.stringify(n.groups.site.items) === JSON.stringify(['Pages']) && !n.allSpans.includes('Messages'),
       'manage_pages-এ শুধু "পেজ" — "মেসেজ" নেই (আগে একসাথে দেখাত)');
     await setSid(S.msgs); await go('/admin/messages.php');
     n = await snap();
-    check(JSON.stringify(n.groups.people.items) === JSON.stringify(['মেসেজ']) && !n.allSpans.includes('পেজ'),
+    check(JSON.stringify(n.groups.people.items) === JSON.stringify(['Messages']) && !n.allSpans.includes('Pages'),
       'manage_messages-এ শুধু "মেসেজ" (গ্রাহক গ্রুপ) — "পেজ" নেই, own page খোলে');
 
     console.log('\n=== মোবাইল (৩৯০px) ===');

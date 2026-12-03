@@ -172,7 +172,9 @@ require_once __DIR__.'/header.php';
     .td-actions .btn{ width:100%; }
     .cell-img{ display:grid; grid-template-columns:64px 1fr; gap:10px; align-items:center; }
     .cell-img::before{ content:''; display:none; }
-    .cell-name .name{ font-weight:700; }
+    .cell-name .name-wrap{ flex:1; min-width:0; text-align:right; }
+    .cell-name .name{ display:block; font-weight:700; margin-bottom:4px; overflow-wrap:anywhere; }
+    .cell-name .sec-tag{ white-space:normal; margin-left:4px; margin-bottom:4px; }
   }
 
   /* Toast area */
@@ -183,9 +185,22 @@ require_once __DIR__.'/header.php';
   <h5 class="m-0">পণ্য ব্যবস্থাপনা</h5>
   <div class="d-flex gap-2">
     <a class="btn btn-outline-secondary btn-pill" id="exportCsv" href="products.php?<?php echo h(http_build_query(array_merge(array_diff_key($_GET, ['page'=>1,'export'=>1]), ['export'=>'csv']))); ?>"><i class="fa-solid fa-file-csv"></i> CSV</a>
-    <a class="btn btn-primary btn-pill" href="product_form.php">+ নতুন পণ্য</a>
+    <a class="btn btn-primary btn-pill" href="product_form.php">+ New Product</a>
   </div>
 </div>
+
+<?php if (!empty($_SESSION['flash']) && empty($_SESSION['flash']['ok'])):
+      $alertFlash = $_SESSION['flash']; unset($_SESSION['flash']); ?>
+  <div class="alert alert-warning alert-dismissible text-break" id="flashAlert" role="alert">
+    <strong><?php echo h($alertFlash['msg']); ?></strong>
+    <?php if (!empty($alertFlash['notes'])): ?>
+      <ul class="mb-0 mt-1 ps-3">
+        <?php foreach ($alertFlash['notes'] as $note): ?><li><?php echo h($note); ?></li><?php endforeach; ?>
+      </ul>
+    <?php endif; ?>
+    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="বন্ধ করুন"></button>
+  </div>
+<?php endif; ?>
 
 <form class="row g-2 mb-3" method="get">
   <div class="col-12 col-md-3">
@@ -214,7 +229,7 @@ require_once __DIR__.'/header.php';
     </select>
   </div>
   <div class="col-6 col-md-2 d-grid">
-    <button class="btn btn-outline-secondary btn-pill">ফিল্টার</button>
+    <button class="btn btn-outline-secondary btn-pill">Filter</button>
   </div>
 </form>
 <div class="small text-muted mb-2" id="pgInfo">মোট <?php echo $total_rows; ?>টি পণ্য<?php if ($total_rows): ?> — <?php echo $from_n; ?>–<?php echo $to_n; ?> দেখানো হচ্ছে (পৃষ্ঠা <?php echo $page; ?>/<?php echo $total_pages; ?>)<?php endif; ?></div>
@@ -225,13 +240,13 @@ require_once __DIR__.'/header.php';
       <thead class="table-light">
         <tr>
           <th>ID</th>
-          <th>ছবি</th>
-          <th>নাম</th>
-          <th>ক্যাটেগরি</th>
-          <th class="text-end">দাম</th>
-          <th class="text-end">স্টক</th>
-          <th>স্ট্যাটাস</th>
-          <th class="text-end">অ্যাকশন</th>
+          <th>Image</th>
+          <th>Name</th>
+          <th>Category</th>
+          <th class="text-end">Price</th>
+          <th class="text-end">Stock</th>
+          <th>Status</th>
+          <th class="text-end">Action</th>
         </tr>
       </thead>
       <tbody id="rowsBody">
@@ -241,23 +256,25 @@ require_once __DIR__.'/header.php';
         <tr id="row-<?php echo (int)$r['id']; ?>">
           <td data-label="ID">#<?php echo (int)$r['id']; ?></td>
 
-          <td data-label="ছবি" class="cell-img">
+          <td data-label="Image" class="cell-img">
             <img class="thumb thumb-zoom" src="<?php echo h($img); ?>" alt="" data-full="<?php echo h($img); ?>" data-title="<?php echo h($r['name']); ?>">
           </td>
 
           <!-- ✅ নাম: আর কোনো লিঙ্ক নেই -->
-          <td data-label="নাম" class="cell-name">
+          <td data-label="Name" class="cell-name">
+            <div class="name-wrap">
             <span class="name"><?php echo h($r['name']); ?></span>
             <?php foreach (($secTags[(int)$r['id']] ?? []) as [$ttl, $sid]): $cl = $secColorOf[$sid] ?? ['#e5e7eb','#374151']; ?><span class="badge sec-tag" style="background:<?php echo $cl[0]; ?>;color:<?php echo $cl[1]; ?>"><?php echo h($ttl); ?></span> <?php endforeach; ?>
+            </div>
           </td>
 
-          <td data-label="ক্যাটেগরি"><?php echo h($r['cat_name']); ?></td>
+          <td data-label="Category"><?php echo h($r['cat_name']); ?></td>
 
-          <td data-label="দাম" class="text-end"><?php echo money_bd($r['price']); ?></td>
+          <td data-label="Price" class="text-end"><?php echo money_bd($r['price']); ?></td>
 
-          <td data-label="স্টক" class="text-end"><?php echo (int)$r['stock']; ?></td>
+          <td data-label="Stock" class="text-end"><?php echo (int)$r['stock']; ?></td>
 
-          <td data-label="স্ট্যাটাস">
+          <td data-label="Status">
             <!-- টগল ব্যাজ-বাটন -->
             <form method="post" class="d-inline">
               <?php echo csrf_field(); ?>
@@ -269,10 +286,10 @@ require_once __DIR__.'/header.php';
             </form>
           </td>
 
-          <td data-label="অ্যাকশন" class="text-end td-actions">
+          <td data-label="Action" class="text-end td-actions">
             <div class="btn-group">
               <a class="btn btn-sm btn-outline-primary btn-pill" href="product_form.php?id=<?php echo (int)$r['id']; ?>">Edit</a>
-              <a class="btn btn-sm btn-outline-secondary btn-pill btn-dup" title="নতুন ট্যাবে কপি-ফর্ম খুলবে (Save না করলে কিছুই তৈরি হবে না)" href="product_form.php?copy=<?php echo (int)$r['id']; ?>" target="_blank" rel="noopener">কপি</a>
+              <a class="btn btn-sm btn-outline-secondary btn-pill btn-dup" title="নতুন ট্যাবে কপি-ফর্ম খুলবে (Save না করলে কিছুই তৈরি হবে না)" href="product_form.php?copy=<?php echo (int)$r['id']; ?>" target="_blank" rel="noopener">Copy</a>
               <button type="button" class="btn btn-sm btn-outline-danger btn-pill btn-del"
                       data-id="<?php echo (int)$r['id']; ?>"
                       data-name="<?php echo h($r['name']); ?>">
@@ -309,8 +326,8 @@ require_once __DIR__.'/header.php';
         <strong id="delName"></strong> ডিলিট হলে সংশ্লিষ্ট ইমেজগুলোও (default.jpg ছাড়া) ডিলিট হবে।
       </div>
       <div class="modal-footer py-2">
-        <button type="button" class="btn btn-secondary btn-pill" data-bs-dismiss="modal">বাতিল</button>
-        <button type="button" class="btn btn-danger btn-pill" id="confirmDel">ডিলিট</button>
+        <button type="button" class="btn btn-secondary btn-pill" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-danger btn-pill" id="confirmDel">Delete</button>
       </div>
     </div>
   </div>
@@ -358,7 +375,7 @@ require_once __DIR__.'/header.php';
 
   confirmBtn.addEventListener('click', async ()=>{
     if(!delId) return;
-    confirmBtn.disabled = true; confirmBtn.textContent = 'মুছে ফেলা হচ্ছে...';
+    confirmBtn.disabled = true; confirmBtn.textContent = 'Deleting...';
     try{
       const fd = new FormData();
       fd.set('id', delId);
@@ -381,7 +398,7 @@ require_once __DIR__.'/header.php';
     }catch(e){
       showToast('ব্যর্থ', 'ডিলিট করা যায়নি। পরে চেষ্টা করুন।', 'danger');
     }finally{
-      confirmBtn.disabled=false; confirmBtn.textContent='ডিলিট';
+      confirmBtn.disabled=false; confirmBtn.textContent='Delete';
       bootstrap.Modal.getOrCreateInstance(delModalEl).hide();
       delId=null;
     }

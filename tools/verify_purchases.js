@@ -80,7 +80,7 @@ function cleanup() {
       check(r.status === 200, `${pg}: manage_purchases পারমিশনে খোলে`);
     }
     let h = await text('/admin/index.php', S.pur);
-    check(/>ক্রয়<\/span>/.test(h) && />সরবরাহকারী<\/span>/.test(h), 'সাইডবারে "ক্রয়" ও "সরবরাহকারী" মেনু আছে');
+    check(/>Purchases<\/span>/.test(h) && />Suppliers<\/span>/.test(h), 'সাইডবারে "ক্রয়" ও "সরবরাহকারী" মেনু আছে');
     h = await text('/admin/index.php', S.nopur);
     check(!/>সরবরাহকারী<\/span>/.test(h), 'পারমিশন ছাড়া মেনু নেই');
     let r = await post('/admin/suppliers.php', obj({ csrf: CSRF, action: 'add', name: '[T] Blocked' }), S.nopur);

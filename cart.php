@@ -115,10 +115,21 @@ include __DIR__.'/includes/partials_header.php';
         <a class="btn-pill ghost" href="<?php echo BASE_URL; ?>/shop.php" style="padding:12px">আরও কিনুন</a>
       </div>
     </form>
+
+    <form method="post" action="<?php echo BASE_URL; ?>/cart_remove.php" id="cartClearForm" style="text-align:center;margin:-12px 0 26px"
+          onsubmit="if (!confirm('কার্টের সব পণ্য সরাবেন?')) return false; clearTimeout(cartSaveTimer); return true;">
+      <?php echo csrf_field(); ?>
+      <input type="hidden" name="all" value="1">
+      <input type="hidden" name="next" value="cart.php">
+      <button type="submit" class="cr-clear" id="cartClearBtn"><i class="fa-regular fa-trash-can"></i> কার্ট খালি করুন</button>
+    </form>
   <?php endif; ?>
 </div>
 
 <style>
+.cr-clear{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:7px 16px;border:0;background:none;color:#dc2626;font-size:.82rem;font-weight:600;cursor:pointer}
+.cr-clear:hover{text-decoration:underline}
+.cr-clear:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(239,68,68,.28);border-radius:999px}
 .cart-row .cr-unit{font-size:.72rem;color:#94a3b8;margin-left:2px}
 .cart-row .cr-line{margin-left:auto;font-size:1rem;font-weight:800;color:var(--text-main);white-space:nowrap;font-variant-numeric:tabular-nums}
 .cart-row .cr-remove{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:6px 13px;border:1px solid #fecaca;border-radius:999px;background:#fef2f2;color:#dc2626;font-size:.8rem;font-weight:600;line-height:1;cursor:pointer;transition:background .15s,border-color .15s,color .15s,transform .1s,box-shadow .15s}

@@ -173,8 +173,8 @@ require_once __DIR__.'/header.php';
   </div>
 
   <div class="col-12 d-flex gap-2">
-    <button class="btn btn-primary"><i class="fa-solid fa-floppy-disk"></i> সংরক্ষণ</button>
-    <a href="home_sections.php" class="btn btn-secondary">বাতিল</a>
+    <button class="btn btn-primary"><i class="fa-solid fa-floppy-disk"></i> Save</button>
+    <a href="home_sections.php" class="btn btn-secondary">Cancel</a>
   </div>
 </form>
 
@@ -192,7 +192,7 @@ require_once __DIR__.'/header.php';
         <option value="<?php echo (int)$p['id']; ?>"><?php echo h($p['name']); ?></option>
       <?php endforeach; ?>
     </select>
-    <button class="btn btn-outline-primary"><i class="fa-solid fa-plus"></i> যোগ করুন</button>
+    <button class="btn btn-outline-primary"><i class="fa-solid fa-plus"></i> Add</button>
   </form>
 
   <?php if (!$secProducts): ?>
@@ -210,7 +210,7 @@ require_once __DIR__.'/header.php';
                 <?php echo csrf_field(); ?>
                 <input type="hidden" name="action" value="remove_product">
                 <input type="hidden" name="product_id" value="<?php echo (int)$p['id']; ?>">
-                <button class="btn btn-sm btn-outline-danger">বাদ দিন</button>
+                <button class="btn btn-sm btn-outline-danger">Remove</button>
               </form>
             </td>
           </tr>

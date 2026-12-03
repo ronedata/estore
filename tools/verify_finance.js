@@ -197,8 +197,8 @@ function cleanup() {
 
     console.log('\n=== অর্ডার রিপোর্টে "লাভ" কলাম ও অর্ডার-ভিউ ===');
     h = await text(`/admin/report_orders.php?${MAR}`, S.admin);
-    const trs = [...h.matchAll(/<tr>\s*<td data-label="অর্ডার">#(ORD\d+)<\/td>[\s\S]*?<td data-label="লাভ"([^>]*)>([^<]*)<\/td>/g)].reduce((o, m) => (o[m[1]] = { attrs: m[2], val: m[3].trim() }, o), {});
-    check(h.includes('<th class="text-end">লাভ</th>'), 'অর্ডার তালিকায় "লাভ" কলাম আছে');
+    const trs = [...h.matchAll(/<tr>\s*<td data-label="Order">#(ORD\d+)<\/td>[\s\S]*?<td data-label="Profit"([^>]*)>([^<]*)<\/td>/g)].reduce((o, m) => (o[m[1]] = { attrs: m[2], val: m[3].trim() }, o), {});
+    check(h.includes('<th class="text-end">Profit</th>'), 'অর্ডার তালিকায় "লাভ" কলাম আছে');
     check(trs['ORD9950001']?.val === '৳460' && /text-success/.test(trs['ORD9950001']?.attrs || ''), 'O1: লাভ ৳460 (সবুজ)');
     check(trs['ORD9950002']?.val === '৳240', 'O2: লাভ ৳240');
     check(trs['ORD9950003']?.val === '—' && /ক্রয়মূল্য অজানা/.test(trs['ORD9950003']?.attrs || ''), 'O3 (ক্রয়মূল্য অজানা): "—" ও কারণের টুলটিপ');

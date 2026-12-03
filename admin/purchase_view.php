@@ -73,7 +73,7 @@ $methods = ['ক্যাশ', 'ব্যাংক', 'bKash', 'Nagad', 'চে�
     <h5 class="m-0">ক্রয় #<?php echo (int)$p['id']; ?> <?php if ($cancelled): ?><span class="badge bg-secondary" id="pvStatus">বাতিল</span><?php elseif ($p['due'] > 0): ?><span class="badge bg-warning text-dark" id="pvStatus">বাকি</span><?php else: ?><span class="badge bg-success" id="pvStatus">শোধ</span><?php endif; ?></h5>
     <div class="text-muted small"><a href="supplier_view.php?id=<?php echo (int)$p['supplier_id']; ?>"><?php echo h($p['supplier_name'] ?? '—'); ?></a> · <?php echo h(date('d M Y', strtotime($p['purchase_date']))); ?><?php echo $p['invoice_no'] !== null ? ' · ইনভয়েস ' . h($p['invoice_no']) : ''; ?></div>
   </div>
-  <a class="btn btn-outline-secondary btn-sm" href="purchases.php">ক্রয়ের তালিকা</a>
+  <a class="btn btn-outline-secondary btn-sm" href="purchases.php">Purchase List</a>
 </div>
 
 <?php if (!empty($_SESSION['flash'])): $fl = $_SESSION['flash']; unset($_SESSION['flash']); ?>
@@ -88,7 +88,7 @@ $methods = ['ক্যাশ', 'ব্যাংক', 'bKash', 'Nagad', 'চে�
 
 <div class="card mb-3"><div class="card-body p-0"><div class="table-responsive">
   <table class="table table-striped mb-0" id="pvItems">
-    <thead class="table-light"><tr><th>পণ্য</th><th class="text-end">পরিমাণ</th><th class="text-end">ক্রয়-দাম</th><th class="text-end">মোট</th></tr></thead>
+    <thead class="table-light"><tr><th>Product</th><th class="text-end">Qty</th><th class="text-end">Cost Price</th><th class="text-end">Total</th></tr></thead>
     <tbody><?php foreach ($items as $it): ?><tr><td><?php echo h($it['product_name']); ?></td><td class="text-end"><?php echo (int)$it['qty']; ?></td><td class="text-end"><?php echo $money2($it['unit_cost']); ?></td><td class="text-end"><?php echo $money2($it['line_total']); ?></td></tr><?php endforeach; ?></tbody>
   </table>
 </div></div></div>
@@ -99,11 +99,11 @@ $methods = ['ক্যাশ', 'ব্যাংক', 'bKash', 'Nagad', 'চে�
     <div class="card h-100"><div class="card-body p-0">
       <div class="p-3 pb-2"><h6 class="m-0">পরিশোধের ইতিহাস</h6></div>
       <div class="table-responsive"><table class="table table-striped mb-0" id="pvPays">
-        <thead class="table-light"><tr><th>তারিখ</th><th class="text-end">পরিমাণ</th><th>মাধ্যম</th><th>নোট</th><th></th></tr></thead>
+        <thead class="table-light"><tr><th>Date</th><th class="text-end">Qty</th><th>Method</th><th>Note</th><th></th></tr></thead>
         <tbody>
         <?php foreach ($pays as $y): ?>
           <tr data-id="<?php echo (int)$y['id']; ?>"><td><?php echo h(date('d M Y', strtotime($y['paid_date']))); ?></td><td class="text-end"><?php echo $money2($y['amount']); ?></td><td><?php echo h($y['method'] ?? '—'); ?></td><td class="small text-muted"><?php echo h($y['note'] ?? ''); ?></td>
-            <td class="text-end"><?php if (!$cancelled): ?><button type="button" class="btn btn-sm btn-outline-danger btn-delpay" data-id="<?php echo (int)$y['id']; ?>" data-amt="<?php echo h($money2($y['amount'])); ?>">মুছুন</button><?php endif; ?></td></tr>
+            <td class="text-end"><?php if (!$cancelled): ?><button type="button" class="btn btn-sm btn-outline-danger btn-delpay" data-id="<?php echo (int)$y['id']; ?>" data-amt="<?php echo h($money2($y['amount'])); ?>">Delete</button><?php endif; ?></td></tr>
         <?php endforeach; ?>
         <?php if (!$pays): ?><tr><td colspan="5" class="text-center text-muted py-3">এখনো কোনো পরিশোধ নেই</td></tr><?php endif; ?>
         </tbody></table></div>
@@ -117,12 +117,12 @@ $methods = ['ক্যাশ', 'ব্যাংক', 'bKash', 'Nagad', 'চে�
         <?php echo csrf_field(); ?><input type="hidden" name="action" value="pay"><input type="hidden" name="purchase_id" value="<?php echo (int)$p['id']; ?>">
         <div class="row g-2">
           <div class="col-12"><label class="form-label small mb-1">পরিমাণ (৳) * <span class="text-muted">(বাকি <?php echo $money2($p['due']); ?>)</span></label>
-            <div class="input-group"><input type="number" name="amount" id="pvAmount" class="form-control" min="0.01" max="<?php echo h(number_format((float)$p['due'], 2, '.', '')); ?>" step="0.01" required><button type="button" class="btn btn-outline-success" id="pvFull">পুরো বাকি</button></div></div>
+            <div class="input-group"><input type="number" name="amount" id="pvAmount" class="form-control" min="0.01" max="<?php echo h(number_format((float)$p['due'], 2, '.', '')); ?>" step="0.01" required><button type="button" class="btn btn-outline-success" id="pvFull">Full Due</button></div></div>
           <div class="col-6"><label class="form-label small mb-1">তারিখ *</label><input type="date" name="paid_date" class="form-control" max="<?php echo date('Y-m-d'); ?>" required value="<?php echo date('Y-m-d'); ?>"></div>
           <div class="col-6"><label class="form-label small mb-1">মাধ্যম</label><input name="method" class="form-control" maxlength="30" list="pvMethods"><datalist id="pvMethods"><?php foreach ($methods as $m): ?><option value="<?php echo h($m); ?>"><?php endforeach; ?></datalist></div>
           <div class="col-12"><label class="form-label small mb-1">নোট</label><input name="note" class="form-control" maxlength="255"></div>
         </div>
-        <button class="btn btn-primary mt-3" id="pvPaySave">পরিশোধ সংরক্ষণ</button>
+        <button class="btn btn-primary mt-3" id="pvPaySave">Save Payment</button>
       </form>
     </div></div>
     <?php endif; ?>
@@ -133,7 +133,7 @@ $methods = ['ক্যাশ', 'ব্যাংক', 'bKash', 'Nagad', 'চে�
         <div class="small text-muted" id="pvVoidInfo">পরিশোধ করা আছে, তাই বাতিল করা যাবে না। ভুল হলে আগে পরিশোধ-সারি মুছুন, তারপর বাতিল করুন।</div>
       <?php else: ?>
         <div class="small text-muted mb-2">ভুল এন্ট্রি হলে বাতিল করুন: স্টক ফিরে যাবে (০-এর নিচে নামবে না)। <strong>গড় ক্রয়মূল্য আগের অবস্থায় ফেরানো হয় না</strong> — দরকারে পণ্য এডিটে হাতে ঠিক করুন।</div>
-        <button type="button" class="btn btn-outline-danger btn-sm" id="pvVoidBtn" data-bs-toggle="modal" data-bs-target="#voidModal">ক্রয় বাতিল করুন</button>
+        <button type="button" class="btn btn-outline-danger btn-sm" id="pvVoidBtn" data-bs-toggle="modal" data-bs-target="#voidModal">Cancel Purchase</button>
       <?php endif; ?>
     </div></div>
     <?php endif; ?>
@@ -154,7 +154,7 @@ foreach ($retList as $rl) $retDone += (float)$rl['total'];
   <?php if ($retList): ?>
   <div class="table-responsive mb-3">
     <table class="table table-sm align-middle mb-0" id="pvReturnTable">
-      <thead class="table-light"><tr><th>তারিখ</th><th class="text-end">মোট</th><th>কারণ</th><th>আইটেম</th><th>এন্ট্রি</th></tr></thead>
+      <thead class="table-light"><tr><th>Date</th><th class="text-end">Total</th><th>Reason</th><th>Items</th><th>Entry By</th></tr></thead>
       <tbody>
       <?php foreach ($retList as $rl): $ris = lg_return_items($pdo, (int)$rl['id']); ?>
         <tr>
@@ -177,7 +177,7 @@ foreach ($retList as $rl) $retDone += (float)$rl['total'];
     <input type="hidden" name="purchase_id" value="<?php echo (int)$p['id']; ?>">
     <div class="table-responsive mb-2">
       <table class="table table-sm align-middle mb-0">
-        <thead class="table-light"><tr><th>পণ্য</th><th class="text-end">ক্রয়ের পরিমাণ</th><th class="text-end">একক দাম</th><th style="width:110px">ফেরত</th></tr></thead>
+        <thead class="table-light"><tr><th>Product</th><th class="text-end">Purchased Qty</th><th class="text-end">Unit Price</th><th style="width:110px">Return</th></tr></thead>
         <tbody>
         <?php foreach ($itemsForReturn as $ri): ?>
           <tr>
@@ -200,7 +200,7 @@ foreach ($retList as $rl) $retDone += (float)$rl['total'];
         <input class="form-control form-control-sm" name="return_reason" maxlength="255" placeholder="যেমন: নষ্ট, ভুল পণ্য">
       </div>
       <div class="col-12 col-md-3">
-        <button class="btn btn-outline-danger btn-sm w-100" type="submit" onclick="return confirm('নির্বাচিত আইটেম সরবরাহকারীকে ফেরত দেবেন? স্টক কমে যাবে।');">ফেরত সংরক্ষণ</button>
+        <button class="btn btn-outline-danger btn-sm w-100" type="submit" onclick="return confirm('নির্বাচিত আইটেম সরবরাহকারীকে ফেরত দেবেন? স্টক কমে যাবে।');">Save Return</button>
       </div>
     </div>
   </form>
@@ -211,14 +211,14 @@ foreach ($retList as $rl) $retDone += (float)$rl['total'];
   <div class="modal-header py-2"><h6 class="modal-title">ক্রয় বাতিল</h6><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
   <div class="modal-body">ক্রয় #<?php echo (int)$p['id']; ?> বাতিল হবে এবং এর স্টক বিয়োগ হবে। চালিয়ে যাবেন?</div>
   <form method="post" class="modal-footer py-2"><?php echo csrf_field(); ?><input type="hidden" name="action" value="void"><input type="hidden" name="purchase_id" value="<?php echo (int)$p['id']; ?>">
-    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">না</button><button class="btn btn-danger" id="voidConfirm">হ্যাঁ, বাতিল করুন</button></form>
+    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">No</button><button class="btn btn-danger" id="voidConfirm">Yes, Cancel</button></form>
 </div></div></div>
 
 <div class="modal fade" id="delPayModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
   <div class="modal-header py-2"><h6 class="modal-title">পরিশোধ মুছুন</h6><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
   <div class="modal-body"><strong id="delPayAmt"></strong> পরিশোধটি মুছে ফেলা হবে এবং বাকি আবার বাড়বে। চালিয়ে যাবেন?</div>
   <form method="post" class="modal-footer py-2"><?php echo csrf_field(); ?><input type="hidden" name="action" value="delete_payment"><input type="hidden" name="purchase_id" value="<?php echo (int)$p['id']; ?>"><input type="hidden" name="payment_id" id="delPayId" value="">
-    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">না</button><button class="btn btn-danger" id="delPayConfirm">মুছুন</button></form>
+    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">No</button><button class="btn btn-danger" id="delPayConfirm">Delete</button></form>
 </div></div></div>
 
 <script>

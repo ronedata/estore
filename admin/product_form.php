@@ -194,6 +194,8 @@ if ($_SERVER['REQUEST_METHOD']==='POST' && isset($_POST['save_product'])){
   }
   $pid    = safe_int($_POST['id'] ?? null, 0);
   $name   = trim(ps('name'));
+  $skuPosted = array_key_exists('sku', $_POST);
+  $sku    = trim(ps('sku'));
   $cat    = safe_int($_POST['category_id'] ?? null, 0);
   $price  = safe_float($_POST['price'] ?? null, 0);
   $compare= ($_POST['compare_at_price']!=='') ? (float)$_POST['compare_at_price'] : null;
@@ -211,6 +213,19 @@ if ($_SERVER['REQUEST_METHOD']==='POST' && isset($_POST['save_product'])){
   if ($costPosted && $costVal === false) {
     $_SESSION['flash'] = ['ok' => false, 'msg' => 'ক্রয়মূল্য সঠিক নয় (০ বা ধনাত্মক সংখ্যা, অথবা ফাঁকা)। কিছুই সংরক্ষণ হয়নি।'];
     header('Location: product_form.php' . ($pid > 0 ? '?id=' . $pid : '')); exit;
+  }
+
+  $skuWarn = '';
+  if ($skuPosted && $sku !== '') {
+    if (mb_strlen($sku) > 40) {
+      $skuWarn = 'SKU সর্বোচ্চ ৪০ অক্ষরের হতে পারে, তাই SKU সংরক্ষণ হয়নি।';
+    } else {
+      $dup = $pdo->prepare("SELECT name FROM products WHERE sku=? AND id<>? LIMIT 1");
+      $dup->execute([$sku, $pid]);
+      $dupName = $dup->fetchColumn();
+      if ($dupName !== false) $skuWarn = 'এই SKU আগে থেকেই "' . $dupName . '" পণ্যে আছে, তাই SKU সংরক্ষণ হয়নি।';
+    }
+    if ($skuWarn !== '') $skuPosted = false;
   }
 
   // NEW: flags from checkboxes
@@ -239,6 +254,8 @@ if ($_SERVER['REQUEST_METHOD']==='POST' && isset($_POST['save_product'])){
       $newId=(int)$pdo->lastInsertId(); $flash='নতুন পণ্য সংরক্ষণ হয়েছে';
     }
 
+    if ($skuPosted) $pdo->prepare("UPDATE products SET sku=? WHERE id=?")->execute([$sku !== '' ? $sku : null, $newId]);
+
     /* ---- হোম সেকশন সংযোগ (section_ids[] — যেকোনো ইনপুট নিরাপদে ফিল্টার হয়) ---- */
     hs_set_product_sections($pdo, $newId, $_POST['section_ids'] ?? []);
     if ($costPosted) cs_set_product_cost($pdo, $newId, $costVal);
@@ -261,10 +278,18 @@ if ($_SERVER['REQUEST_METHOD']==='POST' && isset($_POST['save_product'])){
     if (!empty($_FILES['images']) && is_array($_FILES['images']['name'])){
       $f=$_FILES['images']; $total=count($f['name']);
       for($i=0;$i<$total;$i++){
-        if (empty($f['name'][$i]) || $f['error'][$i]!==UPLOAD_ERR_OK) continue;
+        if (empty($f['name'][$i])) continue;
+        if ($f['error'][$i] !== UPLOAD_ERR_OK) {
+          $tooBig = in_array($f['error'][$i], [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true);
+          $imgErrors[] = $f['name'][$i] . ($tooBig ? ' — সার্ভারের সর্বোচ্চ সীমার চেয়ে বড়, বাদ দেওয়া হয়েছে।' : ' — আপলোড সম্পূর্ণ হয়নি, বাদ দেওয়া হয়েছে।');
+          continue;
+        }
         if (!is_uploaded_file($f['tmp_name'][$i])) continue;
         $ext=strtolower(pathinfo($f['name'][$i], PATHINFO_EXTENSION));
-        if (!in_array($ext,['jpg','jpeg','png','webp','heic','heif'])) continue;
+        if (!in_array($ext,['jpg','jpeg','png','webp','heic','heif'])) {
+          $imgErrors[] = $f['name'][$i] . ' — এই ফরম্যাট চলে না (jpg, png, webp দিন), বাদ দেওয়া হয়েছে।';
+          continue;
+        }
 
         /* ---------- সাইজ লিমিট (৫MB) ---------- */
         if ((int)($f['size'][$i] ?? 0) > 5 * 1024 * 1024) {
@@ -314,12 +339,9 @@ if ($_SERVER['REQUEST_METHOD']==='POST' && isset($_POST['save_product'])){
           $url=pf_uploads_url_base().'/'.$fname;
           $pdo->prepare("INSERT INTO product_images(product_id,image,sort_order) VALUES(?,?,?)")->execute([$newId,$url,$sortBase+$i]);
           $newSaved++;
+        } else {
+          $imgErrors[] = $f['name'][$i] . ' — সংরক্ষণ করা যায়নি।';
         }
-      }
-
-      /* বাদ পড়া ফাইলের তালিকা flash-এ দেখাই */
-      if (!empty($imgErrors)) {
-        $_SESSION['flash'] = ['ok' => false, 'msg' => implode(' | ', $imgErrors)];
       }
     }
 
@@ -371,7 +393,9 @@ if ($_SERVER['REQUEST_METHOD']==='POST' && isset($_POST['save_product'])){
     }
     $pdo->prepare("UPDATE products SET image=? WHERE id=?")->execute([$main,$newId]);
 
-    $_SESSION['flash']=['ok'=>true,'msg'=>$flash];
+    $notes = $imgErrors;
+    if ($skuWarn !== '') $notes[] = $skuWarn;
+    $_SESSION['flash'] = ['ok' => !$notes, 'msg' => $flash, 'notes' => $notes];
     header('Location: products.php'); exit;
 
   }catch(Throwable $e){
@@ -397,6 +421,7 @@ $copyRow = null; $copyImages = []; $ytPrefill = '';
 if (!$edit && $copySrcId > 0) {
   $cs = $pdo->prepare("SELECT * FROM products WHERE id=?"); $cs->execute([$copySrcId]); $copyRow = $cs->fetch(PDO::FETCH_ASSOC) ?: null;
   if ($copyRow) {
+    $copyRow['sku'] = '';
     $suffix = ' (কপি)';
     $copyRow['name'] = mb_substr((string)$copyRow['name'], 0, 255 - mb_strlen($suffix)) . $suffix;
     try {
@@ -463,10 +488,10 @@ require_once __DIR__.'/header.php';
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
   <h5 class="m-0"><?php echo $edit ? 'পণ্য এডিট' : ($copyRow ? 'পণ্য কপি' : 'নতুন পণ্য'); ?></h5>
   <div class="btn-toolbar gap-2 flex-shrink-0">
-    <a href="products.php" class="btn btn-outline-secondary btn-pill">পণ্য তালিকা</a>
+    <a href="products.php" class="btn btn-outline-secondary btn-pill">Product List</a>
     <?php if($edit): ?>
       <button type="button" class="btn btn-danger btn-pill ms-2" data-bs-toggle="modal" data-bs-target="#delModal"
-              data-id="<?php echo (int)$edit['id']; ?>" data-name="<?php echo h($edit['name'] ?? ''); ?>">ডিলিট</button>
+              data-id="<?php echo (int)$edit['id']; ?>" data-name="<?php echo h($edit['name'] ?? ''); ?>">Delete</button>
     <?php endif; ?>
   </div>
 </div>
@@ -515,6 +540,11 @@ require_once __DIR__.'/header.php';
         <div class="form-text">প্রতি পিসের কেনা দাম। লাভের হিসাবে লাগে; ক্রয় এন্ট্রি দিলে নিজে গড় হবে।</div>
       </div>
       <?php endif; ?>
+
+      <div class="col-md-3">
+        <label class="form-label" for="pfSku">SKU / পণ্য কোড</label>
+        <input type="text" name="sku" id="pfSku" class="form-control" maxlength="40" value="<?php echo h($fv['sku'] ?? ''); ?>" placeholder="ঐচ্ছিক">
+      </div>
 
       <div class="col-md-6">
         <label class="form-label">ট্যাগ (কমা দিয়ে আলাদা)</label>
@@ -630,7 +660,7 @@ require_once __DIR__.'/header.php';
             <video controls preload="metadata" src="<?php echo h($video_file['url']); ?>" style="max-width:340px;width:100%"></video>
             <button type="button" class="btn btn-outline-danger btn-pill"
                     data-bs-toggle="modal" data-bs-target="#rmVideoFileModal">
-              ভিডিও রিমুভ
+              Remove Video
             </button>
           </div>
         <?php endif; ?>
@@ -645,7 +675,7 @@ require_once __DIR__.'/header.php';
           <?php if($video_yt): ?>
             <button type="button" class="btn btn-outline-danger"
                     data-bs-toggle="modal" data-bs-target="#rmVideoYtModal">
-              রিমুভ
+              Remove
             </button>
           <?php endif; ?>
         </div>
@@ -693,7 +723,7 @@ require_once __DIR__.'/header.php';
 
     <div class="mt-3 d-flex gap-2 pf-savebar">
       <button class="btn btn-primary btn-pill flex-grow-1" name="save_product" value="1"><?php echo $edit ? 'Update' : 'Save'; ?></button>
-      <a href="products.php" class="btn btn-outline-secondary btn-pill">ক্যান্সেল</a>
+      <a href="products.php" class="btn btn-outline-secondary btn-pill">Cancel</a>
     </div>
   </form>
 </div></div>
@@ -710,11 +740,11 @@ require_once __DIR__.'/header.php';
       <strong id="delName"></strong> ডিলিট হলে সংশ্লিষ্ট ইমেজ/ভিডিও (default.jpg ছাড়া) মুছে যাবে।
     </div>
     <div class="modal-footer py-2">
-      <button type="button" class="btn btn-secondary btn-pill" data-bs-dismiss="modal">বাতিল</button>
+      <button type="button" class="btn btn-secondary btn-pill" data-bs-dismiss="modal">Cancel</button>
       <form id="delForm" method="post" action="product_delete.php" class="d-inline">
         <input type="hidden" name="id"   value="<?php echo (int)($edit['id'] ?? 0); ?>">
         <input type="hidden" name="csrf" value="<?php echo h($_SESSION['csrf']); ?>">
-        <button type="submit" class="btn btn-danger btn-pill">ডিলিট</button>
+        <button type="submit" class="btn btn-danger btn-pill">Delete</button>
       </form>
     </div>
   </div></div>
@@ -732,12 +762,12 @@ require_once __DIR__.'/header.php';
       এই আপলোডেড ভিডিওটি ডিলিট করবেন? (ফাইলসহ স্থায়ীভাবে মুছে যাবে)
     </div>
     <div class="modal-footer py-2">
-      <button type="button" class="btn btn-secondary btn-pill" data-bs-dismiss="modal">বাতিল</button>
+      <button type="button" class="btn btn-secondary btn-pill" data-bs-dismiss="modal">Cancel</button>
       <form method="post" action="product_form.php" class="d-inline">
         <input type="hidden" name="csrf" value="<?php echo h($_SESSION['csrf']); ?>">
         <input type="hidden" name="id"   value="<?php echo (int)($edit['id'] ?? 0); ?>">
         <input type="hidden" name="rm_video_file" value="1">
-        <button type="submit" class="btn btn-danger btn-pill">হ্যাঁ, ডিলিট করুন</button>
+        <button type="submit" class="btn btn-danger btn-pill">Yes, Delete</button>
       </form>
     </div>
   </div></div>
@@ -755,12 +785,12 @@ require_once __DIR__.'/header.php';
       এই YouTube লিংকটি ডিলিট করবেন?
     </div>
     <div class="modal-footer py-2">
-      <button type="button" class="btn btn-secondary btn-pill" data-bs-dismiss="modal">বাতিল</button>
+      <button type="button" class="btn btn-secondary btn-pill" data-bs-dismiss="modal">Cancel</button>
       <form method="post" action="product_form.php" class="d-inline">
         <input type="hidden" name="csrf" value="<?php echo h($_SESSION['csrf']); ?>">
         <input type="hidden" name="id"   value="<?php echo (int)($edit['id'] ?? 0); ?>">
         <input type="hidden" name="rm_video_yt" value="1">
-        <button type="submit" class="btn btn-danger btn-pill">হ্যাঁ, ডিলিট করুন</button>
+        <button type="submit" class="btn btn-danger btn-pill">Yes, Delete</button>
       </form>
     </div>
   </div></div>

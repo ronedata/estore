@@ -43,7 +43,7 @@ require_once __DIR__.'/header.php';
         <h5 class="m-0">পারমিশন ম্যানেজমেন্ট</h5>
         <div class="text-muted small">প্রতিটি পারমিশন সাইডবারের কোন মেনু নিয়ন্ত্রণ করে</div>
     </div>
-    <a href="permission_form.php" class="btn btn-primary">নতুন পারমিশন যোগ করুন</a>
+    <a href="permission_form.php" class="btn btn-primary">Add New Permission</a>
 </div>
 
 <?php if ($unmapped): ?>
@@ -66,7 +66,7 @@ require_once __DIR__.'/header.php';
             <thead class="table-light">
                 <tr>
                     <th style="width:52px">ID</th>
-                    <th style="width:230px">মেনু নাম</th>
+                    <th style="width:230px">Menu Name</th>
                     <th style="width:210px">Identifier</th>
                     <th>Description</th>
                     <th class="text-end" style="width:150px">Action</th>

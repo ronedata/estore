@@ -5,6 +5,7 @@ require_once __DIR__.'/../includes/delivery.php';
 require_once __DIR__.'/../includes/order_discount.php';
 require_once __DIR__.'/../includes/costs.php';
 require_once __DIR__.'/../includes/steadfast.php';
+require_once __DIR__.'/../includes/asset_url.php';
 require_once __DIR__ . '/auth.php';
 if (session_status() !== PHP_SESSION_ACTIVE) session_start();
 gate('manage_orders');
@@ -457,21 +458,21 @@ require_once __DIR__ . '/header.php';
         <table class="table table-striped align-middle mb-0" id="itemsTable">
           <thead class="table-light">
             <tr>
-              <th>পণ্য</th>
-              <th class="text-end">দাম</th>
-              <th class="text-center">পরিমাণ</th>
-              <th class="text-center">অ্যাকশন</th>
-              <th class="text-end">লাইন</th>
+              <th>Product</th>
+              <th class="text-end">Price</th>
+              <th class="text-center">Qty</th>
+              <th class="text-center">Action</th>
+              <th class="text-end">Line Total</th>
             </tr>
           </thead>
           <tbody>
             <?php foreach($items as $r): ?>
               <tr data-id="<?php echo (int)$r['id']; ?>" data-product-id="<?php echo (int)$r['product_id']; ?>">
-                <td data-label="পণ্য"><?php echo h($r['name']); ?></td>
-                <td data-label="দাম" class="text-end priceCell" data-price="<?php echo (float)$r['price']; ?>">
+                <td data-label="Product"><?php echo h($r['name']); ?></td>
+                <td data-label="Price" class="text-end priceCell" data-price="<?php echo (float)$r['price']; ?>">
                   <?php echo money_bd($r['price']); ?>
                 </td>
-                <td data-label="পরিমাণ" class="text-center">
+                <td data-label="Qty" class="text-center">
                   <div class="qtyBox">
                     <button type="button" class="btnDec" aria-label="কমান">−</button>
                     <input type="number" name="qty[<?php echo (int)$r['id']; ?>]"
@@ -479,11 +480,11 @@ require_once __DIR__ . '/header.php';
                     <button type="button" class="btnInc" aria-label="বাড়ান">+</button>
                   </div>
                 </td>
-                <td data-label="অ্যাকশন" class="text-center">
+                <td data-label="Action" class="text-center">
                   <button type="button" class="btn btn-sm btn-outline-danger btn-remove-item"
                           data-item-id="<?php echo (int)$r['id']; ?>">Remove</button>
                 </td>
-                <td data-label="লাইন" class="text-end lineCell">
+                <td data-label="Line Total" class="text-end lineCell">
                   <?php echo money_bd($r['qty'] * $r['price']); ?>
                 </td>
               </tr>
@@ -730,19 +731,19 @@ window.orderEditor.recalc();
 
     const newRowHtml = `
       <tr data-product-id="${product.id}">
-        <td data-label="পণ্য">${product.name}</td>
-        <td data-label="দাম" class="text-end priceCell" data-price="${product.price}">${bdMoney(product.price)}</td>
-        <td data-label="পরিমাণ" class="text-center">
+        <td data-label="Product">${product.name}</td>
+        <td data-label="Price" class="text-end priceCell" data-price="${product.price}">${bdMoney(product.price)}</td>
+        <td data-label="Qty" class="text-center">
           <div class="qtyBox">
             <button type="button" class="btnDec" aria-label="কমান">−</button>
             <input type="number" name="new_qty[${product.id}]" class="qtyInput" value="1" min="1">
             <button type="button" class="btnInc" aria-label="বাড়ান">+</button>
           </div>
         </td>
-        <td data-label="অ্যাকশন" class="text-center">
+        <td data-label="Action" class="text-center">
           <button type="button" class="btn btn-sm btn-outline-danger btn-remove-item">Remove</button>
         </td>
-        <td data-label="লাইন" class="text-end lineCell">${bdMoney(product.price)}</td>
+        <td data-label="Line Total" class="text-end lineCell">${bdMoney(product.price)}</td>
       </tr>`;
     itemsTbody.insertAdjacentHTML('beforeend', newRowHtml);
     searchInput.value = '';
@@ -761,7 +762,7 @@ window.orderEditor.recalc();
   });
 })();
 </script>
-<script src="<?php echo BASE_URL; ?>/assets/js/district-picker.js"></script>
+<script src="<?php echo h(asset_url('/assets/js/district-picker.js')); ?>"></script>
 <script>
 /* ডেলিভারির জেলা: খোঁজা-যোগ্য বাছাই (শেয়ার করা assets/js/district-picker.js) */
 (function(){

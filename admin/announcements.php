@@ -50,7 +50,7 @@ require_once __DIR__.'/header.php';
       প্রতি ধরনে একটিই দেখায় — চালু ও সময়সীমার ভেতরের সবচেয়ে নতুনটি।
     </div>
   </div>
-  <a class="btn btn-primary" href="announcement_form.php" id="btnNewAnn"><i class="fa-solid fa-plus"></i> নতুন ঘোষণা</a>
+  <a class="btn btn-primary" href="announcement_form.php" id="btnNewAnn"><i class="fa-solid fa-plus"></i> New Announcement</a>
 </div>
 
 <?php if (!empty($_SESSION['flash'])): $f=$_SESSION['flash']; unset($_SESSION['flash']); ?>
@@ -65,12 +65,12 @@ require_once __DIR__.'/header.php';
       <table class="table table-hover align-middle mb-0" id="annTable">
         <thead>
           <tr>
-            <th style="width:150px">ধরন</th>
-            <th>বার্তা</th>
-            <th style="width:210px">সময়সীমা</th>
-            <th style="width:170px">অবস্থা</th>
-            <th style="width:90px">চালু</th>
-            <th style="width:170px" class="text-end">অ্যাকশন</th>
+            <th style="width:150px">Type</th>
+            <th>Message</th>
+            <th style="width:210px">Schedule</th>
+            <th style="width:170px">Status</th>
+            <th style="width:90px">Active</th>
+            <th style="width:170px" class="text-end">Action</th>
           </tr>
         </thead>
         <tbody>

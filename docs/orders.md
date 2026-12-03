@@ -2,6 +2,7 @@
 
 ## Cart and checkout
 Files: `cart.php`, `cart_add.php`, `cart_update.php`, `cart_remove.php`, `cart_count.php`, `checkout.php`, `place_order.php`, `success.php`
+- "কার্ট খালি করুন" posts `all=1` + CSRF to `cart_remove.php` after a confirm; GET never empties the cart.
 - `+` / `−` / input changes auto-save via `cart_update.php` after 350 ms (fetch, `redirect:'manual'`).
 - "চেকআউট করুন" must stay a submit button (`name=next value=checkout.php`); a plain link loses unsaved quantities.
 - Cart badge (`#cartCount`, `#bnCartCount`) = number of distinct products, not the sum of quantities. Same rule in `cart_count.php`, header/footer partials and cart JS.

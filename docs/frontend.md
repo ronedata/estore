@@ -18,8 +18,9 @@ Layout files: `includes/partials_header.php` (glass header, search, drawer, anno
 - No fixed height on image boxes; use `aspect-ratio` matching the image: `.fruit-img` 1:1, `.hero-card-content` 16:9, side cards ≈16:10 (columns `2.3fr 1fr`, cards `flex:1`). If changed, run `verify_hero.js` and re-measure at 3 widths.
 - Swiper CSS stays non-blocking and JS deferred (bottom nav must appear quickly).
 - `main.wrap` card sections (`payment-service-section`, `info-bar-section`) need their own `padding-left/right:24px`.
+- Admin mobile layout keeps `.layout{grid-template-columns:minmax(0,1fr)}`; plain `1fr` lets one wide child widen the whole page. Check widths against the device width, not `innerWidth` (it grows with the page).
 - Admin sidebar is a flex column with `.navy{flex:1;min-height:0;overflow-y:auto}`.
-- There is no `?v=` cache busting: hard refresh after CSS/JS changes, also when measuring.
+- Link local CSS/JS with `asset_url('/assets/...')` (`includes/asset_url.php`): it adds `?v=<file mtime>`.
 - When measuring layout, finish reveal animations first (`scale(.96)` skews numbers).
 
 ## Digits, fonts, icons

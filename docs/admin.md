@@ -3,9 +3,18 @@
 ## Login and permissions
 - URL `/admin/login.php`. Users are in `admin_users`. Never write passwords in code or docs.
 - `admin/auth_functions.php`: `can()`, `gate()`. Role `Super Admin` bypasses all checks. `can()` returns false for an empty permission list even for Super Admin, so test sessions need at least one permission.
-- `admin/permission_labels.php` maps identifiers to Bangla label, icon and group. Group names must match sidebar groups exactly: বিক্রয় / গ্রাহক / পণ্য ও ক্যাটালগ / ক্রয় ও হিসাব / রিপোর্ট / সাইট সাজানো / সিস্টেম. Labels must match sidebar menu names.
+- `admin/permission_labels.php` maps identifiers to Bangla label, icon and group. Group names must match sidebar groups exactly: Sales / Customers / Products & Catalog / Purchase & Accounts / Reports / Site Design / System. Menu names, table headers and `data-label` values are English. Labels must match sidebar menu names.
 - Messages use `manage_messages` (not `manage_pages`).
-- `admin/security.php`, `admin/login_security.php`, `admin/backup.php` are Super Admin only.
+- Unread-message badge: `$navBadges` in `admin/header.php` (key = menu `href`). It is an `<em data-count>` shown by CSS, so menu link text stays unchanged.
+- `admin/security.php`, `admin/login_security.php`, `admin/backup.php`, `admin/unused_files.php` are Super Admin only.
+
+## Unused files
+Menu label: "Unused Files" (English, owner's choice).
+Files: `admin/unused_files.php`, `includes/unused_files.php` (`uf_*`)
+- A media file in `uploads/` is unused when its name appears in no DB text column and no project PHP/CSS/JS file. `_sm/_md/_lg` variants follow their base file.
+- Never listed: `default.*`, `payment_logos/`, files younger than 24 hours. If the DB mentions no file at all, nothing can be moved.
+- Flow: move to `uploads/_trash/` (same relative path), then restore or delete permanently. A trashed file that is referenced again cannot be deleted.
+- A new table or place that stores file names is covered automatically as long as the file name is stored as text.
 
 ## Adding a menu (4 places)
 1. `admin/header.php` `$NAV_GROUPS`: one item with `can` (permission or `'super'`), `files` (every page that should highlight it), `href`, `icon`, `label`.

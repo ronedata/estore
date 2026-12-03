@@ -59,7 +59,7 @@ require_once __DIR__.'/header.php';
 
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h5 class="m-0"><?php echo $id > 0 ? 'পারমিশন এডিট' : 'নতুন পারমিশন'; ?></h5>
-    <a href="permissions.php" class="btn btn-outline-secondary">ফিরে যান</a>
+    <a href="permissions.php" class="btn btn-outline-secondary">Back</a>
 </div>
 
 <div class="card">

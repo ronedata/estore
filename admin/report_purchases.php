@@ -75,7 +75,7 @@ require_once __DIR__.'/header.php';
       <select name="supplier" class="form-select"><option value="0">সব</option><?php foreach ($suppliers as $s): ?><option value="<?php echo (int)$s['id']; ?>" <?php echo $sid===(int)$s['id']?'selected':''; ?>><?php echo h($s['name']); ?></option><?php endforeach; ?></select></div>
     <div class="col-6 col-md-2"><label class="form-label small mb-1">তালিকায়</label>
       <select name="status" class="form-select"><option value="active" <?php echo $status==='active'?'selected':''; ?>>সক্রিয় (বাতিল বাদে)</option><option value="due" <?php echo $status==='due'?'selected':''; ?>>বাকি আছে</option><option value="paid" <?php echo $status==='paid'?'selected':''; ?>>পুরো শোধ</option><option value="cancelled" <?php echo $status==='cancelled'?'selected':''; ?>>বাতিল</option></select></div>
-    <div class="col-6 col-md-2 d-grid"><button class="btn btn-primary">দেখুন</button></div>
+    <div class="col-6 col-md-2 d-grid"><button class="btn btn-primary">View</button></div>
   </div>
 </form>
 
@@ -92,7 +92,7 @@ require_once __DIR__.'/header.php';
     <div class="card h-100"><div class="card-body p-0">
       <div class="p-3 pb-2"><h6 class="m-0">সরবরাহকারী অনুযায়ী</h6></div>
       <div class="table-responsive"><table class="table table-striped mb-0" id="prSuppliers">
-        <thead class="table-light"><tr><th>সরবরাহকারী</th><th class="text-end">ক্রয়</th><th class="text-end">মোট</th><th class="text-end">পরিশোধ</th><th class="text-end">বাকি</th></tr></thead>
+        <thead class="table-light"><tr><th>Supplier</th><th class="text-end">Purchases</th><th class="text-end">Total</th><th class="text-end">Paid</th><th class="text-end">Due</th></tr></thead>
         <tbody><?php foreach ($bySup as $r): ?><tr><td><?php echo h($r['name']); ?></td><td class="text-end"><?php echo $r['count']; ?></td><td class="text-end"><?php echo $money($r['total']); ?></td><td class="text-end"><?php echo $money($r['paid']); ?></td><td class="text-end fw-semibold <?php echo $r['due'] > 0 ? 'text-danger' : ''; ?>"><?php echo $money($r['due']); ?></td></tr><?php endforeach; ?>
         <?php if (!$bySup): ?><tr><td colspan="5" class="text-center text-muted py-3">এই সময়ে কোনো ক্রয় নেই</td></tr><?php endif; ?></tbody>
       </table></div>
@@ -103,7 +103,7 @@ require_once __DIR__.'/header.php';
     <div class="card h-100"><div class="card-body p-0">
       <div class="p-3 pb-2"><h6 class="m-0">সবচেয়ে বেশি কেনা পণ্য (শীর্ষ ১০)</h6></div>
       <div class="table-responsive"><table class="table table-striped mb-0" id="prProducts">
-        <thead class="table-light"><tr><th>পণ্য</th><th class="text-end">পরিমাণ</th><th class="text-end">মোট টাকা</th><th class="text-end">গড় দাম</th></tr></thead>
+        <thead class="table-light"><tr><th>Product</th><th class="text-end">Qty</th><th class="text-end">Total Amount</th><th class="text-end">Avg. Price</th></tr></thead>
         <tbody><?php foreach ($byProd as $r): ?><tr><td><?php echo h($r['name']); ?></td><td class="text-end"><?php echo $r['qty']; ?></td><td class="text-end"><?php echo $money($r['amount']); ?></td><td class="text-end">৳<?php echo number_format($r['avg'], 2); ?></td></tr><?php endforeach; ?>
         <?php if (!$byProd): ?><tr><td colspan="4" class="text-center text-muted py-3">এই সময়ে কোনো ক্রয় নেই</td></tr><?php endif; ?></tbody>
       </table></div>
@@ -114,7 +114,7 @@ require_once __DIR__.'/header.php';
 <div class="card"><div class="card-body p-0">
   <div class="d-flex justify-content-between align-items-center p-3 pb-2"><h6 class="m-0">ক্রয়ের তালিকা</h6><span class="small text-muted" id="prCount"><?php echo $total; ?>টি<?php echo $total ? ' — পৃষ্ঠা ' . $page . '/' . $pages : ''; ?></span></div>
   <div class="table-responsive"><table class="table table-striped align-middle mb-0" id="prTable">
-    <thead class="table-light"><tr><th>তারিখ</th><th>ইনভয়েস</th><th>সরবরাহকারী</th><th class="text-end">মোট</th><th class="text-end">পরিশোধ</th><th class="text-end">বাকি</th><th></th></tr></thead>
+    <thead class="table-light"><tr><th>Date</th><th>Invoice</th><th>Supplier</th><th class="text-end">Total</th><th class="text-end">Paid</th><th class="text-end">Due</th><th></th></tr></thead>
     <tbody>
     <?php foreach ($rows as $r): $c = $r['status'] === 'cancelled'; ?>
       <tr data-id="<?php echo (int)$r['id']; ?>" class="<?php echo $c ? 'text-muted' : ''; ?>"><td><?php echo h(date('d M Y', strtotime($r['purchase_date']))); ?></td><td><?php echo h($r['invoice_no'] ?? '—'); ?></td><td><?php echo h($r['supplier_name'] ?? '—'); ?></td><td class="text-end"><?php echo $money($r['total']); ?></td><td class="text-end"><?php echo $money($r['paid']); ?></td><td class="text-end fw-semibold <?php echo (!$c && $r['due'] > 0) ? 'text-danger' : ''; ?>"><?php echo $c ? 'বাতিল' : $money($r['due']); ?></td><td class="text-end"><a class="btn btn-sm btn-outline-primary" href="purchase_view.php?id=<?php echo (int)$r['id']; ?>">View</a></td></tr>

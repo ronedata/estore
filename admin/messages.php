@@ -56,7 +56,7 @@ require_once __DIR__.'/header.php';
     <form method="post" class="m-0">
       <?php echo csrf_field(); ?>
       <button class="btn btn-sm btn-outline-primary" name="mark_all" value="1">
-        <i class="fa-solid fa-check-double"></i> সব পড়া হয়েছে
+        <i class="fa-solid fa-check-double"></i> Mark All Read
       </button>
     </form>
   <?php endif; ?>
@@ -81,9 +81,9 @@ require_once __DIR__.'/header.php';
     <thead class="table-light">
       <tr>
         <th style="width:60px">ID</th>
-        <th>প্রেরক</th>
-        <th>মেসেজ</th>
-        <th style="width:150px">সময়</th>
+        <th>Sender</th>
+        <th>Message</th>
+        <th style="width:150px">Time</th>
         <th style="width:170px" class="text-end">Action</th>
       </tr>
     </thead>

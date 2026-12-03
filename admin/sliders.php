@@ -77,7 +77,7 @@ require_once __DIR__.'/header.php';
     </div>
   </div>
   <a class="btn btn-primary" href="slider_form.php">
-    <i class="fa-solid fa-plus"></i> নতুন স্লাইডার
+    <i class="fa-solid fa-plus"></i> New Slider
   </a>
 </div>
 
@@ -105,12 +105,12 @@ require_once __DIR__.'/header.php';
         <table class="table table-hover align-middle mb-0">
           <thead>
             <tr>
-              <th style="width:90px">ক্রম</th>
-              <th style="width:120px">ইমেজ</th>
-              <th>টাইটেল / লিংক</th>
-              <th style="width:110px">প্লেসমেন্ট</th>
-              <th style="width:90px">অ্যাকটিভ</th>
-              <th style="width:150px" class="text-end">অ্যাকশন</th>
+              <th style="width:90px">Sort</th>
+              <th style="width:120px">Image</th>
+              <th>Title / Link</th>
+              <th style="width:110px">Placement</th>
+              <th style="width:90px">Active</th>
+              <th style="width:150px" class="text-end">Action</th>
             </tr>
           </thead>
           <tbody>
@@ -170,7 +170,7 @@ require_once __DIR__.'/header.php';
     <input type="hidden" name="action" value="sort">
     <div id="sortInputs"></div>
     <button class="btn btn-outline-secondary btn-sm">
-      <i class="fa-solid fa-arrow-down-1-9"></i> ক্রম সংরক্ষণ করুন
+      <i class="fa-solid fa-arrow-down-1-9"></i> Save Order
     </button>
   </form>
 <?php endif; ?>

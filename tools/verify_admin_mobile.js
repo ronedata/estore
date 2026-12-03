@@ -60,14 +60,14 @@ const PAGES = [
   'announcements.php', 'announcement_form.php', 'pages.php', 'pages.php?edit=' + paid,
   'payments.php', 'delivery.php', 'courier.php',
   'settings.php', 'users.php', 'roles.php', 'role_form.php', 'permissions.php', 'permission_form.php',
-  'backup.php', 'login_security.php', 'security.php',
+  'backup.php', 'unused_files.php', 'login_security.php', 'security.php',
 ];
 
 const WIDTHS = [360, 390, 414, 768];
 
 /* ব্রাউজারে চালানোর audit স্ক্রিপ্ট */
-const AUDIT = `(() => {
-  const vw = window.innerWidth;
+const AUDIT = `((width) => {
+  const vw = width;
   const out = { vw, docW: document.documentElement.scrollWidth, offenders: [], clipped: [], tiny: [], tinyFont: [] };
 
   const visible = (el) => {
@@ -136,7 +136,7 @@ const AUDIT = `(() => {
   out.tiny = uniq(out.tiny);
   out.tinyFont = uniq(out.tinyFont);
   return out;
-})()`;
+})`;
 
 (async () => {
   const { execFileSync } = require('child_process');
@@ -170,7 +170,7 @@ const AUDIT = `(() => {
       for (const p of PAGES) {
         await call('Page.navigate', { url: BASE + '/admin/' + p });
         await sleep(900);
-        const a = await ev(AUDIT);
+        const a = await ev(`${AUDIT}(${w})`);
         const issues = [];
         const sb = await ev(`(()=>{const s=document.querySelector('.sidebar');if(!s)return null;const r=s.getBoundingClientRect();return {w:Math.round(r.width),left:Math.round(r.left),right:Math.round(r.right),hidden:getComputedStyle(s).visibility==='hidden'||r.width===0}})()`);
         if (a.docW > a.vw + 2) issues.push(`অনুভূমিক overflow (${a.docW} > ${a.vw})`);
@@ -188,7 +188,7 @@ const AUDIT = `(() => {
         /* স্ক্রিনশট (প্রথম প্রস্থে, সমস্যা থাকলে) */
         if (issues.length && w === 390) {
           const shot = await call('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
-          fs.writeFileSync(path.join(os.tmpdir(), `admin_mobile_${p.replace(/\.php$/, '')}.png`), Buffer.from(shot.data, 'base64'));
+          fs.writeFileSync(path.join(os.tmpdir(), `admin_mobile_${p.replace(/[^a-z0-9_]+/gi, '_')}.png`), Buffer.from(shot.data, 'base64'));
         }
       }
     }

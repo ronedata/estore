@@ -80,7 +80,7 @@ require_once __DIR__.'/header.php';
   </div>
   <form class="d-flex gap-2" method="get">
     <input name="q" class="form-control" placeholder="মোবাইল / নাম / ইমেইল" value="<?php echo h($q); ?>">
-    <button class="btn btn-primary">খুঁজুন</button>
+    <button class="btn btn-primary">Search</button>
   </form>
 </div>
 
@@ -98,9 +98,9 @@ require_once __DIR__.'/header.php';
       <table class="table table-hover align-middle mb-0">
         <thead>
           <tr>
-            <th>#</th><th>মোবাইল</th><th>নাম</th><th>ইমেইল</th>
-            <th class="text-end">অর্ডার</th><th class="text-end">মোট খরচ</th>
-            <th>স্ট্যাটাস</th><th class="text-end">অ্যাকশন</th>
+            <th>#</th><th>Mobile</th><th>Name</th><th>Email</th>
+            <th class="text-end">Order</th><th class="text-end">Total Spent</th>
+            <th>Status</th><th class="text-end">Action</th>
           </tr>
         </thead>
         <tbody>
@@ -124,7 +124,7 @@ require_once __DIR__.'/header.php';
               </td>
               <td class="text-end">
                 <a class="btn btn-sm btn-outline-primary"
-                   href="../admin/orders.php?q=<?php echo urlencode($r['mobile']); ?>">অর্ডার</a>
+                   href="../admin/orders.php?q=<?php echo urlencode($r['mobile']); ?>">Orders</a>
                 <form method="post" class="d-inline">
                   <?php echo csrf_field(); ?>
                   <input type="hidden" name="action" value="reset_link">
@@ -135,7 +135,7 @@ require_once __DIR__.'/header.php';
                   <?php echo csrf_field(); ?>
                   <input type="hidden" name="action" value="delete">
                   <input type="hidden" name="id" value="<?php echo (int)$r['id']; ?>">
-                  <button class="btn btn-sm btn-outline-danger">মুছুন</button>
+                  <button class="btn btn-sm btn-outline-danger">Delete</button>
                 </form>
               </td>
             </tr>

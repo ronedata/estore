@@ -64,8 +64,8 @@ require_once __DIR__.'/header.php';
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
   <h5 class="m-0">সরবরাহকারী</h5>
   <div class="d-flex gap-2">
-    <a class="btn btn-outline-secondary btn-sm" href="purchases.php"><i class="fa-solid fa-cart-flatbed"></i> ক্রয়ের তালিকা</a>
-    <a class="btn btn-primary btn-sm" href="purchase_form.php"><i class="fa-solid fa-plus"></i> নতুন ক্রয়</a>
+    <a class="btn btn-outline-secondary btn-sm" href="purchases.php"><i class="fa-solid fa-cart-flatbed"></i> Purchase List</a>
+    <a class="btn btn-primary btn-sm" href="purchase_form.php"><i class="fa-solid fa-plus"></i> New Purchase</a>
   </div>
 </div>
 
@@ -93,31 +93,31 @@ require_once __DIR__.'/header.php';
       <div class="col-12"><label class="form-label small mb-1">নোট</label><input name="note" class="form-control" maxlength="255" value="<?php echo $fv('note'); ?>"></div>
     </div>
     <div class="mt-3 d-flex gap-2">
-      <button class="btn btn-primary" id="suSave"><?php echo $isUpdate ? 'আপডেট' : 'সংরক্ষণ'; ?></button>
-      <?php if ($isUpdate): ?><a class="btn btn-outline-secondary" href="suppliers.php">বাতিল</a><?php endif; ?>
+      <button class="btn btn-primary" id="suSave"><?php echo $isUpdate ? 'Update' : 'Save'; ?></button>
+      <?php if ($isUpdate): ?><a class="btn btn-outline-secondary" href="suppliers.php">Cancel</a><?php endif; ?>
     </div>
   </form>
 </div></div>
 
-<form method="get" class="card card-body mb-3"><div class="row g-2"><div class="col-9 col-md-6"><input class="form-control" name="q" maxlength="60" placeholder="নাম বা ফোন দিয়ে খুঁজুন" value="<?php echo h($q); ?>"></div><div class="col-3 col-md-2 d-grid"><button class="btn btn-outline-primary">খুঁজুন</button></div></div></form>
+<form method="get" class="card card-body mb-3"><div class="row g-2"><div class="col-9 col-md-6"><input class="form-control" name="q" maxlength="60" placeholder="নাম বা ফোন দিয়ে খুঁজুন" value="<?php echo h($q); ?>"></div><div class="col-3 col-md-2 d-grid"><button class="btn btn-outline-primary">Search</button></div></div></form>
 
 <div class="card"><div class="card-body p-0"><div class="table-responsive">
   <table class="table table-striped align-middle mb-0 su-table" id="suTable">
-    <thead class="table-light"><tr><th>নাম</th><th>ফোন</th><th class="text-center">ক্রয়</th><th class="text-end">মোট ক্রয়</th><th class="text-end">পরিশোধ</th><th class="text-end">বাকি</th><th>অবস্থা</th><th></th></tr></thead>
+    <thead class="table-light"><tr><th>Name</th><th>Phone</th><th class="text-center">Purchases</th><th class="text-end">Total Purchase</th><th class="text-end">Paid</th><th class="text-end">Due</th><th>Status</th><th></th></tr></thead>
     <tbody>
     <?php foreach ($rows as $r): ?>
       <tr data-id="<?php echo (int)$r['id']; ?>">
-        <td data-label="নাম" class="fw-semibold"><a href="supplier_view.php?id=<?php echo (int)$r['id']; ?>"><?php echo h($r['name']); ?></a></td>
-        <td data-label="ফোন"><?php echo h($r['phone'] ?? '—'); ?></td>
-        <td data-label="ক্রয়" class="text-center"><?php echo (int)$r['cnt']; ?></td>
-        <td data-label="মোট ক্রয়" class="text-end"><?php echo money_bd($r['total']); ?></td>
-        <td data-label="পরিশোধ" class="text-end"><?php echo money_bd($r['paid']); ?></td>
-        <td data-label="বাকি" class="text-end fw-semibold <?php echo $r['due'] > 0 ? 'text-danger' : ''; ?>"><?php echo money_bd($r['due']); ?></td>
-        <td data-label="অবস্থা"><span class="badge <?php echo (int)$r['active'] ? 'bg-success' : 'bg-secondary'; ?>"><?php echo (int)$r['active'] ? 'সক্রিয়' : 'নিষ্ক্রিয়'; ?></span></td>
+        <td data-label="Name" class="fw-semibold"><a href="supplier_view.php?id=<?php echo (int)$r['id']; ?>"><?php echo h($r['name']); ?></a></td>
+        <td data-label="Phone"><?php echo h($r['phone'] ?? '—'); ?></td>
+        <td data-label="Purchases" class="text-center"><?php echo (int)$r['cnt']; ?></td>
+        <td data-label="Total Purchase" class="text-end"><?php echo money_bd($r['total']); ?></td>
+        <td data-label="Paid" class="text-end"><?php echo money_bd($r['paid']); ?></td>
+        <td data-label="Due" class="text-end fw-semibold <?php echo $r['due'] > 0 ? 'text-danger' : ''; ?>"><?php echo money_bd($r['due']); ?></td>
+        <td data-label="Status"><span class="badge <?php echo (int)$r['active'] ? 'bg-success' : 'bg-secondary'; ?>"><?php echo (int)$r['active'] ? 'সক্রিয়' : 'নিষ্ক্রিয়'; ?></span></td>
         <td class="text-end text-nowrap">
           <a class="btn btn-sm btn-outline-primary" href="supplier_view.php?id=<?php echo (int)$r['id']; ?>">View</a>
           <a class="btn btn-sm btn-outline-secondary" href="suppliers.php?edit=<?php echo (int)$r['id']; ?>">Edit</a>
-          <form method="post" class="d-inline"><?php echo csrf_field(); ?><input type="hidden" name="action" value="toggle"><input type="hidden" name="id" value="<?php echo (int)$r['id']; ?>"><button class="btn btn-sm btn-outline-warning"><?php echo (int)$r['active'] ? 'নিষ্ক্রিয়' : 'সক্রিয়'; ?></button></form>
+          <form method="post" class="d-inline"><?php echo csrf_field(); ?><input type="hidden" name="action" value="toggle"><input type="hidden" name="id" value="<?php echo (int)$r['id']; ?>"><button class="btn btn-sm btn-outline-warning"><?php echo (int)$r['active'] ? 'Deactivate' : 'Activate'; ?></button></form>
           <?php if ((int)$r['cnt'] === 0): ?><button type="button" class="btn btn-sm btn-outline-danger btn-del" data-id="<?php echo (int)$r['id']; ?>" data-name="<?php echo h($r['name']); ?>">Delete</button><?php endif; ?>
         </td>
       </tr>
@@ -132,7 +132,7 @@ require_once __DIR__.'/header.php';
     <div class="modal-header py-2"><h6 class="modal-title">সরবরাহকারী মুছুন</h6><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
     <div class="modal-body">"<strong id="delName"></strong>" মুছে ফেলা হবে (কোনো ক্রয় নেই বলেই মোছা যাচ্ছে)। চালিয়ে যাবেন?</div>
     <form method="post" class="modal-footer py-2"><?php echo csrf_field(); ?><input type="hidden" name="action" value="delete"><input type="hidden" name="id" id="delId" value="">
-      <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">বাতিল</button><button class="btn btn-danger" id="delConfirm">মুছুন</button></form>
+      <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button><button class="btn btn-danger" id="delConfirm">Delete</button></form>
   </div></div>
 </div>
 <script>

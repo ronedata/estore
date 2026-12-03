@@ -80,7 +80,7 @@ $grouped_perms = permission_grouped($all_permissions);
 
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h5 class="m-0"><?php echo $id > 0 ? 'রোল এডিট' : 'নতুন রোল'; ?></h5>
-    <a href="roles.php" class="btn btn-outline-secondary">ফিরে যান</a>
+    <a href="roles.php" class="btn btn-outline-secondary">Back</a>
 </div>
 
 <div class="card">
@@ -102,22 +102,22 @@ $grouped_perms = permission_grouped($all_permissions);
             <?php else: ?>
                 <?php
                   $groupMeta = [
-                    'সাধারণ'   => ['#e0f2fe', '#0284c7'],
+                    'General'   => ['#e0f2fe', '#0284c7'],
                     'ক্যাটালগ'  => ['#dcfce7', '#16a34a'],
                     'কনটেন্ট'  => ['#fef3c7', '#d97706'],
-                    'বিক্রয়'    => ['#ede9fe', '#7c3aed'],
-                    'রিপোর্ট'   => ['#ffe4e6', '#be123c'],
-                    'সিস্টেম'   => ['#f1f5f9', '#475569'],
-                    'অন্যান্য'  => ['#f1f5f9', '#475569'],
+                    'Sales'    => ['#ede9fe', '#7c3aed'],
+                    'Reports'   => ['#ffe4e6', '#be123c'],
+                    'System'   => ['#f1f5f9', '#475569'],
+                    'Others'  => ['#f1f5f9', '#475569'],
                   ];
                 ?>
                 <div class="d-flex gap-2 mb-2 flex-wrap">
-                  <button type="button" class="btn btn-sm btn-outline-secondary" id="permSelectAll">সব নির্বাচন</button>
-                  <button type="button" class="btn btn-sm btn-outline-secondary" id="permClearAll">সব বাদ দিন</button>
+                  <button type="button" class="btn btn-sm btn-outline-secondary" id="permSelectAll">Select All</button>
+                  <button type="button" class="btn btn-sm btn-outline-secondary" id="permClearAll">Clear All</button>
                 </div>
 
                 <?php foreach ($grouped_perms as $group => $perms): ?>
-                  <?php [$bg, $fg] = $groupMeta[$group] ?? $groupMeta['অন্যান্য']; ?>
+                  <?php [$bg, $fg] = $groupMeta[$group] ?? $groupMeta['Others']; ?>
                   <div class="card mb-2">
                     <div class="card-header py-2 d-flex align-items-center gap-2" style="background:<?php echo $bg; ?>;color:<?php echo $fg; ?>">
                       <strong style="font-size:.86rem"><?php echo h($group); ?></strong>

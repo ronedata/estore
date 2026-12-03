@@ -16,6 +16,7 @@
 | security, CSRF, sessions | `security_audit.js`, `test_csrf.js`, `fuzz_pages.js`, `test_session_security.php` |
 | admin login protection | `test_login_security.php`, `verify_login_security.js` |
 | customer accounts | `test_guards.php`, `verify_reset_flow.js` |
+| SKU, clear cart, password change, message badge, asset `?v=` | `verify_step1.js` |
 | cart, wishlist | `test_cart_wishlist.js`, `test_wishlist_ui.php`, `verify_cart_qty.js` |
 | delivery | `test_delivery.php`, `verify_delivery.js` |
 | discount, order edit, print | `test_order_discount.php`, `verify_discount.js`, `verify_order_edit_ui.js`, `verify_order_print.js`, `verify_order_font.js`, `verify_invoice_logo.js` (logo) |
@@ -23,11 +24,12 @@
 | courier (uses `mock_steadfast.php`; run in background) | `test_steadfast.php`, `verify_steadfast.js` |
 | stock, payments, ledger | `test_stock_flow.php`, `test_payments.php`, `test_receivable.php`, `verify_ledger.js` |
 | cost, purchases, expenses, reports | `test_costs.php`, `test_purchases.php`, `test_reports.php`, `test_finance.php`, `verify_costs.js`, `verify_purchases.js`, `verify_reports.js`, `verify_finance.js` |
-| products, images | `verify_products_page.js`, `verify_product_images.js`, `verify_product_add_mobile.js`, `test_image_processor.php`, `test_all_image_sizes.php` |
+| products, images | `verify_products_page.js`, `verify_product_images.js`, `verify_product_add_mobile.js`, `verify_image_notes.js`, `test_image_processor.php`, `test_all_image_sizes.php` |
 | home page | `test_home_sections.php`, `verify_home_sections.js`, `verify_hero.js`, `check_hero.js`, `verify_see_all.js`, `verify_slider_form.js`, `verify_slider_edit.js` (needs id, user, pass) |
 | announcements | `test_announcements.php`, `verify_announcements.js` |
 | search, reviews, page views | `verify_search_suggest.js`, `verify_review_flow.js` (`CUSTOMER_COOKIE`), `verify_review_moderation.js`, `verify_page_views.js` |
 | admin UI | `verify_dashboard.js`, `verify_admin_nav.js`, `verify_admin_sidebar.js`, `verify_admin_brand.js`, `verify_permissions_ui.js`, `verify_admin_mobile.js`, `check_admin_tables.js`, `deep_mobile_check.js`, `shot_admin.js` |
+| unused files cleanup | `verify_unused_files.js` |
 | backup | `verify_backup.js`, `verify_backup_ui.js` (zip needs `php -S 127.0.0.1:8123 -t .`) |
 | public layout | `verify_bottom_nav.js`, `audit_gutters.js`, `measure_mobile_margins.js`, `measure_payment_section.js`, `check_info_align.js` |
 | whole business flow | `verify_full_journey.js` |

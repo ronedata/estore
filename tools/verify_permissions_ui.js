@@ -143,7 +143,7 @@ function send(ws, id, method, params = {}) {
       preview: (document.getElementById('labelPreview')||{}).textContent || '',
       inputVal: (document.getElementById('name')||{}).value || ''
     }))()`);
-    /স্লাইডার/.test(pf.preview) ? ok(`permission_form প্রিভিউ: "${pf.preview.trim().slice(0,40)}"`) : bad(`প্রিভিউ: "${pf.preview}"`);
+    /Slider/.test(pf.preview) ? ok(`permission_form প্রিভিউ: "${pf.preview.trim().slice(0,40)}"`) : bad(`প্রিভিউ: "${pf.preview}"`);
 
     ws.close();
   } catch (e) { console.error('ERROR: ' + e.message); process.exitCode = 1; }

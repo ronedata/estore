@@ -32,8 +32,8 @@ require_once __DIR__.'/header.php';
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h5 class="m-0">রোল ম্যানেজমেন্ট</h5>
     <div class="d-flex gap-2">
-        <a href="permissions.php" class="btn btn-outline-info">পারমিশন ম্যানেজ করুন</a>
-        <a href="role_form.php" class="btn btn-primary">নতুন রোল তৈরি</a>
+        <a href="permissions.php" class="btn btn-outline-info">Manage Permissions</a>
+        <a href="role_form.php" class="btn btn-primary">New Role</a>
     </div>
 </div>
 

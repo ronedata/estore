@@ -358,8 +358,8 @@ require_once __DIR__.'/header.php';
   </div>
 
   <div class="col-12 d-flex gap-2">
-    <button class="btn btn-primary"><i class="fa-solid fa-floppy-disk"></i> সংরক্ষণ</button>
-    <a href="sliders.php" class="btn btn-secondary">বাতিল</a>
+    <button class="btn btn-primary"><i class="fa-solid fa-floppy-disk"></i> Save</button>
+    <a href="sliders.php" class="btn btn-secondary">Cancel</a>
   </div>
 </form>
 

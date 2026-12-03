@@ -26,7 +26,7 @@ const mkSess = (sid, role, perms, id) => fs.writeFileSync(`${SESS_DIR}/sess_${si
   `admin_id|i:${id};admin_username|s:2:"tt";admin_role_name|s:${role.length}:"${role}";admin_permissions|a:${perms.length}:{${perms.map((p, i) => `i:${i};s:${p.length}:"${p}";`).join('')}}csrf|s:32:"${CSRF}";__sid_rotated|i:${Math.floor(Date.now() / 1000)};`);
 const get = (p, sid) => fetch(BASE + p, { redirect: 'manual', headers: sid ? { Cookie: 'PHPSESSID=' + sid } : {} });
 const text = async (p, sid) => (await get(p, sid)).text();
-const rowsIn = (h) => { const m = h.match(/id="rpTable"[\s\S]*?<\/table>/); return m ? (m[0].match(/<tr>\s*<td data-label="অর্ডার"/g) || []).length : 0; };
+const rowsIn = (h) => { const m = h.match(/id="rpTable"[\s\S]*?<\/table>/); return m ? (m[0].match(/<tr>\s*<td data-label="Order"/g) || []).length : 0; };
 const num = (h, id) => { const m = h.match(new RegExp(`id="${id}">([^<]*)<`)); return m ? m[1].trim() : null; };
 const money = (n) => '৳' + Math.round(n).toLocaleString('en-US');
 

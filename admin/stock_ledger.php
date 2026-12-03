@@ -89,7 +89,7 @@ $pages = max(1, (int)ceil($total / $per));
     <h5 class="m-0">স্টক লেজার</h5>
     <div class="small text-muted">প্রতিটি স্টক বদলের রেকর্ড — কে, কখন, কেন। মোট <?php echo (int)$total; ?>টি এন্ট্রি</div>
   </div>
-  <a class="btn btn-outline-secondary btn-sm" href="stock_report.php">স্টক রিপোর্ট</a>
+  <a class="btn btn-outline-secondary btn-sm" href="stock_report.php">Stock Report</a>
 </div>
 
 <?php if (!empty($_SESSION['flash']) && isset($_SESSION['flash']['msg'])): $fl = $_SESSION['flash']; unset($_SESSION['flash']); ?>
@@ -130,7 +130,7 @@ $pages = max(1, (int)ceil($total / $per));
           <label class="form-label small mb-1">কারণ (আবশ্যক)</label>
           <input class="form-control form-control-sm" name="note" maxlength="255" placeholder="যেমন: নষ্ট ৩ পিস, গণনা-মিল" required>
         </div>
-        <button class="btn btn-primary btn-sm w-100" type="submit">সমন্বয় সংরক্ষণ</button>
+        <button class="btn btn-primary btn-sm w-100" type="submit">Save Adjustment</button>
       </form>
     </div></div>
   </div>
@@ -154,12 +154,12 @@ $pages = max(1, (int)ceil($total / $per));
             <?php endforeach; ?>
           </select>
         </div>
-        <div class="col-12 col-md-3"><button class="btn btn-outline-secondary btn-sm w-100">ফিল্টার</button></div>
+        <div class="col-12 col-md-3"><button class="btn btn-outline-secondary btn-sm w-100">Filter</button></div>
       </form>
 
       <div class="table-responsive">
         <table class="table table-sm align-middle mb-0" id="lgTable">
-          <thead><tr><th>সময়</th><th>পণ্য</th><th class="text-end">বদল</th><th class="text-end">পরে</th><th>কারণ</th><th>সূত্র</th><th>কে</th></tr></thead>
+          <thead><tr><th>Time</th><th>Product</th><th class="text-end">Change</th><th class="text-end">Balance</th><th>Reason</th><th>Reference</th><th>By</th></tr></thead>
           <tbody>
           <?php foreach ($rows as $r): ?>
             <tr>

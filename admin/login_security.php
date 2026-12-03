@@ -179,7 +179,7 @@ require_once __DIR__.'/header.php';
         <div class="small text-muted mb-3">সার্ভার ব্যবহারকারীর আসল আইপি কোথা থেকে পাবে, তা ঠিক না হলে আইপি-লক ভুল কাজ করে। নিচের টেবিলে <strong>এই মুহূর্তে সার্ভার কী দেখছে</strong> তা আছে — আপনার আসল আইপির সাথে মেলে এমন উৎসটি বেছে নিন।</div>
         <div class="table-responsive mb-3">
           <table class="table table-sm align-middle mb-0" id="lsSrcTable">
-            <thead><tr><th style="width:36px"></th><th>উৎস</th><th>এখন যা দেখছে</th><th class="d-none d-md-table-cell">কখন ব্যবহার করবেন</th></tr></thead>
+            <thead><tr><th style="width:36px"></th><th>Source</th><th>Current Value</th><th class="d-none d-md-table-cell">When to Use</th></tr></thead>
             <tbody>
             <?php foreach ($sources as $key => [$label, $hint]): ?>
               <tr>
@@ -198,7 +198,7 @@ require_once __DIR__.'/header.php';
         <label class="form-label fw-semibold" for="lsWhitelist">সাদা তালিকা (এই আইপিগুলো কখনো আটকানো হবে না)</label>
         <textarea class="form-control font-monospace" name="whitelist" id="lsWhitelist" rows="3" placeholder="প্রতি লাইনে একটি আইপি, যেমন: 203.0.113.10"><?php echo h($cfg['whitelist']); ?></textarea>
         <div class="d-flex flex-wrap gap-2 align-items-center mt-2">
-          <button type="button" class="btn btn-outline-secondary btn-sm" id="lsAddMine" data-ip="<?php echo h($myIp); ?>">আমার আইপি যোগ করুন (<?php echo h($myIp); ?>)</button>
+          <button type="button" class="btn btn-outline-secondary btn-sm" id="lsAddMine" data-ip="<?php echo h($myIp); ?>">Add My IP (<?php echo h($myIp); ?>)</button>
           <span class="small text-muted">অফিস বা বাসার স্থির আইপি এখানে দিলে নিজে ভুলে আটকে যাবেন না। (<?php echo $wlCount; ?>টি আছে)</span>
         </div>
       </div></div>
@@ -206,7 +206,7 @@ require_once __DIR__.'/header.php';
   </div>
 
   <div class="d-flex gap-2 mt-3 mb-4">
-    <button class="btn btn-primary" id="lsSave" type="submit"><i class="fa-solid fa-floppy-disk"></i> সংরক্ষণ</button>
+    <button class="btn btn-primary" id="lsSave" type="submit"><i class="fa-solid fa-floppy-disk"></i> Save</button>
   </div>
 </form>
 
@@ -216,13 +216,13 @@ require_once __DIR__.'/header.php';
     <?php if ($locks): ?>
       <form method="post" class="d-inline" onsubmit="return confirm('সব লক খুলে দেবেন?')">
         <?php echo csrf_field(); ?><input type="hidden" name="action" value="unlock_all">
-        <button class="btn btn-sm btn-outline-danger" id="lsUnlockAll">সব লক খুলুন</button>
+        <button class="btn btn-sm btn-outline-danger" id="lsUnlockAll">Unlock All</button>
       </form>
     <?php endif; ?>
   </div>
   <div class="table-responsive">
     <table class="table table-hover align-middle mb-0" id="lsLocksTable">
-      <thead><tr><th>ধরন</th><th>আইপি / ইউজারনেম</th><th>কখন খুলবে</th><th class="text-end">অ্যাকশন</th></tr></thead>
+      <thead><tr><th>Type</th><th>IP / Username</th><th>Unlocks At</th><th class="text-end">Action</th></tr></thead>
       <tbody>
       <?php if (!$locks): ?>
         <tr><td colspan="4" class="text-center text-muted py-3">এখন কোনো লক নেই।</td></tr>
@@ -236,7 +236,7 @@ require_once __DIR__.'/header.php';
             <form method="post" class="d-inline">
               <?php echo csrf_field(); ?><input type="hidden" name="action" value="unlock">
               <input type="hidden" name="kind" value="<?php echo h($l['kind']); ?>"><input type="hidden" name="subject" value="<?php echo h($l['subject']); ?>">
-              <button class="btn btn-sm btn-outline-success lsUnlock">খুলে দিন</button>
+              <button class="btn btn-sm btn-outline-success lsUnlock">Unlock</button>
             </form>
           </td>
         </tr>
@@ -250,11 +250,11 @@ require_once __DIR__.'/header.php';
   <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
     <strong>সাম্প্রতিক লগইন চেষ্টা (শেষ ৫০টি)</strong>
     <form method="post" class="d-inline"><?php echo csrf_field(); ?><input type="hidden" name="action" value="purge">
-      <button class="btn btn-sm btn-outline-secondary" id="lsPurge" title="<?php echo (int)$cfg['retention_days']; ?> দিনের পুরোনো রেকর্ড মুছবে">পুরোনো লগ মুছুন</button></form>
+      <button class="btn btn-sm btn-outline-secondary" id="lsPurge" title="<?php echo (int)$cfg['retention_days']; ?> দিনের পুরোনো রেকর্ড মুছবে">Delete Old Logs</button></form>
   </div>
   <div class="table-responsive">
     <table class="table table-sm align-middle mb-0" id="lsRecentTable">
-      <thead><tr><th>সময়</th><th>আইপি</th><th>ইউজারনেম</th><th>ফলাফল</th></tr></thead>
+      <thead><tr><th>Time</th><th>IP</th><th>Username</th><th>Result</th></tr></thead>
       <tbody>
       <?php if (!$recent): ?><tr><td colspan="4" class="text-center text-muted py-3">এখনো কোনো চেষ্টা নথিভুক্ত হয়নি।</td></tr><?php endif; ?>
       <?php foreach ($recent as $r):
