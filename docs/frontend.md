@@ -27,3 +27,9 @@ Layout files: `includes/partials_header.php` (glass header, search, drawer, anno
 - System-generated numbers (money, quantity, phone, date) use English digits: `number_format` / `en-US`, `dateBD()` → `09 Nov 2026, 4:26 PM`. Never use Bangla digits or the Arabic separator `٬`.
 - Admin-typed text is shown unchanged. A digits-only subset of Noto Sans Bengali is loaded so Bangla digits stay readable: `body{font-family:'Poppins','Noto Sans Bengali','Hind Siliguri',…}`.
 - No emoji (fallback font mismatch); use Font Awesome.
+
+## Customer account page (`account_dashboard.php`)
+- Styles in `assets/css/account.css` (prefix `.ac-`), linked with `asset_url()`; colors follow `--primary-purple` (theme setting), so do not hard-code blue.
+- Three tabs: প্রোফাইল (default), আমার অর্ডার, পাসওয়ার্ড (`#acTabs`, panels `#profile`, `#orders`, `#password`). Active tab: the one whose form just returned a flash message, else the URL hash, else profile. Without JS all panels are shown stacked and the tab bar stays hidden.
+- Orders: 5 shown first, "আরও দেখুন" adds 10; filter chips `all|ongoing|done`; the first two stat tiles switch to the orders tab with that filter.
+- Keep ids `orders`, `profile`, `password` and the three `input[type=password]` inside `#password` (tests rely on them).

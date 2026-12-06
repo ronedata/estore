@@ -105,115 +105,243 @@ $statusLabels = [
 ];
 
 include __DIR__.'/includes/partials_header.php';
+
+$ongoingStatuses = ['pending', 'processing', 'shipped'];
+$statusIcons = ['pending' => 'fa-clock', 'processing' => 'fa-gears', 'shipped' => 'fa-truck-fast', 'delivered' => 'fa-circle-check', 'cancelled' => 'fa-circle-xmark'];
+$ongoingCount = 0;
+foreach ($orders as $o) { if (in_array($o['status'], $ongoingStatuses, true)) $ongoingCount++; }
+$displayName = trim((string)($customer['name'] ?? '')) !== '' ? (string)$customer['name'] : (string)$customer['mobile'];
+$initial = trim((string)($customer['name'] ?? '')) !== '' ? mb_substr(trim((string)$customer['name']), 0, 1, 'UTF-8') : '';
+$since = !empty($customer['created_at']) ? date('M Y', strtotime($customer['created_at'])) : '';
+$flashFor = $flash !== '' ? (string)($_POST['action'] ?? '') : '';
+$activeTab = in_array($flashFor, ['profile', 'password'], true) ? $flashFor : 'profile';
 ?>
-<div class="wrap" style="max-width:820px">
-  <div class="page-title-bar" style="margin-top:10px">
-    <div>
-      <h2>স্বাগতম, <?php echo h($customer['name'] ?: $customer['mobile']); ?></h2>
-      <p><?php echo h($customer['mobile']); ?></p>
+<link rel="stylesheet" href="<?php echo h(asset_url('/assets/css/account.css')); ?>">
+<div class="wrap">
+<div class="ac">
+  <div class="ac-hero">
+    <div class="ac-avatar"><?php if ($initial !== ''): echo h($initial); else: ?><i class="fa-solid fa-user"></i><?php endif; ?></div>
+    <div class="ac-who">
+      <h2>স্বাগতম, <?php echo h($displayName); ?></h2>
+      <p><i class="fa-solid fa-phone" style="font-size:.75rem"></i> <?php echo h($customer['mobile']); ?></p>
+      <?php if ($since): ?><small>সদস্য: <?php echo h($since); ?></small><?php endif; ?>
     </div>
-    <form method="post">
-      <input type="hidden" name="csrf" value="<?php echo h($_SESSION['csrf']); ?>">
-      <input type="hidden" name="action" value="logout">
-      <button class="btn-pill ghost" type="submit"><i class="fa-solid fa-right-from-bracket"></i> লগআউট</button>
-    </form>
+    <div class="ac-actions">
+      <a class="ac-btn solid" href="<?php echo BASE_URL; ?>/track_orders.php"><i class="fa-solid fa-truck-fast"></i> অর্ডার ট্র্যাক</a>
+      <form method="post">
+        <input type="hidden" name="csrf" value="<?php echo h($_SESSION['csrf']); ?>">
+        <input type="hidden" name="action" value="logout">
+        <button class="ac-btn" type="submit"><i class="fa-solid fa-right-from-bracket"></i> লগআউট</button>
+      </form>
+    </div>
   </div>
 
   <?php if ($flash): ?>
-    <div class="notice <?php echo flash_is_ok($flash) ? 'ok' : 'err'; ?>">
+    <div class="notice <?php echo flash_is_ok($flash) ? 'ok' : 'err'; ?>" role="alert">
       <?php echo h(flash_message($flash)); ?>
     </div>
   <?php endif; ?>
 
-  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px">
-    <a href="#orders" class="card-box" style="text-align:center;margin:0;padding:14px 8px">
-      <div style="font-size:1.4rem;font-weight:800;color:var(--primary-purple)"><?php echo count($orders); ?></div>
-      <div style="font-size:.75rem;color:var(--text-muted);font-weight:600">অর্ডার</div>
-    </a>
-    <a href="<?php echo BASE_URL; ?>/wishlist.php" class="card-box" style="text-align:center;margin:0;padding:14px 8px">
-      <div style="font-size:1.4rem;font-weight:800;color:#e11d48"><?php echo $wishCount; ?></div>
-      <div style="font-size:.75rem;color:var(--text-muted);font-weight:600">উইশলিস্ট</div>
-    </a>
-    <a href="<?php echo BASE_URL; ?>/track_orders.php" class="card-box" style="text-align:center;margin:0;padding:14px 8px">
-      <div style="font-size:1.4rem;color:var(--primary-purple)"><i class="fa-solid fa-truck-fast"></i></div>
-      <div style="font-size:.75rem;color:var(--text-muted);font-weight:600">ট্র্যাক</div>
+  <div class="ac-stats">
+    <button type="button" class="ac-stat s1" data-filter="all">
+      <span class="ic"><i class="fa-solid fa-bag-shopping"></i></span>
+      <span><b><?php echo count($orders); ?></b><span class="lb">মোট অর্ডার</span></span>
+    </button>
+    <button type="button" class="ac-stat s2" data-filter="ongoing">
+      <span class="ic"><i class="fa-solid fa-truck-fast"></i></span>
+      <span><b><?php echo $ongoingCount; ?></b><span class="lb">চলমান অর্ডার</span></span>
+    </button>
+    <a class="ac-stat s3" href="<?php echo BASE_URL; ?>/wishlist.php">
+      <span class="ic"><i class="fa-solid fa-heart"></i></span>
+      <span><b><?php echo $wishCount; ?></b><span class="lb">উইশলিস্ট</span></span>
     </a>
   </div>
 
-  <div class="card-box" id="orders">
-    <h3>আমার অর্ডার</h3>
+  <div class="ac-tabs" id="acTabs" role="tablist" hidden>
+    <button type="button" role="tab" id="tab-profile" data-tab="profile"><i class="fa-solid fa-user-pen"></i> <span>প্রোফাইল</span></button>
+    <button type="button" role="tab" id="tab-orders" data-tab="orders"><i class="fa-solid fa-receipt"></i> <span>আমার অর্ডার</span> <em><?php echo count($orders); ?></em></button>
+    <button type="button" role="tab" id="tab-password" data-tab="password"><i class="fa-solid fa-key"></i> <span>পাসওয়ার্ড</span></button>
+  </div>
+
+  <div class="ac-panels" id="acPanels" data-active="<?php echo $activeTab; ?>"<?php echo $flashFor !== '' ? ' data-keep="1"' : ''; ?>>
+    <section class="ac-card ac-panel ac-narrow" id="profile" role="tabpanel" aria-labelledby="tab-profile">
+      <h3 class="ac-ph"><i class="fa-solid fa-user-pen"></i> প্রোফাইল</h3>
+      <form method="post">
+        <input type="hidden" name="csrf" value="<?php echo h($_SESSION['csrf']); ?>">
+        <input type="hidden" name="action" value="profile">
+        <div class="field">
+          <label for="pName">নাম</label>
+          <input id="pName" name="name" value="<?php echo h($customer['name'] ?? ''); ?>" maxlength="120" autocomplete="name">
+        </div>
+        <div class="field">
+          <label for="pEmail">ইমেইল</label>
+          <input id="pEmail" name="email" type="email" value="<?php echo h($customer['email'] ?? ''); ?>" autocomplete="email">
+        </div>
+        <div class="field">
+          <label for="pAddr">ঠিকানা</label>
+          <textarea id="pAddr" name="address" rows="3" autocomplete="street-address"><?php echo h($customer['address'] ?? ''); ?></textarea>
+        </div>
+        <button class="btn-pill ac-form-btn" type="submit"><i class="fa-solid fa-floppy-disk"></i> সংরক্ষণ</button>
+      </form>
+    </section>
+
+  <section class="ac-card ac-panel" id="orders" role="tabpanel" aria-labelledby="tab-orders">
+    <div class="ac-head">
+      <h3 style="margin:0"><i class="fa-solid fa-receipt"></i> আমার অর্ডার</h3>
+      <?php if ($orders): ?>
+        <div class="ac-chips">
+          <button type="button" class="ac-chip on" data-filter="all">সব</button>
+          <button type="button" class="ac-chip" data-filter="ongoing">চলমান</button>
+          <button type="button" class="ac-chip" data-filter="done">সম্পন্ন</button>
+        </div>
+      <?php endif; ?>
+    </div>
     <?php if (!$orders): ?>
-      <div class="empty-state" style="padding:26px 10px">
+      <div class="ac-empty">
         <i class="fa-solid fa-box-open"></i>
-        <h3>কোনো অর্ডার নেই</h3>
+        <h4>এখনো কোনো অর্ডার নেই</h4>
         <a class="btn-pill" href="<?php echo BASE_URL; ?>/shop.php">শপিং শুরু করুন</a>
       </div>
     <?php else: ?>
       <?php foreach ($orders as $o): ?>
-        <?php $sl = $statusLabels[$o['status']] ?? [$o['status'], '#f1f5f9', '#475569']; ?>
-        <a href="<?php $tk = oa_ensure_token($pdo, $o); echo $tk ? h(oa_details_url($tk)) : (BASE_URL.'/single_order_details.php?id='.(int)$o['id']); ?>"
-           style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--border-color)">
-          <div style="min-width:0">
-            <div style="font-weight:800;font-size:.85rem"><?php echo h($o['order_code'] ?: ('#'.$o['id'])); ?></div>
-            <div style="font-size:.72rem;color:#94a3b8;margin-top:2px">
-              <?php echo date('d M Y, h:i A', strtotime($o['created_at'])); ?> · <?php echo (int)$o['item_count']; ?> আইটেম
-            </div>
-          </div>
-          <div style="text-align:right;flex:0 0 auto">
-            <div style="font-weight:800;font-size:.88rem;color:var(--primary-dark)"><?php echo money_bd($o['total']); ?></div>
-            <span style="display:inline-block;margin-top:3px;padding:2px 9px;border-radius:999px;font-size:10px;font-weight:800;background:<?php echo $sl[1]; ?>;color:<?php echo $sl[2]; ?>">
-              <?php echo h($sl[0]); ?>
-            </span>
-          </div>
+        <?php
+          $sl = $statusLabels[$o['status']] ?? [$o['status'], '#f1f5f9', '#475569'];
+          $group = in_array($o['status'], $ongoingStatuses, true) ? 'ongoing' : 'done';
+          $tk = oa_ensure_token($pdo, $o);
+          $href = $tk ? oa_details_url($tk) : (BASE_URL.'/single_order_details.php?id='.(int)$o['id']);
+        ?>
+        <a class="ac-ord" data-g="<?php echo $group; ?>" href="<?php echo h($href); ?>">
+          <span class="oi" style="background:<?php echo $sl[1]; ?>;color:<?php echo $sl[2]; ?>"><i class="fa-solid <?php echo $statusIcons[$o['status']] ?? 'fa-box'; ?>"></i></span>
+          <span class="om">
+            <span class="oc" style="display:block"><?php echo h($o['order_code'] ?: ('#'.$o['id'])); ?></span>
+            <span class="od" style="display:block"><?php echo date("d M Y, h:i A", strtotime($o["created_at"])); ?> · <span style="white-space:nowrap"><?php echo (int)$o["item_count"]; ?> আইটেম</span></span>
+          </span>
+          <span class="or">
+            <span class="ot" style="display:block"><?php echo money_bd($o['total']); ?></span>
+            <span class="ac-pill" style="background:<?php echo $sl[1]; ?>;color:<?php echo $sl[2]; ?>"><?php echo h($sl[0]); ?></span>
+          </span>
+          <i class="fa-solid fa-chevron-right go"></i>
         </a>
       <?php endforeach; ?>
+      <div class="ac-none" id="acNone" hidden>এই তালিকায় কোনো অর্ডার নেই।</div>
+      <div class="ac-more"><button type="button" id="acMore" hidden>আরও দেখুন</button></div>
     <?php endif; ?>
-  </div>
-
-  <div class="card-box">
-    <h3>প্রোফাইল</h3>
-    <form method="post">
-      <input type="hidden" name="csrf" value="<?php echo h($_SESSION['csrf']); ?>">
-      <input type="hidden" name="action" value="profile">
-
-      <div class="field">
-        <label for="pName">নাম</label>
-        <input id="pName" name="name" value="<?php echo h($customer['name'] ?? ''); ?>" maxlength="120">
-      </div>
-      <div class="field">
-        <label for="pEmail">ইমেইল</label>
-        <input id="pEmail" name="email" type="email" value="<?php echo h($customer['email'] ?? ''); ?>">
-      </div>
-      <div class="field">
-        <label for="pAddr">ঠিকানা</label>
-        <textarea id="pAddr" name="address" rows="3"><?php echo h($customer['address'] ?? ''); ?></textarea>
-      </div>
-
-      <button class="btn-pill" type="submit"><i class="fa-solid fa-floppy-disk"></i> সংরক্ষণ</button>
-    </form>
-  </div>
-
-  <div class="card-box" id="password">
-    <h3>পাসওয়ার্ড বদলান</h3>
-    <form method="post">
-      <input type="hidden" name="csrf" value="<?php echo h($_SESSION['csrf']); ?>">
-      <input type="hidden" name="action" value="password">
-
-      <div class="field">
-        <label for="pCur">বর্তমান পাসওয়ার্ড</label>
-        <input id="pCur" name="current_password" type="password" required autocomplete="current-password">
-      </div>
-      <div class="field">
-        <label for="pNew">নতুন পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)</label>
-        <input id="pNew" name="new_password" type="password" required minlength="6" autocomplete="new-password">
-      </div>
-      <div class="field">
-        <label for="pNew2">নতুন পাসওয়ার্ড আবার</label>
-        <input id="pNew2" name="new_password2" type="password" required minlength="6" autocomplete="new-password">
-      </div>
-
-      <button class="btn-pill" type="submit"><i class="fa-solid fa-key"></i> পাসওয়ার্ড বদলান</button>
-    </form>
+  </section>
+    <section class="ac-card ac-panel ac-narrow" id="password" role="tabpanel" aria-labelledby="tab-password">
+      <h3 class="ac-ph"><i class="fa-solid fa-key"></i> পাসওয়ার্ড বদলান</h3>
+      <form method="post">
+        <input type="hidden" name="csrf" value="<?php echo h($_SESSION['csrf']); ?>">
+        <input type="hidden" name="action" value="password">
+        <div class="field">
+          <label for="pCur">বর্তমান পাসওয়ার্ড</label>
+          <div class="ac-pw"><input id="pCur" name="current_password" type="password" required autocomplete="current-password"><button type="button" aria-label="পাসওয়ার্ড দেখান"><i class="fa-solid fa-eye"></i></button></div>
+        </div>
+        <div class="field">
+          <label for="pNew">নতুন পাসওয়ার্ড (কমপক্ষে 6 অক্ষর)</label>
+          <div class="ac-pw"><input id="pNew" name="new_password" type="password" required minlength="6" autocomplete="new-password"><button type="button" aria-label="পাসওয়ার্ড দেখান"><i class="fa-solid fa-eye"></i></button></div>
+          <div class="ac-meter"><i id="acMeter"></i></div>
+          <div class="ac-hint" id="acStrength"></div>
+        </div>
+        <div class="field">
+          <label for="pNew2">নতুন পাসওয়ার্ড আবার</label>
+          <div class="ac-pw"><input id="pNew2" name="new_password2" type="password" required minlength="6" autocomplete="new-password"><button type="button" aria-label="পাসওয়ার্ড দেখান"><i class="fa-solid fa-eye"></i></button></div>
+          <div class="ac-hint" id="acMatch"></div>
+        </div>
+        <button class="btn-pill ac-form-btn" type="submit"><i class="fa-solid fa-key"></i> পাসওয়ার্ড বদলান</button>
+      </form>
+    </section>
   </div>
 </div>
+</div>
+<script>
+(function () {
+  var STEP = 5, shown = STEP, filter = 'all';
+  var rows = [].slice.call(document.querySelectorAll('.ac-ord'));
+  var more = document.getElementById('acMore'), none = document.getElementById('acNone');
+  var chips = [].slice.call(document.querySelectorAll('.ac-chip'));
+  function render() {
+    var vis = 0, total = 0;
+    rows.forEach(function (r) {
+      var ok = filter === 'all' || r.getAttribute('data-g') === filter;
+      if (!ok) { r.hidden = true; return; }
+      total++;
+      if (vis < shown) { r.hidden = false; vis++; } else { r.hidden = true; }
+    });
+    if (none) none.hidden = total > 0;
+    if (more) { more.hidden = vis >= total; more.textContent = 'আরও দেখুন (' + (total - vis) + ')'; }
+    chips.forEach(function (c) { c.classList.toggle('on', c.getAttribute('data-filter') === filter); });
+  }
+  function setFilter(f) { filter = f; shown = STEP; render(); }
+  chips.forEach(function (c) { c.addEventListener('click', function () { setFilter(c.getAttribute('data-filter')); }); });
+  [].slice.call(document.querySelectorAll('.ac-stat[data-filter]')).forEach(function (s) {
+    s.addEventListener('click', function () {
+      setFilter(s.getAttribute('data-filter'));
+      showTab('orders', true);
+    });
+  });
+  if (more) more.addEventListener('click', function () { shown += 10; render(); });
+  if (rows.length) render();
+
+  var tabsBar = document.getElementById('acTabs'), panelsBox = document.getElementById('acPanels');
+  var tabBtns = [].slice.call(tabsBar.querySelectorAll('[data-tab]'));
+  var panels = {};
+  tabBtns.forEach(function (b) { panels[b.getAttribute('data-tab')] = document.getElementById(b.getAttribute('data-tab')); });
+  function showTab(name, scroll) {
+    if (!panels[name]) name = 'profile';
+    tabBtns.forEach(function (b) {
+      var on = b.getAttribute('data-tab') === name;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+      b.tabIndex = on ? 0 : -1;
+    });
+    Object.keys(panels).forEach(function (k) { panels[k].hidden = k !== name; });
+    if (scroll) tabsBar.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (history.replaceState) history.replaceState(null, '', '#' + name);
+  }
+  tabsBar.hidden = false;
+  tabBtns.forEach(function (b, i) {
+    b.addEventListener('click', function () { showTab(b.getAttribute('data-tab'), false); });
+    b.addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      var n = tabBtns[(i + d + tabBtns.length) % tabBtns.length];
+      n.focus(); showTab(n.getAttribute('data-tab'), false);
+    });
+  });
+  var hash = location.hash.replace('#', '');
+  showTab(panels[hash] && !panelsBox.getAttribute('data-keep') ? hash : panelsBox.getAttribute('data-active'), false);
+
+  [].slice.call(document.querySelectorAll('.ac-pw button')).forEach(function (b) {
+    b.addEventListener('click', function () {
+      var i = b.parentNode.querySelector('input'), show = i.type === 'password';
+      i.type = show ? 'text' : 'password';
+      b.setAttribute('aria-label', show ? 'পাসওয়ার্ড লুকান' : 'পাসওয়ার্ড দেখান');
+      b.firstChild.className = show ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye';
+    });
+  });
+  var n1 = document.getElementById('pNew'), n2 = document.getElementById('pNew2');
+  var meter = document.getElementById('acMeter'), st = document.getElementById('acStrength'), mt = document.getElementById('acMatch');
+  function strength() {
+    var v = n1.value, s = 0;
+    if (v.length >= 6) s++;
+    if (v.length >= 10) s++;
+    if (/[a-z]/.test(v) && /[A-Z]/.test(v)) s++;
+    if (/\d/.test(v)) s++;
+    if (/[^A-Za-z0-9]/.test(v)) s++;
+    if (!v) { meter.style.width = '0'; st.textContent = ''; st.className = 'ac-hint'; return; }
+    if (v.length < 6) { meter.style.width = '15%'; meter.style.background = '#ef4444'; st.textContent = 'খুব ছোট'; st.className = 'ac-hint bad'; return; }
+    if (s <= 2) { meter.style.width = '35%'; meter.style.background = '#ef4444'; st.textContent = 'দুর্বল'; st.className = 'ac-hint bad'; }
+    else if (s <= 3) { meter.style.width = '65%'; meter.style.background = '#f59e0b'; st.textContent = 'মাঝারি'; st.className = 'ac-hint mid'; }
+    else { meter.style.width = '100%'; meter.style.background = '#16a34a'; st.textContent = 'শক্তিশালী'; st.className = 'ac-hint ok'; }
+  }
+  function match() {
+    if (!n2.value) { mt.textContent = ''; mt.className = 'ac-hint'; return; }
+    var ok = n1.value === n2.value;
+    mt.textContent = ok ? 'মিলেছে' : 'মিলছে না';
+    mt.className = 'ac-hint ' + (ok ? 'ok' : 'bad');
+  }
+  n1.addEventListener('input', function () { strength(); match(); });
+  n2.addEventListener('input', match);
+})();
+</script>
 <?php include __DIR__.'/includes/partials_footer.php'; ?>
