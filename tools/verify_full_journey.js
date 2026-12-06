@@ -90,7 +90,7 @@ const placeOrder = async (f) => { const r = await cfetch('/place_order.php', { m
     eq(sql(`SELECT cost_price FROM products WHERE id=${B_}`), '120.00', 'খ-এর ক্রয়মূল্য ১২০');
     let pg = await aget('/admin/products.php?q=' + encodeURIComponent('[T] জার্নি'));
     check(pg.st === 200 && norm(pg.t).includes(norm('জার্নি পণ্য-ক')) && norm(pg.t).includes(norm('জার্নি পণ্য-খ')), 'পণ্য তালিকায় দুটোই দেখা যায়');
-    let sp = await (await fetch(BASE + '/product.php?id=' + A_)).text();
+    let sp = await (await fetch(BASE + '/product_details.php?id=' + A_)).text();
     check(/স্টক|stock|শেষ|Out/i.test(sp) || sp.length > 2000, 'গ্রাহকের পণ্য-পেজ খোলে (স্টক ০ পণ্যও)');
 
     console.log('\n=== ২) সরবরাহকারী ও ক্রয় ===');
