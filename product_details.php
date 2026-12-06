@@ -32,6 +32,7 @@ increment_page_view('product_'.$id);
 $pid   = (int)$p['id'];
 $stock = max(0, (int)$p['stock']);
 $isOut = $stock <= 0;
+$hasFree = (bool)preg_match('/\bfree(ship(ping)?)?\b/i', (string)($p['tags'] ?? ''));
 $price = (float)$p['price'];
 $old   = (float)($p['compare_at_price'] ?? 0);
 $discountPct = ($old > $price && $old > 0) ? (int)round((($old - $price) / $old) * 100) : 0;
@@ -210,6 +211,7 @@ include __DIR__.'/includes/partials_header.php';
         <?php else: ?>
           <span style="color:#15803d;font-weight:700">স্টকে আছে (<?php echo $stock; ?> টি)</span>
         <?php endif; ?>
+        <?php if ($hasFree): ?><span class="badge-chip pd-free" style="background:#e0f2fe;color:#0369a1"><i class="fa-solid fa-truck"></i> Free Shipping</span><?php endif; ?>
       </div>
 
       <div class="pd-meta">
