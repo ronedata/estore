@@ -7,6 +7,5 @@
 - Recreate a config comparison tool (`tools/compare_configs.php` was removed).
 - Manual home sections: product ordering UI (`home_section_products.sort_order` exists); drag-and-drop section order.
 - Smaller (~350px) / WebP images; measure home page queries (one per section).
-- Move SQL dumps outside the web root; check whether `assets/style.css` is used.
 - Order notifications, coupons, SEO/Open Graph, sitemap (not yet analyzed).
 - Later: delivery sub-districts, product variants.

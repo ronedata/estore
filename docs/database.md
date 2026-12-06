@@ -38,8 +38,8 @@ Each config file ends by running a chain of idempotent migrators (v2–v19). Eac
 - Old settings keys `featured_title`, `delivery_dhaka`, `delivery_nationwide` are unused.
 
 ## Dumps and backups
-- Real dumps (`database/*.sql`) stay local. Only `database/estore_schema_demo.sql` (schema + demo data) is in Git.
-- New local dump: `mysqldump -uroot --default-character-set=utf8mb4 --single-transaction --add-drop-table estore > database/database_estore_YY-MM-DD.sql`
+- Real dumps live outside the project at `C:/laragon/backups/estore/` (not under `www`, so Laragon cannot serve them). They are never in Git. Only `database/estore_schema_demo.sql` (schema + demo data) stays in the repo.
+- New local dump: `mysqldump -uroot --default-character-set=utf8mb4 --single-transaction --add-drop-table estore > C:/laragon/backups/estore/database_estore_YY-MM-DD.sql`
 - Live backup: phpMyAdmin → Export, before every upload.
 
 ## Rebuilding the demo dump (after a new migration)
