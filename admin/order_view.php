@@ -4,6 +4,7 @@ require_once __DIR__.'/header.php';
 require_once __DIR__.'/../includes/delivery.php';
 require_once __DIR__.'/../includes/steadfast.php';
 require_once __DIR__.'/../includes/ledger.php';
+require_once __DIR__.'/../includes/returns.php';
 gate('manage_orders');
 $pdo = get_pdo();
 
@@ -42,10 +43,16 @@ if (!$o) {
 
 /* ---------- পেমেন্ট আদায় ও স্ট্যাটাস-ইতিহাস (লেজার) ---------- */
 $ovPaid = 0.0; $ovPayStatus = 'unpaid'; $ovDue = 0.0; $ovPayments = []; $ovHistory = [];
+$ovMoney = ['total' => (float)$o['total'], 'returned' => 0.0, 'refunded' => 0.0, 'paid' => 0.0, 'net_total' => (float)$o['total'], 'net_paid' => 0.0, 'due' => (float)$o['total']];
+$crOn = false; $crList = []; $crItems = [];
 try {
-  $ovPaid  = lg_pay_total($pdo, (int)$o['id']);
-  $ovDue   = max(0.0, round((float)$o['total'] - $ovPaid, 2));
-  $ovPayStatus = $ovPaid <= 0 ? 'unpaid' : ($ovPaid + 0.005 < (float)$o['total'] ? 'partial' : 'paid');
+  $ovMoney = lg_order_money($pdo, (int)$o['id']) ?: $ovMoney;
+  $ovPaid  = $ovMoney['net_paid'];
+  $ovDue   = $ovMoney['due'];
+  if ($ovMoney['returned'] > 0 && $ovMoney['net_total'] <= 0.005) $ovPayStatus = 'refunded';
+  else $ovPayStatus = $ovPaid <= 0 ? 'unpaid' : ($ovPaid + 0.005 < $ovMoney['net_total'] ? 'partial' : 'paid');
+  $crOn = cr_ready($pdo);
+  if ($crOn) { $crList = cr_list_for_order($pdo, (int)$o['id']); $crItems = cr_items($pdo, (int)$o['id']); }
   $ovPayments = lg_pay_list($pdo, (int)$o['id']);
   $ovHistory  = lg_status_list($pdo, (int)$o['id']);
 } catch (Throwable $e) {}
@@ -159,9 +166,16 @@ if ($created) { $ts = strtotime($created); if ($ts) $created = date('Y-m-d H:i',
           <dt class="col-5 col-sm-4">মোট</dt>
           <dd class="col-7 col-sm-8 fw-bold"><?php echo money_bd($total); ?></dd>
 
+<?php if ($ovMoney['returned'] > 0): ?>
+          <dt class="col-5 col-sm-4">ফেরত</dt>
+          <dd class="col-7 col-sm-8 text-danger" id="ovReturned"><?php echo '&minus;'.money_bd($ovMoney['returned']); ?> <span class="small text-muted">(নিট মোট <?php echo money_bd($ovMoney['net_total']); ?>)</span></dd>
+          <dt class="col-5 col-sm-4">রিফান্ড দেওয়া</dt>
+          <dd class="col-7 col-sm-8" id="ovRefunded"><?php echo money_bd($ovMoney['refunded']); ?>
+            <?php $ovPendingRefund = max(0.0, round($ovMoney['net_paid'] - $ovMoney['net_total'], 2)); if ($ovPendingRefund > 0): ?><span class="badge bg-warning text-dark ms-1" id="ovPendingRefund">রিফান্ড বাকি <?php echo money_bd($ovPendingRefund); ?></span><?php endif; ?></dd>
+<?php endif; ?>
           <dt class="col-5 col-sm-4">আদায়</dt>
           <dd class="col-7 col-sm-8">
-            <span class="badge <?php echo $ovPayStatus === 'paid' ? 'bg-success' : ($ovPayStatus === 'partial' ? 'bg-warning text-dark' : 'bg-secondary'); ?>" id="ovPayState"><?php echo h(lg_pay_status_label($ovPayStatus)); ?></span>
+            <span class="badge <?php echo in_array($ovPayStatus, ['paid', 'refunded'], true) ? 'bg-success' : ($ovPayStatus === 'partial' ? 'bg-warning text-dark' : 'bg-secondary'); ?>" id="ovPayState"><?php echo h(lg_pay_status_label($ovPayStatus)); ?></span>
             <span id="ovPaid" class="ms-1"><?php echo money_bd($ovPaid); ?></span>
           </dd>
 
@@ -270,13 +284,13 @@ if ($cSent || $cReady):
 <div class="card mt-3" id="payCard"><div class="card-body">
   <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
     <h6 class="fw-bold m-0">পেমেন্ট আদায়</h6>
-    <span class="small text-muted">মোট <?php echo money_bd($total); ?> · আদায় <?php echo money_bd($ovPaid); ?> · বাকি <span class="fw-bold"><?php echo money_bd($ovDue); ?></span></span>
+    <span class="small text-muted">মোট <?php echo money_bd($ovMoney['net_total']); ?><?php echo $ovMoney['returned'] > 0 ? ' (ফেরতের পর)' : ''; ?> · আদায় <?php echo money_bd($ovPaid); ?> · বাকি <span class="fw-bold"><?php echo money_bd($ovDue); ?></span></span>
   </div>
 
   <?php if ($ovPayments): ?>
   <div class="table-responsive mb-3">
     <table class="table table-sm align-middle mb-0" id="payTable">
-      <thead><tr><th>Date</th><th>Qty</th><th>Method</th><th>Note</th><th>Entry By</th><th class="text-end">Action</th></tr></thead>
+      <thead><tr><th>Date</th><th>Amount</th><th>Method</th><th>Note</th><th>Entry By</th><th class="text-end">Action</th></tr></thead>
       <tbody>
       <?php foreach ($ovPayments as $pm): ?>
         <tr>
@@ -334,6 +348,139 @@ if ($cSent || $cReady):
   </form>
   <?php endif; ?>
 </div></div>
+
+<?php if ($crOn): $crDelivered = strtolower((string)$o['status']) === 'delivered'; $crAny = array_sum(array_column($crItems, 'remaining')) > 0; $crMaxBase = max(0.0, round($ovMoney['net_paid'] - $ovMoney['net_total'], 2)); ?>
+<!-- গ্রাহক ফেরত -->
+<div class="card mt-3" id="retCard"><div class="card-body">
+  <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+    <h6 class="fw-bold m-0">Customer Returns</h6>
+    <span class="small text-muted">ফেরত <?php echo money_bd($ovMoney['returned']); ?> · রিফান্ড <?php echo money_bd($ovMoney['refunded']); ?></span>
+  </div>
+
+  <?php if ($crList): ?>
+  <div class="table-responsive mb-3">
+    <table class="table table-sm align-middle mb-0" id="retTable">
+      <thead><tr><th>Date</th><th>Items</th><th class="text-end">Value</th><th class="text-end">Refund</th><th>By</th><th class="text-end">Action</th></tr></thead>
+      <tbody>
+      <?php foreach ($crList as $cr): ?>
+        <tr>
+          <td data-label="Date"><?php echo h($cr['return_date']); ?></td>
+          <td data-label="Items" class="small">
+            <?php foreach ($cr['items'] as $ci): ?>
+              <div><?php echo h($ci['product_name']); ?> &times;<?php echo (int)$ci['qty']; ?>
+                <?php if ((int)$ci['restock'] !== 1): ?><span class="badge bg-danger">damaged</span><?php else: ?><span class="badge bg-light text-dark border">back in stock</span><?php endif; ?></div>
+            <?php endforeach; ?>
+            <?php if (!empty($cr['reason'])): ?><div class="text-muted">কারণ: <?php echo h($cr['reason']); ?></div><?php endif; ?>
+          </td>
+          <td data-label="Value" class="text-end fw-semibold"><?php echo money_bd($cr['items_total']); ?></td>
+          <td data-label="Refund" class="text-end"><?php echo money_bd($cr['refund_amount']); ?>
+            <?php if (!empty($cr['refund_method'])): ?><div class="small text-muted"><?php echo h(cr_methods()[$cr['refund_method']] ?? $cr['refund_method']); ?></div><?php endif; ?>
+            <?php if (!empty($cr['refund_note'])): ?><div class="small text-muted"><?php echo h($cr['refund_note']); ?></div><?php endif; ?></td>
+          <td data-label="By" class="small text-muted"><?php echo h($cr['by_user'] ?: '—'); ?></td>
+          <td data-label="Action" class="text-end">
+            <form method="post" action="order_return.php" class="d-inline" onsubmit="return confirm('ফেরতটি বাতিল করবেন? স্টকে ফেরানো পণ্য আবার স্টক থেকে কমবে।');">
+              <?php echo csrf_field(); ?>
+              <input type="hidden" name="order_id" value="<?php echo (int)$o['id']; ?>">
+              <input type="hidden" name="return_id" value="<?php echo (int)$cr['id']; ?>">
+              <input type="hidden" name="action" value="delete">
+              <button class="btn btn-sm btn-outline-danger" type="submit">Delete</button>
+            </form>
+          </td>
+        </tr>
+      <?php endforeach; ?>
+      </tbody>
+    </table>
+  </div>
+  <?php if ($crMaxBase > 0): $lastCr = end($crList); ?>
+  <form method="post" action="order_return.php" class="row g-2 align-items-end mb-3 p-2 border rounded bg-light" id="refundForm">
+    <?php echo csrf_field(); ?>
+    <input type="hidden" name="order_id" value="<?php echo (int)$o['id']; ?>">
+    <input type="hidden" name="return_id" value="<?php echo (int)$lastCr['id']; ?>">
+    <input type="hidden" name="action" value="refund">
+    <div class="col-12"><span class="badge bg-warning text-dark">রিফান্ড বাকি <?php echo money_bd($crMaxBase); ?></span> <span class="small text-muted">— সর্বশেষ ফেরতে যোগ হবে</span></div>
+    <div class="col-6 col-md-3"><label class="form-label mb-1 small">পরিমাণ</label>
+      <input class="form-control form-control-sm" name="amount" inputmode="decimal" value="<?php echo h(number_format($crMaxBase, 2, '.', '')); ?>" required></div>
+    <div class="col-6 col-md-3"><label class="form-label mb-1 small">মাধ্যম</label>
+      <select class="form-select form-select-sm" name="method"><?php foreach (cr_methods() as $mk => $ml): ?><option value="<?php echo h($mk); ?>"><?php echo h($ml); ?></option><?php endforeach; ?></select></div>
+    <div class="col-12 col-md-4"><label class="form-label mb-1 small">নোট</label><input class="form-control form-control-sm" name="note" maxlength="255"></div>
+    <div class="col-12 col-md-2"><button class="btn btn-success btn-sm w-100" type="submit">Add Refund</button></div>
+  </form>
+  <?php endif; ?>
+  <?php else: ?>
+    <div class="text-muted small mb-3" id="retNone">এই অর্ডারে এখনো কোনো ফেরত নেই।</div>
+  <?php endif; ?>
+
+  <?php if (!$crDelivered): ?>
+    <div class="alert alert-light border small mb-0" id="retLocked">ফেরত শুধু <strong>Delivered</strong> অর্ডারে নেওয়া যায়। এই অর্ডার এখন <strong><?php echo h(ucfirst((string)$o['status'])); ?></strong> — আগে <a href="order_edit.php?id=<?php echo (int)$o['id']; ?>">অর্ডার এডিট</a> থেকে স্ট্যাটাস Delivered করুন।</div>
+  <?php elseif (!$crAny): ?>
+    <div class="alert alert-light border small mb-0" id="retAllDone">এই অর্ডারের সব পণ্য ইতিমধ্যে ফেরত নেওয়া হয়েছে।</div>
+  <?php else: ?>
+  <form method="post" action="order_return.php" id="retForm" data-net-paid="<?php echo h(number_format($ovMoney['net_paid'], 2, '.', '')); ?>" data-net-total="<?php echo h(number_format($ovMoney['net_total'], 2, '.', '')); ?>">
+    <?php echo csrf_field(); ?>
+    <input type="hidden" name="order_id" value="<?php echo (int)$o['id']; ?>">
+    <input type="hidden" name="action" value="create">
+    <div class="fw-semibold small mb-2">নতুন ফেরত</div>
+    <div class="table-responsive">
+      <table class="table table-sm align-middle mb-2">
+        <thead><tr><th>Product</th><th class="text-center">Sold</th><th class="text-center">Returned</th><th class="text-end">Unit Price</th><th style="width:110px">Return Qty</th><th class="text-center">Back to Stock</th></tr></thead>
+        <tbody>
+        <?php foreach ($crItems as $ci): if ($ci['remaining'] <= 0) continue; ?>
+          <tr>
+            <td data-label="Product"><?php echo h($ci['name']); ?></td>
+            <td data-label="Sold" class="text-center"><?php echo (int)$ci['qty']; ?></td>
+            <td data-label="Returned" class="text-center"><?php echo (int)$ci['returned']; ?></td>
+            <td data-label="Unit Price" class="text-end"><?php echo money_bd($ci['unit_net']); ?></td>
+            <td data-label="Return Qty"><input type="number" class="form-control form-control-sm ret-qty" name="qty[<?php echo (int)$ci['id']; ?>]" min="0" max="<?php echo (int)$ci['remaining']; ?>" value="0" data-price="<?php echo h(number_format($ci['unit_net'], 2, '.', '')); ?>" inputmode="numeric"></td>
+            <td data-label="Back to Stock" class="text-center"><input type="checkbox" class="form-check-input" name="restock[<?php echo (int)$ci['id']; ?>]" value="1" checked title="ভালো অবস্থায় — স্টকে ফিরবে; নষ্ট হলে টিক তুলুন"></td>
+          </tr>
+        <?php endforeach; ?>
+        </tbody>
+      </table>
+    </div>
+    <div class="row g-2 align-items-end">
+      <div class="col-6 col-md-2"><label class="form-label mb-1 small">তারিখ</label>
+        <input class="form-control form-control-sm" type="date" name="return_date" max="<?php echo h(today()); ?>" value="<?php echo h(today()); ?>" required></div>
+      <div class="col-12 col-md-4"><label class="form-label mb-1 small" for="retReason">ফেরতের কারণ <span class="text-danger">*</span></label>
+        <input class="form-control form-control-sm" id="retReason" name="reason" maxlength="255" required minlength="2" list="retReasons" placeholder="বাছুন বা লিখুন, যেমন: সাইজ মেলেনি" autocomplete="off">
+        <datalist id="retReasons"><?php foreach (['সাইজ মেলেনি', 'পণ্য নষ্ট / ত্রুটিপূর্ণ', 'ভুল পণ্য এসেছে', 'বর্ণনা বা ছবির সাথে মেলেনি', 'রং / ডিজাইন পছন্দ হয়নি', 'গ্রাহক নিতে চায়নি', 'দেরিতে ডেলিভারি'] as $rs): ?><option value="<?php echo h($rs); ?>"><?php endforeach; ?></datalist></div>
+      <div class="col-6 col-md-2"><label class="form-label mb-1 small">রিফান্ড (৳)</label>
+        <input class="form-control form-control-sm" name="refund" id="retRefund" inputmode="decimal" value="0"></div>
+      <div class="col-6 col-md-2"><label class="form-label mb-1 small">মাধ্যম</label>
+        <select class="form-select form-select-sm" name="method"><?php foreach (cr_methods() as $mk => $ml): ?><option value="<?php echo h($mk); ?>"><?php echo h($ml); ?></option><?php endforeach; ?></select></div>
+      <div class="col-12 col-md-2"><label class="form-label mb-1 small">রিফান্ড নোট</label>
+        <input class="form-control form-control-sm" name="note" maxlength="255"></div>
+    </div>
+    <div class="d-flex flex-wrap align-items-center gap-3 mt-3">
+      <button class="btn btn-primary btn-sm" type="submit" id="retSubmit" disabled>Save Return</button>
+      <span class="small text-muted" id="retPreview">ফেরতের পরিমাণ দিন।</span>
+    </div>
+  </form>
+  <script>
+  (function(){
+    var f = document.getElementById('retForm'); if (!f) return;
+    var qty = f.querySelectorAll('.ret-qty'), refund = document.getElementById('retRefund'), prev = document.getElementById('retPreview'), btn = document.getElementById('retSubmit');
+    var netPaid = parseFloat(f.dataset.netPaid) || 0, netTotal = parseFloat(f.dataset.netTotal) || 0, touched = false;
+    function fmt(n){ return '৳' + Math.round(n).toLocaleString('en-US'); }
+    function calc(){
+      var v = 0, n = 0;
+      qty.forEach(function(q){
+        var max = parseInt(q.max, 10) || 0, x = parseInt(q.value, 10) || 0;
+        if (x < 0) x = 0; if (x > max) { x = max; q.value = max; }
+        v += x * (parseFloat(q.dataset.price) || 0); n += x;
+      });
+      var maxRefund = Math.max(0, netPaid - (netTotal - v));
+      if (!touched) refund.value = (Math.min(v, maxRefund)).toFixed(2).replace(/\.00$/, '');
+      btn.disabled = n === 0;
+      prev.textContent = n ? ('ফেরত-মূল্য ' + fmt(v) + ' · রিফান্ড সর্বোচ্চ ' + fmt(maxRefund)) : 'ফেরতের পরিমাণ দিন।';
+    }
+    qty.forEach(function(q){ q.addEventListener('input', calc); });
+    refund.addEventListener('input', function(){ touched = true; });
+    calc();
+  })();
+  </script>
+  <?php endif; ?>
+</div></div>
+<?php endif; ?>
 
 <!-- স্ট্যাটাস ইতিহাস -->
 <div class="card mt-3" id="histCard"><div class="card-body">

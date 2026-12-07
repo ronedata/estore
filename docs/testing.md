@@ -23,6 +23,7 @@
 | tracking, privacy | `test_order_access.php`, `verify_order_tracking.js` |
 | courier (uses `mock_steadfast.php`; run in background) | `test_steadfast.php`, `verify_steadfast.js` |
 | stock, payments, ledger | `test_stock_flow.php`, `test_payments.php`, `test_receivable.php`, `verify_ledger.js` |
+| customer returns, refunds | `test_returns.php` (logic + report numbers), `verify_returns.js` (admin pages, guards, mobile) |
 | cost, purchases, expenses, reports | `test_costs.php`, `test_purchases.php`, `test_reports.php`, `test_finance.php`, `verify_costs.js`, `verify_purchases.js`, `verify_reports.js`, `verify_finance.js` |
 | products, images | `verify_products_page.js`, `verify_product_images.js`, `verify_product_add_mobile.js`, `verify_image_notes.js`, `test_image_processor.php`, `test_all_image_sizes.php` |
 | home page | `test_home_sections.php`, `verify_hero_button.js`, `verify_home_categories.js`, `verify_home_sections.js`, `verify_hero.js`, `check_hero.js`, `verify_see_all.js`, `verify_slider_form.js`, `verify_slider_edit.js` (needs id, user, pass) |

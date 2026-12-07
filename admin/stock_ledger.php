@@ -53,7 +53,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['do_adjust'])) {
 $fpid    = safe_int($_GET['product'] ?? null, 0);
 $freason = is_scalar($_GET['reason'] ?? null) ? trim((string)$_GET['reason']) : '';
 $REASONS = ['order' => 'বিক্রয়', 'order_cancel' => 'অর্ডার বাতিল', 'restore' => 'স্টক ফেরত',
-            'purchase' => 'ক্রয়', 'purchase_cancel' => 'ক্রয় বাতিল', 'return_supplier' => 'সরবরাহকারীকে ফেরত',
+            'purchase' => 'ক্রয়', 'purchase_cancel' => 'ক্রয় বাতিল', 'return_supplier' => 'সরবরাহকারীকে ফেরত', 'return_customer' => 'গ্রাহকের ফেরত', 'return_customer_undo' => 'গ্রাহক ফেরত বাতিল',
             'adjustment' => 'সমন্বয়'];
 
 $where = []; $params = [];

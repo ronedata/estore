@@ -454,4 +454,8 @@ try { ensure_estore_schema_v18(get_pdo()); } catch (Throwable $e) { /* DB unavai
 require_once __DIR__ . '/schema_v19.php';
 try { ensure_estore_schema_v19(get_pdo()); } catch (Throwable $e) { /* DB unavailable */ }
 
+// ---------- eStore V20 schema (গ্রাহক ফেরত/রিফান্ড: customer_returns, customer_return_items, orders.returned_amount/refunded_amount) ----------
+require_once __DIR__ . '/schema_v20.php';
+try { ensure_estore_schema_v20(get_pdo()); } catch (Throwable $e) { /* DB unavailable */ }
+
 ?>

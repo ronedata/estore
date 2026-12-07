@@ -16,7 +16,7 @@ Files: `includes/purchases.php` (`pu_*`), `admin/suppliers.php`, `supplier_view.
 - Cancel (`status='cancelled'`) only when paid = 0. Stock is reversed (not below 0); average cost is NOT reverted (fix by hand). Cancelled purchases are excluded from totals and their invoice number is reusable.
 - Invoice number unique per supplier among active purchases. Quantity integer 1–100000; ≤100 lines; compare money in cents.
 - Supplier can be deleted only without purchases. `purchase_items` snapshots the product name.
-- Returns to supplier: `lg_return_create()` from `purchase_view.php`; lowers stock and writes the ledger. Customer returns/refunds do not exist yet.
+- Returns to supplier: `lg_return_create()` from `purchase_view.php`; lowers stock and writes the ledger. Customer returns/refunds: see `docs/orders.md`; reports subtract them (`rp_ret_parts()` in `includes/reports.php`).
 
 ## Expenses
 Files: `includes/expenses.php` (`ex_*`), `admin/expenses.php` · Permission: `manage_expenses`

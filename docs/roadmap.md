@@ -1,7 +1,7 @@
 # Open work (ideas; confirm with the owner before starting)
 
 - Verify the real Steadfast API once keys exist; then customer-facing tracking code and a courier column.
-- Customer returns / refunds.
+- Customer-facing view of returns (order details page), return requests by the customer.
 - Automatic password reset delivery (SMS or e-mail).
 - Admin product list: orders CSV, bulk actions; customer list pagination.
 - Recreate a config comparison tool (`tools/compare_configs.php` was removed).

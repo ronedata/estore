@@ -1,6 +1,7 @@
 <?php
 // includes/stock_helpers.php
 require_once __DIR__ . '/ledger.php';
+require_once __DIR__ . '/returns.php';
 // অর্ডার ↔ প্রোডাক্ট স্টক সামঞ্জস্য রাখার হেল্পার।
 // orders টেবিলে দুটি ফ্ল্যাগ ব্যবহার করা হয়:
 //   stock_deducted = 1  → অর্ডারের সময় স্টক কমানো হয়েছে
@@ -128,6 +129,10 @@ if (!function_exists('sync_order_stock_status')) {
     $newStatus = strtolower(trim($newStatus));
     $orderId   = (int)($order['id'] ?? 0);
     if ($orderId <= 0 || $oldStatus === $newStatus) return $order;
+
+    if ($newStatus === 'cancelled' && cr_has_returns($pdo, $orderId)) {
+      throw new RuntimeException('এই অর্ডারে গ্রাহক ফেরত আছে, তাই বাতিল করা যায় না। আগে ফেরত বাতিল করুন।');
+    }
 
     $held = order_stock_is_held($order);
 

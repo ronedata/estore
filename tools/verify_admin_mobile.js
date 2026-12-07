@@ -52,7 +52,7 @@ const PAGES = [
   'index.php', 'orders.php', 'order_view.php?id=' + oid, 'order_edit.php?id=' + oid, 'order_print.php?id=' + oid,
   'products.php', 'product_form.php', 'product_form.php?id=' + pid, 'product_add_for_mobile.php', 'categories.php',
   'customers.php', 'reviews.php', 'messages.php',
-  'purchases.php', 'purchase_form.php', 'purchase_view.php?id=' + puid, 'suppliers.php', 'supplier_view.php?id=' + suid,
+  'returns.php', 'purchases.php', 'purchase_form.php', 'purchase_view.php?id=' + puid, 'suppliers.php', 'supplier_view.php?id=' + suid,
   'expenses.php', 'stock_report.php', 'report_orders.php', 'report_profit.php', 'report_purchases.php',
   'report_expenses.php', 'page_views.php',
   'sliders.php', 'slider_form.php', 'slider_form.php?id=' + sid,

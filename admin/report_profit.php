@@ -107,7 +107,10 @@ require_once __DIR__.'/header.php';
     <div class="card h-100"><div class="card-body">
       <h6 class="mb-2">আয়-ব্যয় বিবরণী</h6>
       <div id="plStatement">
-        <div class="st-row sub"><span>বিক্রয় (ডিসকাউন্টের পর)</span><span id="sNetSales"><?php echo $money2($p['net_sales']); ?></span></div>
+        <div class="st-row sub"><span>বিক্রয় (ডিসকাউন্ট ও ফেরতের পর)</span><span id="sNetSales"><?php echo $money2($p['net_sales']); ?></span></div>
+<?php if (($p['returns'] ?? 0) > 0): ?>
+        <div class="st-row sub"><span class="text-muted">(এর মধ্যে গ্রাহক ফেরত বাদ গেছে)</span><span id="sReturns" class="text-danger">&minus;<?php echo $money2($p['returns']); ?></span></div>
+<?php endif; ?>
         <div class="st-row sub"><span>ডেলিভারি চার্জ আদায়</span><span id="sDelivery"><?php echo $money2($p['delivery']); ?></span></div>
         <div class="st-row total"><span>রাজস্ব</span><span id="sRevenue"><?php echo $money2($p['revenue']); ?></span></div>
         <div class="st-row sub"><span>− বিক্রিত পণ্যের ক্রয়মূল্য (COGS)</span><span id="sCogs"><?php echo $money2($p['cogs']); ?></span></div>

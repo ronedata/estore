@@ -136,7 +136,7 @@ require_once __DIR__.'/header.php';
 
 <div class="row g-3 mb-3" id="rpKpis">
   <div class="col-6 col-xl-3"><div class="card kpi-card"><div class="card-body py-3"><div class="text-muted small">মোট অর্ডার</div><div class="kpi-value" id="kOrders"><?php echo $sum['orders']; ?></div><div class="small text-muted">বাতিল <?php echo $sum['cancelled']; ?>টি</div></div></div></div>
-  <div class="col-6 col-xl-3"><div class="card kpi-card"><div class="card-body py-3"><div class="text-muted small">রাজস্ব (বাতিল বাদে)</div><div class="kpi-value" id="kRevenue"><?php echo money_bd($sum['revenue']); ?></div><div class="small text-muted">গড় অর্ডার <?php echo money_bd($sum['avg']); ?></div></div></div></div>
+  <div class="col-6 col-xl-3"><div class="card kpi-card"><div class="card-body py-3"><div class="text-muted small">রাজস্ব (বাতিল বাদে)</div><div class="kpi-value" id="kRevenue"><?php echo money_bd($sum['revenue']); ?></div><div class="small text-muted">গড় অর্ডার <?php echo money_bd($sum['avg']); ?><?php if (($sum['returns'] ?? 0) > 0): ?> · <span id="kReturns">ফেরত বাদ <?php echo money_bd($sum['returns']); ?></span><?php endif; ?></div></div></div></div>
   <div class="col-6 col-xl-3"><div class="card kpi-card"><div class="card-body py-3"><div class="text-muted small">দেওয়া ডিসকাউন্ট</div><div class="kpi-value" id="kDiscount"><?php echo money_bd($sum['discount']); ?></div></div></div></div>
   <div class="col-6 col-xl-3"><div class="card kpi-card"><div class="card-body py-3"><div class="text-muted small">ডেলিভারি চার্জ</div><div class="kpi-value" id="kShipping"><?php echo money_bd($sum['shipping']); ?></div></div></div></div>
 </div>

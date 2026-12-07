@@ -107,28 +107,58 @@ if (!function_exists('lg_pay_total')) {
   }
 }
 
+if (!function_exists('lg_order_money')) {
+  /**
+   * অর্ডারের টাকার চিত্র (ফেরতসহ)। net_total = total − ফেরত-পণ্যের মূল্য; net_paid = আদায় − রিফান্ড।
+   * ফেরতের কলাম না থাকলে (পুরোনো ডাটাবেস) ফেরত ০ ধরা হয়।
+   * @return ?array{total:float,returned:float,refunded:float,paid:float,net_total:float,net_paid:float,due:float,status:string}
+   */
+  function lg_order_money(PDO $pdo, int $orderId, bool $lock = false): ?array {
+    $row = null;
+    try {
+      $st = $pdo->prepare("SELECT total, status, returned_amount, refunded_amount FROM orders WHERE id=? LIMIT 1" . ($lock ? ' FOR UPDATE' : ''));
+      $st->execute([$orderId]);
+      $row = $st->fetch(PDO::FETCH_ASSOC);
+    } catch (Throwable $e) {
+      try {
+        $st = $pdo->prepare("SELECT total, status FROM orders WHERE id=? LIMIT 1" . ($lock ? ' FOR UPDATE' : ''));
+        $st->execute([$orderId]);
+        $row = $st->fetch(PDO::FETCH_ASSOC);
+      } catch (Throwable $e2) { return null; }
+    }
+    if (!$row) return null;
+    $total = round((float)$row['total'], 2);
+    $ret = round((float)($row['returned_amount'] ?? 0), 2);
+    $ref = round((float)($row['refunded_amount'] ?? 0), 2);
+    $paid = lg_pay_total($pdo, $orderId);
+    $netTotal = max(0.0, round($total - $ret, 2));
+    $netPaid = round($paid - $ref, 2);
+    return ['total' => $total, 'returned' => $ret, 'refunded' => $ref, 'paid' => $paid, 'net_total' => $netTotal, 'net_paid' => $netPaid,
+            'due' => max(0.0, round($netTotal - $netPaid, 2)), 'status' => (string)$row['status']];
+  }
+}
+
 if (!function_exists('lg_pay_sync')) {
   /**
    * order_payments থেকে orders.paid_amount/payment_status/payment_note/payment_by হালনাগাদ।
-   * payment_status: unpaid (০) | partial (আংশিক) | paid (পূর্ণ বা বেশি)
+   * payment_status: unpaid (০) | partial (আংশিক) | paid (পূর্ণ বা বেশি) | refunded (সব পণ্য ফেরত, হিসাব মিটে গেছে)
+   * 'paid' (ফেরত বাদে আদায়) = আদায় − রিফান্ড; 'total' = মোট − ফেরত-পণ্যের মূল্য
    */
   function lg_pay_sync(PDO $pdo, int $orderId, ?int $now = null): array {
     $now = $now ?? time();
-    $paid = lg_pay_total($pdo, $orderId);
-    $total = 0.0;
-    try {
-      $st = $pdo->prepare("SELECT total FROM orders WHERE id=? LIMIT 1");
-      $st->execute([$orderId]);
-      $total = round((float)$st->fetchColumn(), 2);
-    } catch (Throwable $e) {}
+    $m = lg_order_money($pdo, $orderId);
+    $paidGross = $m ? $m['paid'] : lg_pay_total($pdo, $orderId);
+    $total = $m ? $m['net_total'] : 0.0;
+    $paid = $m ? $m['net_paid'] : $paidGross;
 
-    if ($paid <= 0.0)          $status = 'unpaid';
+    if ($m && $m['returned'] > 0 && $total <= 0.005) $status = 'refunded';
+    elseif ($paid <= 0.0)           $status = 'unpaid';
     elseif ($paid + 0.005 < $total) $status = 'partial';
-    else                       $status = 'paid';
+    else                            $status = 'paid';
 
     try {
       $pdo->prepare("UPDATE orders SET paid_amount=?, payment_status=?, paid_at=? WHERE id=?")
-          ->execute([$paid, $status, $paid > 0 ? date('Y-m-d H:i:s', $now) : null, $orderId]);
+          ->execute([$paidGross, $status, $paidGross > 0 ? date('Y-m-d H:i:s', $now) : null, $orderId]);
     } catch (Throwable $e) {
       error_log('[ledger pay sync] ' . $e->getMessage());
     }
@@ -159,14 +189,12 @@ if (!function_exists('lg_pay_add')) {
 
     try {
       $pdo->beginTransaction();
-      $st = $pdo->prepare("SELECT total, status FROM orders WHERE id=? FOR UPDATE");
-      $st->execute([$orderId]);
-      $o = $st->fetch(PDO::FETCH_ASSOC);
+      $o = lg_order_money($pdo, $orderId, true);
       if (!$o) { $pdo->rollBack(); return [false, 'অর্ডার পাওয়া যায়নি।', 0.0]; }
-      if (strtolower((string)$o['status']) === 'cancelled') { $pdo->rollBack(); return [false, 'বাতিল অর্ডারে আদায় যোগ করা যায় না।', 0.0]; }
+      if (strtolower($o['status']) === 'cancelled') { $pdo->rollBack(); return [false, 'বাতিল অর্ডারে আদায় যোগ করা যায় না।', 0.0]; }
 
-      $paid  = lg_pay_total($pdo, $orderId);
-      $total = round((float)$o['total'], 2);
+      $paid  = $o['net_paid'];
+      $total = $o['net_total'];
       if ($paid + $amt > $total + 0.01) {
         $pdo->rollBack();
         return [false, 'বাকি ৳' . number_format(max(0, $total - $paid), 0) . ' — এর বেশি নেওয়া যাবে না।', $paid];
@@ -220,7 +248,7 @@ if (!function_exists('lg_pay_delete')) {
 
 if (!function_exists('lg_pay_status_label')) {
   function lg_pay_status_label(string $s): string {
-    return ['unpaid' => 'বাকি', 'partial' => 'আংশিক', 'paid' => 'পরিশোধিত'][$s] ?? $s;
+    return ['unpaid' => 'বাকি', 'partial' => 'আংশিক', 'paid' => 'পরিশোধিত', 'refunded' => 'ফেরত'][$s] ?? $s;
   }
 }
 

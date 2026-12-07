@@ -36,16 +36,19 @@ if (!function_exists('fi_pnl')) {
   function fi_pnl(PDO $pdo, array $range, string $basis = 'all'): array {
     $basis = fi_basis($basis);
     [$w, $p] = fi_order_where($range, $basis);
-    $st = $pdo->prepare("SELECT COUNT(*), COALESCE(SUM(o.subtotal),0), COALESCE(SUM(o.discount),0), COALESCE(SUM(o.shipping_fee),0), COALESCE(SUM(o.total),0) FROM orders o WHERE $w");
+    $retCol = rp_returns_on($pdo) ? 'COALESCE(SUM(o.returned_amount),0)' : '0';
+    $st = $pdo->prepare("SELECT COUNT(*), COALESCE(SUM(o.subtotal),0), COALESCE(SUM(o.discount),0), COALESCE(SUM(o.shipping_fee),0), COALESCE(SUM(o.total),0), $retCol FROM orders o WHERE $w");
     $st->execute($p);
-    [$n, $sub, $disc, $ship, $rev] = $st->fetch(PDO::FETCH_NUM);
+    [$n, $sub, $disc, $ship, $rev, $returns] = $st->fetch(PDO::FETCH_NUM);
+    $rev = (float)$rev - (float)$returns;
 
     $c = fi_cost_expr($pdo);
-    $st = $pdo->prepare("SELECT COALESCE(SUM(CASE WHEN $c IS NOT NULL THEN $c * oi.qty END),0),
-                                COALESCE(SUM(CASE WHEN $c IS NULL THEN oi.price * oi.qty END),0),
+    $rt = rp_ret_parts($pdo);
+    $st = $pdo->prepare("SELECT COALESCE(SUM(CASE WHEN $c IS NOT NULL THEN $c * oi.qty - {$rt['c']} END),0),
+                                COALESCE(SUM(CASE WHEN $c IS NULL THEN oi.price * oi.qty - {$rt['ug']} END),0),
                                 COALESCE(SUM($c IS NULL),0),
-                                COALESCE(SUM(CASE WHEN $c IS NOT NULL THEN oi.price * oi.qty END),0)
-                         FROM order_items oi JOIN orders o ON o.id = oi.order_id WHERE $w");
+                                COALESCE(SUM(CASE WHEN $c IS NOT NULL THEN oi.price * oi.qty - {$rt['kg']} END),0)
+                         FROM order_items oi {$rt['join']} JOIN orders o ON o.id = oi.order_id WHERE $w");
     $st->execute($p);
     [$cogs, $unkSales, $unkLines, $knownSales] = $st->fetch(PDO::FETCH_NUM);
 
@@ -54,7 +57,8 @@ if (!function_exists('fi_pnl')) {
     $revC = pu_cents($rev); $cogsC = pu_cents($cogs); $expC = pu_cents($exp);
     return [
       'basis' => $basis, 'orders' => (int)$n,
-      'net_sales' => pu_money(pu_cents($sub) - pu_cents($disc)), 'discount' => round((float)$disc, 2), 'delivery' => round((float)$ship, 2),
+      'net_sales' => pu_money(pu_cents($sub) - pu_cents($disc) - pu_cents($returns)), 'discount' => round((float)$disc, 2), 'delivery' => round((float)$ship, 2),
+      'returns' => round((float)$returns, 2),
       'revenue' => pu_money($revC),
       'cogs' => pu_money($cogsC),
       'unknown_lines' => (int)$unkLines, 'unknown_sales' => round((float)$unkSales, 2),
@@ -77,12 +81,14 @@ if (!function_exists('fi_pnl')) {
       $cur = strtotime('+1 month', $cur);
     }
     [$w, $p] = fi_order_where($range, $basis);
-    $st = $pdo->prepare("SELECT DATE_FORMAT(o.created_at,'%Y-%m') k, COUNT(*), COALESCE(SUM(o.total),0) FROM orders o WHERE $w GROUP BY k");
+    $netTotal = rp_returns_on($pdo) ? 'o.total - COALESCE(o.returned_amount,0)' : 'o.total';
+    $st = $pdo->prepare("SELECT DATE_FORMAT(o.created_at,'%Y-%m') k, COUNT(*), COALESCE(SUM($netTotal),0) FROM orders o WHERE $w GROUP BY k");
     $st->execute($p);
     foreach ($st->fetchAll(PDO::FETCH_NUM) as [$k, $n, $rev]) if (isset($months[$k])) { $months[$k]['orders'] = (int)$n; $months[$k]['revenue'] = round((float)$rev, 2); }
     $c = fi_cost_expr($pdo);
-    $st = $pdo->prepare("SELECT DATE_FORMAT(o.created_at,'%Y-%m') k, COALESCE(SUM(CASE WHEN $c IS NOT NULL THEN $c * oi.qty END),0)
-                         FROM order_items oi JOIN orders o ON o.id = oi.order_id WHERE $w GROUP BY k");
+    $rt = rp_ret_parts($pdo);
+    $st = $pdo->prepare("SELECT DATE_FORMAT(o.created_at,'%Y-%m') k, COALESCE(SUM(CASE WHEN $c IS NOT NULL THEN $c * oi.qty - {$rt['c']} END),0)
+                         FROM order_items oi {$rt['join']} JOIN orders o ON o.id = oi.order_id WHERE $w GROUP BY k");
     $st->execute($p);
     foreach ($st->fetchAll(PDO::FETCH_NUM) as [$k, $cg]) if (isset($months[$k])) $months[$k]['cogs'] = round((float)$cg, 2);
     try {
@@ -99,9 +105,10 @@ if (!function_exists('fi_pnl')) {
   function fi_profit_by_product(PDO $pdo, array $range, string $basis = 'all', int $limit = 10): array {
     [$w, $p] = fi_order_where($range, fi_basis($basis));
     $c = fi_cost_expr($pdo);
-    $st = $pdo->prepare("SELECT COALESCE(pr.name, CONCAT('পণ্য #', oi.product_id)) AS name, SUM(oi.qty) AS qty, SUM(oi.price*oi.qty) AS sales, SUM($c*oi.qty) AS cost
-                         FROM order_items oi JOIN orders o ON o.id = oi.order_id LEFT JOIN products pr ON pr.id = oi.product_id
-                         WHERE $w AND $c IS NOT NULL GROUP BY oi.product_id, pr.name ORDER BY (SUM(oi.price*oi.qty) - SUM($c*oi.qty)) DESC LIMIT " . max(1, min(100, $limit)));
+    $rt = rp_ret_parts($pdo);
+    $st = $pdo->prepare("SELECT COALESCE(pr.name, CONCAT('পণ্য #', oi.product_id)) AS name, SUM(oi.qty - {$rt['q']}) AS qty, SUM(oi.price*oi.qty - {$rt['g']}) AS sales, SUM($c*oi.qty - {$rt['c']}) AS cost
+                         FROM order_items oi {$rt['join']} JOIN orders o ON o.id = oi.order_id LEFT JOIN products pr ON pr.id = oi.product_id
+                         WHERE $w AND $c IS NOT NULL GROUP BY oi.product_id, pr.name ORDER BY (SUM(oi.price*oi.qty - {$rt['g']}) - SUM($c*oi.qty - {$rt['c']})) DESC LIMIT " . max(1, min(100, $limit)));
     $st->execute($p);
     return array_map(fn($r) => ['name' => $r['name'], 'qty' => (int)$r['qty'], 'sales' => round((float)$r['sales'], 2), 'cost' => round((float)$r['cost'], 2),
                                 'profit' => pu_money(pu_cents($r['sales']) - pu_cents($r['cost']))], $st->fetchAll(PDO::FETCH_ASSOC));
@@ -110,9 +117,10 @@ if (!function_exists('fi_pnl')) {
   function fi_profit_by_category(PDO $pdo, array $range, string $basis = 'all'): array {
     [$w, $p] = fi_order_where($range, fi_basis($basis));
     $c = fi_cost_expr($pdo);
-    $st = $pdo->prepare("SELECT COALESCE(ca.name,'ক্যাটেগরি নেই') AS name, SUM(oi.qty) AS qty, SUM(oi.price*oi.qty) AS sales, SUM($c*oi.qty) AS cost
-                         FROM order_items oi JOIN orders o ON o.id = oi.order_id LEFT JOIN products pr ON pr.id = oi.product_id LEFT JOIN categories ca ON ca.id = pr.category_id
-                         WHERE $w AND $c IS NOT NULL GROUP BY ca.id, ca.name ORDER BY (SUM(oi.price*oi.qty) - SUM($c*oi.qty)) DESC");
+    $rt = rp_ret_parts($pdo);
+    $st = $pdo->prepare("SELECT COALESCE(ca.name,'ক্যাটেগরি নেই') AS name, SUM(oi.qty - {$rt['q']}) AS qty, SUM(oi.price*oi.qty - {$rt['g']}) AS sales, SUM($c*oi.qty - {$rt['c']}) AS cost
+                         FROM order_items oi {$rt['join']} JOIN orders o ON o.id = oi.order_id LEFT JOIN products pr ON pr.id = oi.product_id LEFT JOIN categories ca ON ca.id = pr.category_id
+                         WHERE $w AND $c IS NOT NULL GROUP BY ca.id, ca.name ORDER BY (SUM(oi.price*oi.qty - {$rt['g']}) - SUM($c*oi.qty - {$rt['c']})) DESC");
     $st->execute($p);
     return array_map(fn($r) => ['name' => $r['name'], 'qty' => (int)$r['qty'], 'sales' => round((float)$r['sales'], 2), 'cost' => round((float)$r['cost'], 2),
                                 'profit' => pu_money(pu_cents($r['sales']) - pu_cents($r['cost']))], $st->fetchAll(PDO::FETCH_ASSOC));
@@ -127,15 +135,23 @@ if (!function_exists('fi_pnl')) {
     $ids = array_values(array_unique(array_map(fn($r) => (int)$r['id'], $rows)));
     if (!$ids) return [];
     $c = fi_cost_expr($pdo);
+    $rt = rp_ret_parts($pdo);
     $ph = implode(',', array_fill(0, count($ids), '?'));
-    $st = $pdo->prepare("SELECT oi.order_id, COALESCE(SUM(CASE WHEN $c IS NOT NULL THEN $c * oi.qty END),0), COALESCE(SUM($c IS NULL),0) FROM order_items oi WHERE oi.order_id IN ($ph) GROUP BY oi.order_id");
+    $st = $pdo->prepare("SELECT oi.order_id, COALESCE(SUM(CASE WHEN $c IS NOT NULL THEN $c * oi.qty - {$rt['c']} END),0), COALESCE(SUM($c IS NULL),0) FROM order_items oi {$rt['join']} WHERE oi.order_id IN ($ph) GROUP BY oi.order_id");
     $st->execute($ids);
     $agg = [];
     foreach ($st->fetchAll(PDO::FETCH_NUM) as [$oid, $cost, $unk]) $agg[(int)$oid] = ['cost' => round((float)$cost, 2), 'unknown' => (int)$unk];
+    $returned = [];
+    if (rp_returns_on($pdo)) {
+      $rq = $pdo->prepare("SELECT id, returned_amount FROM orders WHERE id IN ($ph)");
+      $rq->execute($ids);
+      foreach ($rq->fetchAll(PDO::FETCH_NUM) as [$oid, $ra]) $returned[(int)$oid] = (float)$ra;
+    }
     $out = [];
     foreach ($rows as $r) {
       $a = $agg[(int)$r['id']] ?? ['cost' => 0.0, 'unknown' => 1];
-      $out[(int)$r['id']] = ['cost' => $a['cost'], 'unknown' => $a['unknown'], 'profit' => $a['unknown'] > 0 ? null : pu_money(pu_cents($r['total']) - pu_cents($a['cost']))];
+      $net = pu_cents($r['total']) - pu_cents($returned[(int)$r['id']] ?? 0);
+      $out[(int)$r['id']] = ['cost' => $a['cost'], 'unknown' => $a['unknown'], 'returned' => round($returned[(int)$r['id']] ?? 0, 2), 'profit' => $a['unknown'] > 0 ? null : pu_money($net - pu_cents($a['cost']))];
     }
     return $out;
   }

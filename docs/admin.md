@@ -5,6 +5,7 @@
 - `admin/auth_functions.php`: `can()`, `gate()`. Role `Super Admin` bypasses all checks. `can()` returns false for an empty permission list even for Super Admin, so test sessions need at least one permission.
 - `admin/permission_labels.php` maps identifiers to Bangla label, icon and group. Group names must match sidebar groups exactly: Sales / Customers / Products & Catalog / Purchase & Accounts / Reports / Site Design / System. Menu names, table headers and `data-label` values are English. Labels must match sidebar menu names.
 - Messages use `manage_messages` (not `manage_pages`).
+- Sales → "Returns" (`returns.php`) uses `manage_orders`; the return form lives on `order_view.php` (see `docs/orders.md`).
 - Unread-message badge: `$navBadges` in `admin/header.php` (key = menu `href`). It is an `<em data-count>` shown by CSS, so menu link text stays unchanged.
 - `admin/security.php`, `admin/login_security.php`, `admin/backup.php`, `admin/unused_files.php` are Super Admin only.
 

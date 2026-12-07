@@ -175,14 +175,14 @@ require_once __DIR__.'/header.php';
 <div class="card"><div class="card-body p-0">
   <div class="table-responsive">
     <table class="table table-striped align-middle mb-0 ex-table" id="exTable">
-      <thead class="table-light"><tr><th>Date</th><th>Title</th><th>Category</th><th class="text-end">Qty</th><th>Note</th><th></th></tr></thead>
+      <thead class="table-light"><tr><th>Date</th><th>Title</th><th>Category</th><th class="text-end">Amount</th><th>Note</th><th></th></tr></thead>
       <tbody>
       <?php foreach ($rows as $r): ?>
         <tr data-id="<?php echo (int)$r['id']; ?>">
           <td data-label="Date"><?php echo h(date('d M Y', strtotime($r['expense_date']))); ?></td>
           <td data-label="Title" class="fw-semibold"><?php echo h($r['title']); ?></td>
           <td data-label="Category"><?php echo h($r['category'] ?? '—'); ?></td>
-          <td data-label="Qty" class="text-end"><?php echo money_bd($r['amount']); ?></td>
+          <td data-label="Amount" class="text-end"><?php echo money_bd($r['amount']); ?></td>
           <td data-label="Note" class="small text-muted"><?php echo h($r['note'] ?? ''); ?></td>
           <td class="text-end text-nowrap">
             <a class="btn btn-sm btn-outline-primary" href="expenses.php?<?php echo h(http_build_query(array_merge($keep, ['edit' => (int)$r['id']]))); ?>">Edit</a>

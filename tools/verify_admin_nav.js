@@ -33,7 +33,7 @@ function send(ws, id, method, params = {}) {
 
 const EXPECT = {
   main: ['Dashboard'],
-  sales: ['Orders', 'Payments', 'Delivery Charge', 'Courier'],
+  sales: ['Orders', 'Returns', 'Payments', 'Delivery Charge', 'Courier'],
   people: ['Customer List', 'Reviews', 'Messages'],
   catalog: ['Products', 'Quick Add Product', 'Categories'],
   accounts: ['Purchases', 'Suppliers', 'Expenses'],
@@ -44,7 +44,7 @@ const EXPECT = {
 const GROUP_LABELS = { sales: 'Sales', people: 'Customers', catalog: 'Products & Catalog', accounts: 'Purchase & Accounts', reports: 'Reports', site: 'Site Design', system: 'System' };
 const PAGE_GROUP = {
   'index.php': 'main', 'products.php': 'catalog', 'product_form.php': 'catalog', 'categories.php': 'catalog', 'product_add_for_mobile.php': 'catalog',
-  'orders.php': 'sales', 'payments.php': 'sales', 'delivery.php': 'sales', 'courier.php': 'sales',
+  'orders.php': 'sales', 'returns.php': 'sales', 'payments.php': 'sales', 'delivery.php': 'sales', 'courier.php': 'sales',
   'customers.php': 'people', 'reviews.php': 'people', 'messages.php': 'people',
   'purchases.php': 'accounts', 'purchase_form.php': 'accounts', 'suppliers.php': 'accounts', 'expenses.php': 'accounts',
   'report_orders.php': 'reports', 'report_profit.php': 'reports', 'report_purchases.php': 'reports', 'report_expenses.php': 'reports', 'stock_report.php': 'reports', 'page_views.php': 'reports',

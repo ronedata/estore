@@ -50,6 +50,17 @@ Files: `includes/ledger.php` (`lg_status_log`, `lg_pay_sync`), `admin/order_paym
 - No overpayment, no future date. POST + CSRF.
 - Receivable report `rp_receivable()` covers delivered orders. Revenue is not payment-based. Orders older than v19 have no payment records.
 
+## Customer returns and refunds
+Files: `includes/returns.php` (`cr_*`), `admin/order_return.php` (POST handler), "Customer Returns" card in `admin/order_view.php`, list page `admin/returns.php` · Permission: `manage_orders`
+- Only `delivered` orders can have returns. A reason (≥2 chars) is required (form field `required` + server check in `cr_create()`); the form suggests common reasons. Per line: qty up to what is left (sold − already returned) and a "Back to Stock" flag (good condition → stock +qty and ledger reason `return_customer`; damaged → no stock change, the cost stays a loss).
+- `orders.total` never changes. `orders.returned_amount` (value of returned goods) and `orders.refunded_amount` (money given back) are derived sums of `customer_returns` (`cr_resync()`).
+- Returned value per line = qty × price × (1 − order discount ÷ subtotal), so the order discount is shared proportionally. Delivery charge is never part of a return.
+- Net total = total − returned; net paid = received − refunded; due = net total − net paid (`lg_order_money()`). `payment_status` can be `refunded` (everything returned and settled).
+- Refund cap = money received beyond the net total after the return (`net_paid − net_total`); a refund can also be added later to the latest return ("Add Refund"). Methods: `cr_methods()`.
+- Deleting a return (`cr_delete()`) takes restocked goods out of stock again (never below 0, ledger reason `return_customer_undo`) and recomputes the order.
+- An order with returns cannot be cancelled (guard in `sync_order_stock_status()` and `order_edit.php`) and its items/quantities are locked in `order_edit.php`; address and notes stay editable.
+- Reports: revenue, net sales, COGS, receivable, category/product profit and per-order profit subtract returns (`rp_ret_parts()`); restocked returned goods reverse their cost, damaged ones do not. Customer-facing pages do not show returns yet.
+
 ## Courier (Steadfast) — built, off by default
 Files: `includes/steadfast.php` (`sf_*`), `admin/courier.php`, `admin/courier_action.php`, courier card in `admin/order_view.php`, lock in `admin/order_edit.php` · Permission: `manage_courier`
 - When disabled, keyless or columns missing (`sf_ready()` false), make no outbound call.

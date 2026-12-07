@@ -108,6 +108,7 @@ if ($created) {
 
     /* Mobile-friendly table */
     @media (max-width:576px){
+      .head{flex-wrap:wrap}
       .table thead{display:none}
       .table tbody tr{
         display:block;border:1px solid #e9ecef;border-radius:10px;margin-bottom:10px;padding:8px

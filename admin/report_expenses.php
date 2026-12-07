@@ -104,7 +104,7 @@ require_once __DIR__.'/header.php';
     <div class="card h-100"><div class="card-body p-0">
       <div class="p-3 pb-2"><h6 class="m-0">সবচেয়ে বড় ৫টি খরচ</h6></div>
       <div class="table-responsive"><table class="table table-striped mb-0" id="erTop">
-        <thead class="table-light"><tr><th>Date</th><th>Title</th><th>Category</th><th class="text-end">Qty</th></tr></thead>
+        <thead class="table-light"><tr><th>Date</th><th>Title</th><th>Category</th><th class="text-end">Amount</th></tr></thead>
         <tbody><?php foreach ($top as $r): ?><tr><td><?php echo h(date('d M Y', strtotime($r['expense_date']))); ?></td><td><?php echo h($r['title']); ?></td><td><?php echo h($r['category'] ?? '—'); ?></td><td class="text-end"><?php echo $money($r['amount']); ?></td></tr><?php endforeach; ?>
         <?php if (!$top): ?><tr><td colspan="4" class="text-center text-muted py-3">এই সময়ে কোনো খরচ নেই</td></tr><?php endif; ?></tbody>
       </table></div>
@@ -126,7 +126,7 @@ require_once __DIR__.'/header.php';
 <div class="card"><div class="card-body p-0">
   <div class="d-flex justify-content-between align-items-center p-3 pb-2"><h6 class="m-0">খরচের তালিকা</h6><span class="small text-muted" id="erCount"><?php echo $count; ?>টি<?php echo $count ? ' — পৃষ্ঠা ' . $page . '/' . $pages : ''; ?></span></div>
   <div class="table-responsive"><table class="table table-striped mb-0" id="erTable">
-    <thead class="table-light"><tr><th>Date</th><th>Title</th><th>Category</th><th class="text-end">Qty</th><th>Note</th></tr></thead>
+    <thead class="table-light"><tr><th>Date</th><th>Title</th><th>Category</th><th class="text-end">Amount</th><th>Note</th></tr></thead>
     <tbody><?php foreach ($rows as $r): ?><tr data-id="<?php echo (int)$r['id']; ?>"><td><?php echo h(date('d M Y', strtotime($r['expense_date']))); ?></td><td class="fw-semibold"><?php echo h($r['title']); ?></td><td><?php echo h($r['category'] ?? '—'); ?></td><td class="text-end"><?php echo $money($r['amount']); ?></td><td class="small text-muted"><?php echo h($r['note'] ?? ''); ?></td></tr><?php endforeach; ?>
     <?php if (!$rows): ?><tr><td colspan="5" class="text-center text-muted py-4">এই সময়ে কোনো খরচ নেই</td></tr><?php endif; ?></tbody>
   </table></div>

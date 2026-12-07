@@ -99,7 +99,7 @@ $methods = ['ক্যাশ', 'ব্যাংক', 'bKash', 'Nagad', 'চে�
     <div class="card h-100"><div class="card-body p-0">
       <div class="p-3 pb-2"><h6 class="m-0">পরিশোধের ইতিহাস</h6></div>
       <div class="table-responsive"><table class="table table-striped mb-0" id="pvPays">
-        <thead class="table-light"><tr><th>Date</th><th class="text-end">Qty</th><th>Method</th><th>Note</th><th></th></tr></thead>
+        <thead class="table-light"><tr><th>Date</th><th class="text-end">Amount</th><th>Method</th><th>Note</th><th></th></tr></thead>
         <tbody>
         <?php foreach ($pays as $y): ?>
           <tr data-id="<?php echo (int)$y['id']; ?>"><td><?php echo h(date('d M Y', strtotime($y['paid_date']))); ?></td><td class="text-end"><?php echo $money2($y['amount']); ?></td><td><?php echo h($y['method'] ?? '—'); ?></td><td class="small text-muted"><?php echo h($y['note'] ?? ''); ?></td>

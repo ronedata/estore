@@ -6,6 +6,7 @@ require_once __DIR__.'/../includes/order_discount.php';
 require_once __DIR__.'/../includes/costs.php';
 require_once __DIR__.'/../includes/steadfast.php';
 require_once __DIR__.'/../includes/asset_url.php';
+require_once __DIR__.'/../includes/returns.php';
 require_once __DIR__ . '/auth.php';
 if (session_status() !== PHP_SESSION_ACTIVE) session_start();
 gate('manage_orders');
@@ -98,6 +99,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['save']) || isset($_P
   $totalItems        = count($remainingItemIds) + count($newQtyPosted);
 
   if ($totalItems < 1) $err = 'অর্ডার সেভ করার জন্য অন্তত একটি আইটেম থাকতে হবে।';
+
+  if ($err === '' && cr_ready($pdo) && cr_has_returns($pdo, $id)) {
+    $curQty = []; foreach ($items as $itRow) $curQty[(int)$itRow['id']] = (int)$itRow['qty'];
+    $itemsChanged = !empty($removedItemIds) || array_filter(is_array($newQtyPosted) ? $newQtyPosted : [], fn($q) => (int)$q > 0);
+    if (!$itemsChanged && is_array($qtyPosted)) foreach ($qtyPosted as $oiId => $q) { if (max(1, (int)$q) !== ($curQty[(int)$oiId] ?? max(1, (int)$q))) { $itemsChanged = true; break; } }
+    if ($status === 'cancelled') $err = 'এই অর্ডারে গ্রাহক ফেরত আছে, তাই বাতিল করা যায় না। আগে ফেরত বাতিল করুন।';
+    elseif ($itemsChanged) $err = 'এই অর্ডারে গ্রাহক ফেরত আছে, তাই পণ্য বা পরিমাণ বদলানো যাবে না।';
+  }
 
   if ($err === '' && sf_order_sent($o) && ($lockedCh = sf_locked_changes($pdo, $o, $_POST))) {
     $err = 'অর্ডারটি কুরিয়ারে পাঠানো হয়েছে, তাই এগুলো বদলানো যাবে না: ' . implode(', ', $lockedCh);

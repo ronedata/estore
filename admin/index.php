@@ -7,6 +7,7 @@ gate('view_dashboard'); // <-- পারমিশন চেক
 require_once __DIR__.'/header.php';
 $pdo = get_pdo();
 require_once __DIR__.'/../includes/reports.php';
+require_once __DIR__.'/../includes/purchases.php';
 
 /* ---- Fallback helpers (if not loaded globally) ---- */
 if (!function_exists('h')) {

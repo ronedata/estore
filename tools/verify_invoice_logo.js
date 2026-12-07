@@ -30,7 +30,8 @@ const sql = (q) => execFileSync('mysql', ['-uroot', '-N', '--default-character-s
 
   try {
     console.log('\n=== লোগো থাকলে ===');
-    sql("UPDATE settings SET value='/uploads/site_logo/store_logo_1760000969.png' WHERE `key`='store_logo'");
+    const logoFile = require('fs').readdirSync(require('path').join(ROOT, 'uploads', 'site_logo')).find((f) => /^store_logo_.*\.(png|jpe?g|webp)$/i.test(f));
+    sql(`UPDATE settings SET value='/uploads/site_logo/${logoFile}' WHERE \`key\`='store_logo'`);
     let r = await page();
     const m = r.html.match(/<img src="([^"]+)"[^>]*class="store-logo"/);
     r.status === 200 ? ok('ইনভয়েস খোলে (২০০)') : bad('status ' + r.status);

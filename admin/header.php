@@ -211,6 +211,7 @@ function render_pagination(int $current_page, int $total_pages, array $params = 
         ]],
         ['key' => 'sales', 'label' => 'Sales', 'icon' => 'fa-cart-shopping', 'items' => [
           ['can' => 'manage_orders', 'files' => ['orders.php','order_view.php','order_print.php','order_edit.php','order_payment.php'], 'href' => 'orders.php', 'icon' => 'fa-list-check', 'label' => 'Orders'],
+          ['can' => 'manage_orders', 'files' => ['returns.php'], 'href' => 'returns.php', 'icon' => 'fa-rotate-left', 'label' => 'Returns'],
           ['can' => 'payments', 'files' => ['payments.php'], 'href' => 'payments.php', 'icon' => 'fa-credit-card', 'label' => 'Payments'],
           ['can' => 'manage_delivery', 'files' => ['delivery.php'], 'href' => 'delivery.php', 'icon' => 'fa-location-dot', 'label' => 'Delivery Charge'],
           ['can' => 'manage_courier', 'files' => ['courier.php'], 'href' => 'courier.php', 'icon' => 'fa-truck-fast', 'label' => 'Courier'],
