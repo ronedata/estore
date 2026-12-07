@@ -77,6 +77,15 @@ if (!function_exists('cr_create')) {
     return $out;
   }
 
+  /** ফেরতের অবস্থা: null (ফেরত নেই) | 'partial' (কিছু পণ্য ফেরত) | 'full' (সব পণ্য ফেরত) */
+  function cr_return_state(PDO $pdo, int $orderId): ?string {
+    if (!cr_has_returns($pdo, $orderId)) return null;
+    $items = cr_items($pdo, $orderId);
+    if (!$items) return 'partial';
+    foreach ($items as $it) if ($it['remaining'] > 0) return 'partial';
+    return 'full';
+  }
+
   function cr_has_returns(PDO $pdo, int $orderId): bool {
     try {
       $st = $pdo->prepare("SELECT 1 FROM customer_returns WHERE order_id=? LIMIT 1");

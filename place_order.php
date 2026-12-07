@@ -5,6 +5,7 @@ require_once __DIR__.'/includes/ledger.php';
 require_once __DIR__.'/includes/delivery.php';
 require_once __DIR__.'/includes/order_access.php';
 require_once __DIR__.'/includes/costs.php';
+require_once __DIR__.'/includes/coupons.php';
 $pdo = get_pdo();
 
 if (session_status() !== PHP_SESSION_ACTIVE) session_start();
@@ -130,6 +131,8 @@ $shipping_fee      = (float)$quote['fee'];
 $shipping_area     = $quote['area'];
 $shipping_district = $district ? (string)$district['name_bn'] : null;
 
+$couponIn = ps('coupon_code');
+$discount = 0.0; $couponRow = null;
 $total = $subtotal + $shipping_fee;
 
 /* ===============================
@@ -183,6 +186,18 @@ try {
     }
   }
 
+  /* ---- কুপন: লক করে সার্ভারে আবার যাচাই (ক্লায়েন্টের ছাড় বিশ্বাস করা হয় না) ---- */
+  if (trim($couponIn) !== '') {
+    $ev = cp_evaluate($pdo, $couponIn, $subtotal, $mobile_local, null, true);
+    if (!$ev['ok']) {
+      $pdo->rollBack();
+      $_SESSION['flash_error'] = 'কুপন প্রযোজ্য নয়: ' . $ev['msg'] . ' কুপন সরিয়ে আবার চেষ্টা করুন।';
+      header('Location: checkout.php'); exit;
+    }
+    $discount = $ev['discount']; $couponRow = $ev['coupon'];
+    $total = max(0.0, round($subtotal - $discount + $shipping_fee, 2));
+  }
+
   // orders টেবিলে created_at (DATETIME / TIMESTAMP) কলামে ডিফল্ট CURRENT_TIMESTAMP থাকায় এখানে তা দেওয়ার প্রয়োজন নেই।
   // না থাকলে created_at অংশটি ড্রপ/কমেন্ট করুন।
   /* লগইন করা কাস্টমার হলে customer_id লিংক করে রাখি — dashboard-এ অর্ডার দেখাতে দরকার */
@@ -197,13 +212,16 @@ try {
   }
 
   $ins = $pdo->prepare("INSERT INTO orders
-    (customer_name, mobile, address, shipping_area, shipping_district, shipping_fee, subtotal, total, payment_method, note, customer_id, public_token)
-    VALUES (?,?,?,?,?,?,?,?,?,?,?,?)");
+    (customer_name, mobile, address, shipping_area, shipping_district, shipping_fee, subtotal, discount, discount_note, discount_by, coupon_code, total, payment_method, note, customer_id, public_token)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
   $public_token = oa_new_token();
   // mobile হিসেবে লোকাল 01… ফরম্যাট সেভ করছি
-  $ins->execute([$name, $mobile_local, $address, $shipping_area, $shipping_district, $shipping_fee, $subtotal, $total, $payment_method, $note, $customer_id, $public_token]);
+  $ins->execute([$name, $mobile_local, $address, $shipping_area, $shipping_district, $shipping_fee, $subtotal,
+                 $discount, $couponRow ? 'কুপন: ' . $couponRow['code'] : null, $couponRow ? 'coupon' : null, $couponRow ? $couponRow['code'] : null,
+                 $total, $payment_method, $note, $customer_id, $public_token]);
 
   $order_id = (int)$pdo->lastInsertId();
+  if ($couponRow) cp_redeem($pdo, (int)$couponRow['id'], $order_id, $mobile_local, $discount);
   $code = 'ORD' . str_pad((string)$order_id, 7, '0', STR_PAD_LEFT);
   $pdo->prepare("UPDATE orders SET order_code=? WHERE id=?")->execute([$code, $order_id]);
 

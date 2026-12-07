@@ -2,6 +2,7 @@
 // product_details.php — product page with gallery, sku, stock, rating, reviews
 require_once __DIR__.'/includes/config.php';
 require_once __DIR__.'/includes/functions.php';
+require_once __DIR__.'/includes/reviews.php';
 
 $pdo = get_pdo();
 $id  = safe_int($_GET['id'] ?? null, 0);
@@ -62,13 +63,14 @@ try {
 } catch (Throwable $e) {}
 
 /* ---------- Rating & sold (delivered orders) ---------- */
-$avgRating = 0; $ratingCount = 0;
+$avgRating = 0; $ratingCount = 0; $reviewCount = 0;
 try {
-  $rs = $pdo->prepare("SELECT AVG(rating) avg_r, COUNT(*) cnt FROM product_reviews WHERE product_id=? AND status='approved'");
+  $rs = $pdo->prepare("SELECT AVG(NULLIF(rating,0)) avg_r, COUNT(NULLIF(rating,0)) cnt, COUNT(*) total FROM product_reviews WHERE product_id=? AND status='approved'");
   $rs->execute([$pid]);
   $row = $rs->fetch();
   $avgRating   = $row ? round((float)$row['avg_r'], 1) : 0;
   $ratingCount = $row ? (int)$row['cnt'] : 0;
+  $reviewCount = $row ? (int)$row['total'] : 0;
 } catch (Throwable $e) {}
 
 $soldCount = (int)($p['sold_count'] ?? 0);
@@ -90,6 +92,7 @@ try {
 
 /* ---------- Can this user review? ---------- */
 $canReview   = false;
+$autoApproveReviews = rv_auto_approve($pdo);
 $reviewNote  = '';
 $alreadyReviewed = false;
 $myCustomerId = (int)($_SESSION['customer_id'] ?? 0);
@@ -282,7 +285,7 @@ include __DIR__.'/includes/partials_header.php';
     <?php if (!empty($p['specifications'])): ?>
       <button type="button" data-tab="spec" role="tab">স্পেসিফিকেশন</button>
     <?php endif; ?>
-    <button type="button" data-tab="reviews" role="tab">রিভিউ (<?php echo $ratingCount; ?>)</button>
+    <button type="button" data-tab="reviews" role="tab">রিভিউ (<?php echo $reviewCount; ?>)</button>
   </div>
 
   <div class="pd-tab-panel" id="tab-desc">
@@ -324,7 +327,7 @@ include __DIR__.'/includes/partials_header.php';
       </div>
     <?php endif; ?>
 
-    <h3 style="font-size:.95rem;font-weight:800;margin-bottom:12px">কাস্টমার রিভিউ (<?php echo $ratingCount; ?>)</h3>
+    <h3 style="font-size:.95rem;font-weight:800;margin-bottom:12px">কাস্টমার রিভিউ (<?php echo $reviewCount; ?>)</h3>
 
     <?php if (!$reviews): ?>
       <div class="notice">এখনো কোনো রিভিউ নেই। প্রথম রিভিউটি আপনিই দিন!</div>
@@ -332,14 +335,17 @@ include __DIR__.'/includes/partials_header.php';
       <?php foreach ($reviews as $r): ?>
         <div class="review-card">
           <div class="review-head">
-            <span class="review-stars"><?php echo str_repeat('★', (int)$r['rating']) . str_repeat('☆', 5 - (int)$r['rating']); ?></span>
-            <strong style="font-size:.85rem"><?php echo h($r['name']); ?></strong>
+            <?php if ((int)$r['rating'] > 0): ?><span class="review-stars"><?php echo str_repeat('★', (int)$r['rating']) . str_repeat('☆', 5 - (int)$r['rating']); ?></span><?php endif; ?>
+            <strong style="font-size:.85rem"><?php echo h(rv_mask_name($r['name'])); ?></strong>
             <span class="review-date"><?php echo date('d M, Y', strtotime($r['created_at'])); ?></span>
           </div>
-          <div class="review-body"><?php echo nl2br(h($r['comment'])); ?></div>
-          <?php if (!empty($r['image'])): ?>
-            <img src="<?php echo h($r['image']); ?>" alt="" style="max-height:100px;border-radius:8px;margin-top:8px" loading="lazy"
-                 onerror="this.onerror=null;this.src='<?php echo h(img_fallback_url()); ?>'">
+          <?php if (trim((string)$r['comment']) !== ''): ?><div class="review-body"><?php echo nl2br(h($r['comment'])); ?></div><?php endif; ?>
+          <?php $rvImgs = rv_images($r['image'] ?? ''); if ($rvImgs): ?>
+            <div class="rv-photos">
+              <?php foreach ($rvImgs as $rvp): ?>
+                <a href="<?php echo h(rv_image_url($rvp)); ?>" target="_blank" rel="noopener"><img src="<?php echo h(rv_image_url($rvp)); ?>" alt="" loading="lazy" onerror="this.onerror=null;this.src='<?php echo h(img_fallback_url()); ?>'"></a>
+              <?php endforeach; ?>
+            </div>
           <?php endif; ?>
         </div>
       <?php endforeach; ?>
@@ -352,36 +358,96 @@ include __DIR__.'/includes/partials_header.php';
           <input type="hidden" name="csrf" value="<?php echo h($_SESSION['csrf'] ?? ''); ?>">
           <input type="hidden" name="product_id" value="<?php echo $pid; ?>">
 
+          <div class="help" style="margin-bottom:10px">রেটিং, লেখা বা ছবি — যেকোনো একটি দিলেই হবে। আপনার নাম সাইটে ঢাকা অবস্থায় (যেমন <strong>R***</strong>) দেখাবে।</div>
+
           <div class="field">
-            <label>আপনার রেটিং</label>
+            <label>আপনার রেটিং (ঐচ্ছিক)</label>
             <div class="star-input">
               <?php for ($s = 5; $s >= 1; $s--): ?>
-                <input type="radio" name="rating" id="star<?php echo $s; ?>" value="<?php echo $s; ?>" <?php echo $s===5?'checked':''; ?>>
+                <input type="radio" name="rating" id="star<?php echo $s; ?>" value="<?php echo $s; ?>">
                 <label for="star<?php echo $s; ?>" title="<?php echo $s; ?> স্টার">★</label>
               <?php endfor; ?>
             </div>
+            <button type="button" id="rvClearRating" class="help" style="background:none;border:0;padding:0;cursor:pointer;text-decoration:underline">রেটিং বাদ দিন</button>
           </div>
 
           <div class="field">
-            <label for="rvName">আপনার নাম *</label>
-            <input id="rvName" name="name" required maxlength="120"
-                   value="<?php echo h($_SESSION['customer_name'] ?? ''); ?>">
+            <label for="rvComment">আপনার রিভিউ (ঐচ্ছিক)</label>
+            <textarea id="rvComment" name="comment" rows="4" maxlength="2000"></textarea>
           </div>
 
           <div class="field">
-            <label for="rvComment">আপনার রিভিউ *</label>
-            <textarea id="rvComment" name="comment" rows="4" required maxlength="2000"></textarea>
-          </div>
-
-          <div class="field">
-            <label for="rvImage">ছবি (ঐচ্ছিক)</label>
-            <input id="rvImage" type="file" name="image" accept="image/jpeg,image/png,image/webp">
-            <div class="help">সর্বোচ্চ 2MB · JPG/PNG/WEBP</div>
+            <label>ছবি (ঐচ্ছিক)</label>
+            <label class="rv-drop" id="rvDrop" for="rvImage">
+              <span class="rv-ic"><i class="fa-solid fa-camera"></i></span>
+              <span><strong>ছবি যোগ করুন</strong><small>সর্বোচ্চ 3টি ছবি · প্রতিটি 1MB এর মধ্যে · JPG, PNG, WEBP</small></span>
+              <input id="rvImage" type="file" name="images[]" accept="image/jpeg,image/png,image/webp" multiple>
+            </label>
+            <div class="rv-thumbs" id="rvThumbs"></div>
+            <div class="rv-count" id="rvCount"></div>
           </div>
 
           <button class="btn-pill" type="submit"><i class="fa-solid fa-paper-plane"></i> রিভিউ জমা দিন</button>
-          <div class="help" style="margin-top:8px">রিভিউ অ্যাডমিন অনুমোদনের পর সাইটে দেখা যাবে।</div>
+          <div class="err help" id="rvErr" role="alert" style="display:none;color:#dc2626;font-weight:600;margin-top:8px"></div>
+          <div class="help" style="margin-top:8px"><?php echo $autoApproveReviews ? 'রিভিউ জমা দিলেই সাইটে প্রকাশিত হবে।' : 'রিভিউ অ্যাডমিন অনুমোদনের পর সাইটে দেখা যাবে।'; ?></div>
         </form>
+        <script>
+        (function(){
+          var f = document.getElementById('reviewForm'); if (!f) return;
+          var err = document.getElementById('rvErr');
+          document.getElementById('rvClearRating').addEventListener('click', function(){
+            f.querySelectorAll('input[name=rating]').forEach(function(r){ r.checked = false; });
+          });
+          var inp = document.getElementById('rvImage'), drop = document.getElementById('rvDrop'), thumbs = document.getElementById('rvThumbs'), cnt = document.getElementById('rvCount');
+          var MAX = 3, LIMIT = 1048576, picked = [];
+          function showErr(m){ err.textContent = m; err.style.display = m ? 'block' : 'none'; }
+          function sync(){
+            var dt = new DataTransfer(); picked.forEach(function(p){ dt.items.add(p.file); }); inp.files = dt.files;
+            thumbs.innerHTML = '';
+            picked.forEach(function(p, i){
+              var d = document.createElement('div'); d.className = 'rv-thumb';
+              var im = document.createElement('img'); im.src = p.url; im.alt = '';
+              var b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', 'ছবি সরান'); b.innerHTML = '&times;';
+              b.addEventListener('click', function(){ URL.revokeObjectURL(p.url); picked.splice(i, 1); sync(); showErr(''); });
+              d.appendChild(im); d.appendChild(b); thumbs.appendChild(d);
+            });
+            drop.classList.toggle('full', picked.length >= MAX);
+            cnt.textContent = picked.length ? (picked.length + '/' + MAX + 'টি ছবি বাছা হয়েছে') : '';
+          }
+          function shrink(file){
+            return new Promise(function(res){
+              if (file.size <= LIMIT * 0.8 || !window.createImageBitmap) return res(file);
+              createImageBitmap(file).then(function(bm){
+                var sc = Math.min(1, 1600 / Math.max(bm.width, bm.height)), c = document.createElement('canvas');
+                c.width = Math.round(bm.width * sc); c.height = Math.round(bm.height * sc);
+                var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(bm, 0, 0, c.width, c.height);
+                c.toBlob(function(bl){ res(bl && bl.size < file.size ? new File([bl], file.name.replace(/\.[^.]+$/, '') + '.jpg', {type: 'image/jpeg'}) : file); }, 'image/jpeg', 0.82);
+              }).catch(function(){ res(file); });
+            });
+          }
+          inp.addEventListener('change', function(){
+            var files = Array.prototype.slice.call(inp.files || []), msg = '';
+            inp.value = '';
+            var jobs = files.map(function(fl){
+              if (!/^image\/(jpeg|png|webp)$/.test(fl.type)) { msg = 'শুধু JPG, PNG বা WEBP ছবি দেওয়া যাবে।'; return null; }
+              if (picked.length >= MAX) { msg = 'সর্বোচ্চ ' + MAX + 'টি ছবি দেওয়া যাবে।'; return null; }
+              picked.push(null); var idx = picked.length - 1;
+              return shrink(fl).then(function(out){ picked[idx] = out; });
+            }).filter(Boolean);
+            Promise.all(jobs).then(function(){
+              picked = picked.filter(Boolean).map(function(x){ return x.file ? x : {file: x, url: URL.createObjectURL(x)}; });
+              var big = picked.filter(function(p){ return p.file.size > LIMIT; });
+              if (big.length) { msg = 'ছবি 1MB-এর বেশি — ছোট ছবি দিন।'; picked = picked.filter(function(p){ return p.file.size <= LIMIT; }); }
+              sync(); showErr(msg);
+            });
+          });
+          f.addEventListener('submit', function(e){
+            var has = f.querySelector('input[name=rating]:checked') || f.comment.value.trim() !== '' || (f.querySelector('#rvImage').files && f.querySelector('#rvImage').files.length);
+            if (!has) { e.preventDefault(); err.textContent = 'রেটিং, লেখা বা ছবি — অন্তত একটি দিন।'; err.style.display = 'block'; }
+            else err.style.display = 'none';
+          });
+        })();
+        </script>
       <?php else: ?>
         <div class="notice"><?php echo $reviewNote; ?></div>
       <?php endif; ?>

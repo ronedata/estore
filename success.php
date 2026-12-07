@@ -16,7 +16,7 @@ foreach (dl_all($pdo) as $dlRow) { if ($dlRow['name_en'] === 'Dhaka') { $ship_dh
 
 /* ========== BN helpers ========== */
 function bn_digits($s){
-  return strtr((string)$s, ['0'=>'০','1'=>'১','2'=>'২','3'=>'৩','4'=>'৪','5'=>'৫','6'=>'৬','7'=>'৭','8'=>'৮','9'=>'৯', ','=>'٬']);
+  return (string)$s;
 }
 function bn_money($n){
   $n = round((float)$n);
@@ -71,6 +71,9 @@ if ($subtotal === null && $grand_total > 0) {
 }
 $subtotal = (float)$subtotal;
 if ($grand_total <= 0) $grand_total = $subtotal + $ship_fee;
+
+$discount = (float)($o['discount'] ?? 0);
+$discLabel = ($discount > 0 && !empty($o['coupon_code']) && ($o['discount_by'] ?? '') === 'coupon') ? 'কুপন (' . $o['coupon_code'] . ')' : 'ডিসকাউন্ট';
 
 [$status_text, $status_class] = status_view($o['status'] ?? '');
 
@@ -191,6 +194,7 @@ include __DIR__.'/includes/partials_header.php';
             </div>
             <div class="summary-row"><span>সাবটোটাল</span> <span><?php echo bn_money($subtotal); ?></span></div>
             <div class="summary-row"><span>ডেলিভারি চার্জ<?php echo trim((string)($o['shipping_district'] ?? '')) !== '' ? ' ('.h($o['shipping_district']).')' : ''; ?></span> <span><?php echo bn_money($ship_fee); ?></span></div>
+            <?php if ($discount > 0): ?><div class="summary-row" id="sumDiscount"><span><?php echo h($discLabel); ?></span> <span style="color:#15803d">&minus;<?php echo bn_money($discount); ?></span></div><?php endif; ?>
             <div class="summary-row total"><span>সর্বমোট</span> <span><?php echo bn_money($grand_total); ?></span></div>
           </div>
         </div>

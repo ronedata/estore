@@ -2,6 +2,8 @@
 // admin/header.php
 require_once __DIR__.'/../includes/config.php';
 require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/../includes/order_alerts.php';
+require_once __DIR__ . '/../includes/asset_url.php';
 if (session_status() !== PHP_SESSION_ACTIVE) session_start();
 
 /* Fallback esc helper (যদি গ্লোবালি সংজ্ঞায়িত না থাকে) */
@@ -149,6 +151,31 @@ function render_pagination(int $current_page, int $total_pages, array $params = 
     .navy .nav-group.has-active > .nav-group-toggle{ color:#fff; }
     .navy .nav-badge{ margin-left:auto; min-width:20px; padding:2px 6px; border-radius:999px; background:#ef4444; color:#fff; font-size:.7rem; font-weight:700; line-height:1.3; text-align:center; font-style:normal; }
     .navy .nav-badge::after{ content:attr(data-count); }
+    .na-bell{ position:relative; border:0; background:transparent; color:#cbd5e1; font-size:1.1rem; width:38px; height:38px; border-radius:10px; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; }
+    .na-bell:hover,.na-bell[aria-expanded="true"]{ background:var(--sidebar-hover); color:#fff; }
+    .na-count{ position:absolute; top:1px; right:-1px; min-width:18px; padding:1px 5px; border-radius:999px; background:#ef4444; color:#fff; font-size:.68rem; font-weight:700; line-height:1.3; text-align:center; }
+    .na-count[hidden]{ display:none; }
+    .sidebar .na-bell-side{ position:absolute; top:12px; right:10px; }
+    .sidebar .brand{ padding-right:44px; }
+    .na-panel{ position:fixed; z-index:1060; display:none; width:min(360px,calc(100vw - 24px)); background:#fff; color:#0f172a; border-radius:14px; box-shadow:0 18px 44px -10px rgba(15,23,42,.35),0 6px 14px -6px rgba(15,23,42,.2); border:1px solid #e2e8f0; }
+    .na-panel.show{ display:block; }
+    .na-head{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 14px; border-bottom:1px solid #eef2f7; font-weight:700; }
+    .na-head label{ font-weight:500; font-size:.78rem; color:#64748b; display:flex; align-items:center; gap:6px; margin:0; cursor:pointer; }
+    .na-list{ max-height:min(360px,55vh); overflow-y:auto; }
+    .na-item{ display:block; padding:9px 14px; text-decoration:none; color:inherit; border-bottom:1px solid #f1f5f9; }
+    .na-item:hover{ background:#f8fafc; }
+    .na-line{ display:flex; justify-content:space-between; gap:10px; }
+    .na-total{ font-weight:700; color:#0369a1; white-space:nowrap; }
+    .na-sub{ display:block; font-size:.78rem; color:#64748b; overflow-wrap:anywhere; }
+    .na-empty{ padding:16px 14px; text-align:center; color:#94a3b8; font-size:.85rem; }
+    .na-foot{ display:flex; gap:8px; padding:10px 14px; }
+    .na-foot .btn{ flex:1; }
+    .na-toast{ position:fixed; right:16px; bottom:16px; z-index:1070; display:none; align-items:flex-start; gap:10px; max-width:min(340px,calc(100vw - 32px)); padding:12px 14px; border-radius:14px; background:#0f172a; color:#fff; box-shadow:0 14px 34px -8px rgba(0,0,0,.45); }
+    .na-toast.show{ display:flex; }
+    .na-toast .fa-bell{ color:#fbbf24; margin-top:3px; }
+    .na-toast .na-sub{ color:#cbd5e1; }
+    .na-toast a{ color:#7dd3fc; font-size:.85rem; }
+    .na-toast button{ border:0; background:transparent; color:#94a3b8; font-size:1.2rem; line-height:1; margin-left:auto; cursor:pointer; }
     .navy .nav-group.open > .nav-group-toggle .nav-badge{ display:none; }
     .navy .nav-group-body{ padding-left:6px; border-left:1px solid rgba(148,163,184,.25); margin-left:18px; }
     .navy .nav-group-body a{ padding:8px 10px; margin-bottom:3px; font-weight:500; font-size:.92rem; }
@@ -177,6 +204,12 @@ function render_pagination(int $current_page, int $total_pages, array $params = 
 </head>
 <body>
 
+<?php
+$naOn = can('manage_orders');
+$naCount = $naOn ? na_unseen_count(get_pdo()) : 0;
+$naLatest = $naOn ? na_latest_id(get_pdo()) : 0;
+$naUrl = BASE_URL . '/admin/new_orders.php';
+?>
 <!-- Topbar (mobile) -->
 <div class="topbar d-lg-none">
   <button class="btn-nav" id="btnSidebarToggle" aria-label="Toggle menu">
@@ -187,6 +220,7 @@ function render_pagination(int $current_page, int $total_pages, array $params = 
     <span>Admin Panel</span>
   </div>
   <div class="ms-auto small d-flex align-items-center gap-2">
+    <?php if ($naOn): ?><button type="button" class="na-bell na-bell-top" aria-label="নতুন অর্ডার" aria-expanded="false" data-url="<?php echo h($naUrl); ?>" data-csrf="<?php echo h(csrf_token()); ?>" data-count="<?php echo (int)$naCount; ?>" data-latest="<?php echo (int)$naLatest; ?>" data-orders="<?php echo h(BASE_URL); ?>/admin/orders.php"><i class="fa-solid fa-bell"></i><span class="na-count"<?php echo $naCount > 0 ? '' : ' hidden'; ?>><?php echo $naCount > 99 ? '99+' : (int)$naCount; ?></span></button><?php endif; ?>
     <i class="fa-regular fa-user"></i>
     <span><?php echo h($_SESSION['admin_username'] ?? ''); ?></span>
   </div>
@@ -199,6 +233,7 @@ function render_pagination(int $current_page, int $total_pages, array $params = 
       <i class="fa-solid fa-star"></i>
       <span id="adminBrandName"><?php echo h(admin_store_name()); ?></span>
     </a>
+    <?php if ($naOn): ?><button type="button" class="na-bell na-bell-side" id="naBell" aria-label="নতুন অর্ডার" aria-expanded="false" data-url="<?php echo h($naUrl); ?>" data-csrf="<?php echo h(csrf_token()); ?>" data-count="<?php echo (int)$naCount; ?>" data-latest="<?php echo (int)$naLatest; ?>" data-orders="<?php echo h(BASE_URL); ?>/admin/orders.php"><i class="fa-solid fa-bell"></i><span class="na-count"<?php echo $naCount > 0 ? '' : ' hidden'; ?>><?php echo $naCount > 99 ? '99+' : (int)$naCount; ?></span></button><?php endif; ?>
 
     <nav class="navy" id="adminNav">
       <?php
@@ -212,6 +247,7 @@ function render_pagination(int $current_page, int $total_pages, array $params = 
         ['key' => 'sales', 'label' => 'Sales', 'icon' => 'fa-cart-shopping', 'items' => [
           ['can' => 'manage_orders', 'files' => ['orders.php','order_view.php','order_print.php','order_edit.php','order_payment.php'], 'href' => 'orders.php', 'icon' => 'fa-list-check', 'label' => 'Orders'],
           ['can' => 'manage_orders', 'files' => ['returns.php'], 'href' => 'returns.php', 'icon' => 'fa-rotate-left', 'label' => 'Returns'],
+          ['can' => 'manage_orders', 'files' => ['coupons.php'], 'href' => 'coupons.php', 'icon' => 'fa-ticket', 'label' => 'Coupons'],
           ['can' => 'payments', 'files' => ['payments.php'], 'href' => 'payments.php', 'icon' => 'fa-credit-card', 'label' => 'Payments'],
           ['can' => 'manage_delivery', 'files' => ['delivery.php'], 'href' => 'delivery.php', 'icon' => 'fa-location-dot', 'label' => 'Delivery Charge'],
           ['can' => 'manage_courier', 'files' => ['courier.php'], 'href' => 'courier.php', 'icon' => 'fa-truck-fast', 'label' => 'Courier'],
@@ -253,6 +289,7 @@ function render_pagination(int $current_page, int $total_pages, array $params = 
         ]],
       ];
       $navBadges = [];
+      if ($naOn && $naCount > 0) $navBadges['orders.php'] = $naCount;
       if (can('manage_messages')) {
         try { $navBadges['messages.php'] = (int)get_pdo()->query("SELECT COUNT(*) FROM contact_messages WHERE is_read=0")->fetchColumn(); }
         catch (Throwable $e) {}
@@ -325,6 +362,15 @@ function render_pagination(int $current_page, int $total_pages, array $params = 
     });
   })();
   </script>
+
+  <?php if ($naOn): ?>
+  <div class="na-panel" id="naPanel" role="dialog" aria-label="নতুন অর্ডার">
+    <div class="na-head"><span>নতুন অর্ডার</span><label><input type="checkbox" class="na-sound"> শব্দ</label></div>
+    <div class="na-list"></div>
+    <div class="na-foot"><button type="button" class="btn btn-sm btn-outline-secondary na-mark">Mark all seen</button><a class="btn btn-sm btn-primary" href="<?php echo h(BASE_URL); ?>/admin/orders.php">All Orders</a></div>
+  </div>
+  <script src="<?php echo h(asset_url('/assets/js/admin-alerts.js')); ?>" defer></script>
+  <?php endif; ?>
 
   <!-- Backdrop for mobile -->
   <div id="sidebarBackdrop" class="backdrop d-lg-none"></div>

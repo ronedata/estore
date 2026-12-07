@@ -8,7 +8,7 @@ Files: `includes/config.php` (local), `includes/live.config.php` (live), `includ
 - Both config files have identical code; only the DB block differs. Change both together. `live.config.php` has mixed CRLF/LF line endings, so scripted edits should use single-line anchors.
 
 ## Auto-migrations
-Each config file ends by running a chain of idempotent migrators (v2–v20). Each runs once and records `settings.schema_vN_at`. `ensure_estore_schema_vN($pdo, true)` forces a re-run.
+Each config file ends by running a chain of idempotent migrators (v2–v22). Each runs once and records `settings.schema_vN_at`. `ensure_estore_schema_vN($pdo, true)` forces a re-run.
 
 | Version | Adds |
 |---|---|
@@ -31,6 +31,8 @@ Each config file ends by running a chain of idempotent migrators (v2–v20). Eac
 | v18 | permission `manage_messages` |
 | v19 | `customer_login_attempts`, `customer_password_resets` (hash only), `public_throttle`, `stock_movements`, `order_status_history`, `order_payments`, `orders.paid_amount/paid_at/payment_status/payment_note/payment_by`, `purchase_returns`, `purchase_return_items`, related settings defaults |
 | v20 | `customer_returns`, `customer_return_items`, `orders.returned_amount`, `orders.refunded_amount` |
+| v21 | `coupons`, `coupon_redemptions`, `orders.coupon_code` |
+| v22 | `orders.admin_seen_at` (NULL = new order not yet seen by an admin; old orders backfilled), index `idx_orders_unseen` |
 
 ## Column meaning traps
 - `products.cost_price` and `order_items.cost`: `NULL` means unknown, not 0.

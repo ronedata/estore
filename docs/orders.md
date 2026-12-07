@@ -50,6 +50,14 @@ Files: `includes/ledger.php` (`lg_status_log`, `lg_pay_sync`), `admin/order_paym
 - No overpayment, no future date. POST + CSRF.
 - Receivable report `rp_receivable()` covers delivered orders. Revenue is not payment-based. Orders older than v19 have no payment records.
 
+## Coupons
+Files: `includes/coupons.php` (`cp_*`), `admin/coupons.php`, `coupon_check.php` (AJAX), coupon box in `checkout.php`, applied in `place_order.php` · Permission: `manage_orders` (no separate permission)
+- A coupon is `percent` (optional max discount) or `fixed`, with min order, start/end date (inclusive), total usage limit and per-mobile limit (all optional). Codes are stored upper-case, 3–40 chars `A-Z 0-9 _ -`.
+- The discount applies to the subtotal only (never delivery, never above the subtotal) and is written into `orders.discount` with `discount_note='কুপন: CODE'`, `discount_by='coupon'` and `orders.coupon_code`. So totals, returns, reports and the invoice need nothing extra.
+- `coupon_check.php` only previews: it recomputes from the session cart, ignores any client amount, needs CSRF and is rate limited (`th_hit('coupon', 30, 10)`). `place_order.php` validates again inside the order transaction with the coupon row locked (`cp_evaluate(..., lock)`), then `cp_redeem()` writes `coupon_redemptions` (unique per order). A failed coupon aborts the order with a reason.
+- Usage counts ignore cancelled orders, so cancelling frees the use. A coupon that was ever used cannot be deleted (deactivate it instead).
+- An admin can still edit the order discount later in `order_edit.php`; `coupon_code` stays for tracking.
+
 ## Customer returns and refunds
 Files: `includes/returns.php` (`cr_*`), `admin/order_return.php` (POST handler), "Customer Returns" card in `admin/order_view.php`, list page `admin/returns.php` · Permission: `manage_orders`
 - Only `delivered` orders can have returns. A reason (≥2 chars) is required (form field `required` + server check in `cr_create()`); the form suggests common reasons. Per line: qty up to what is left (sold − already returned) and a "Back to Stock" flag (good condition → stock +qty and ledger reason `return_customer`; damaged → no stock change, the cost stays a loss).
@@ -57,9 +65,10 @@ Files: `includes/returns.php` (`cr_*`), `admin/order_return.php` (POST handler),
 - Returned value per line = qty × price × (1 − order discount ÷ subtotal), so the order discount is shared proportionally. Delivery charge is never part of a return.
 - Net total = total − returned; net paid = received − refunded; due = net total − net paid (`lg_order_money()`). `payment_status` can be `refunded` (everything returned and settled).
 - Refund cap = money received beyond the net total after the return (`net_paid − net_total`); a refund can also be added later to the latest return ("Add Refund"). Methods: `cr_methods()`.
+- Status display: `cr_return_state()` gives `null|'partial'|'full'`. Customer order page shows a badge `#odReturnState` plus a last stepper step `#odReturnStep`; admin shows `#ovReturnState` (order view) and `.ret-badge` ("Returned" / "Partly returned") in the orders list.
 - Deleting a return (`cr_delete()`) takes restocked goods out of stock again (never below 0, ledger reason `return_customer_undo`) and recomputes the order.
 - An order with returns cannot be cancelled (guard in `sync_order_stock_status()` and `order_edit.php`) and its items/quantities are locked in `order_edit.php`; address and notes stay editable.
-- Reports: revenue, net sales, COGS, receivable, category/product profit and per-order profit subtract returns (`rp_ret_parts()`); restocked returned goods reverse their cost, damaged ones do not. Customer-facing pages do not show returns yet.
+- Reports: revenue, net sales, COGS, receivable, category/product profit and per-order profit subtract returns (`rp_ret_parts()`); restocked returned goods reverse their cost, damaged ones do not. Customer pages: `single_order_details.php` shows a "ফেরত" card (date, product × qty, returned value, refund amount and method) and "ফেরতের পর মোট"; reason, notes, damaged flag and the admin name are never shown. `success.php` shows the discount row, labelled "কুপন (CODE)" only when `coupon_code` is set and `discount_by='coupon'` (an admin-edited discount is labelled "ডিসকাউন্ট").
 
 ## Courier (Steadfast) — built, off by default
 Files: `includes/steadfast.php` (`sf_*`), `admin/courier.php`, `admin/courier_action.php`, courier card in `admin/order_view.php`, lock in `admin/order_edit.php` · Permission: `manage_courier`

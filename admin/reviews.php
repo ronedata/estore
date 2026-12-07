@@ -1,6 +1,7 @@
 <?php
 // admin/reviews.php — moderate product reviews
 require_once __DIR__.'/../includes/config.php';
+require_once __DIR__.'/../includes/reviews.php';
 require_once __DIR__.'/auth.php';
 if (session_status() !== PHP_SESSION_ACTIVE) session_start();
 gate('manage_reviews');
@@ -15,7 +16,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   $action = $_POST['action'] ?? '';
   $id     = safe_int($_POST['id'] ?? null, 0);
 
-  if ($id > 0) {
+  if ($action === 'auto_approve') {
+    rv_set_auto_approve($pdo, ($_POST['on'] ?? '') === '1');
+    $_SESSION['flash'] = ['ok'=>true,'msg'=> rv_auto_approve($pdo) ? 'অটো-অনুমোদন চালু হয়েছে — নতুন রিভিউ সরাসরি প্রকাশিত হবে।' : 'অটো-অনুমোদন বন্ধ হয়েছে — নতুন রিভিউ আপনার অনুমোদনের অপেক্ষায় থাকবে।'];
+  } elseif ($id > 0) {
     if ($action === 'approve') {
       $pdo->prepare("UPDATE product_reviews SET status='approved' WHERE id=?")->execute([$id]);
       $_SESSION['flash'] = ['ok'=>true,'msg'=>'রিভিউ অনুমোদিত হয়েছে।'];
@@ -23,7 +27,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       $pdo->prepare("UPDATE product_reviews SET status='rejected' WHERE id=?")->execute([$id]);
       $_SESSION['flash'] = ['ok'=>true,'msg'=>'রিভিউ বাতিল হয়েছে।'];
     } elseif ($action === 'delete') {
-      $pdo->prepare("DELETE FROM product_reviews WHERE id=?")->execute([$id]);
+      rv_delete($pdo, $id);
       $_SESSION['flash'] = ['ok'=>true,'msg'=>'রিভিউ মুছে ফেলা হয়েছে।'];
     }
   }
@@ -32,8 +36,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   header('Location: '.$back); exit;
 }
 
-$status = $_GET['status'] ?? '';
+$status = is_string($_GET['status'] ?? null) ? $_GET['status'] : '';
 $allowedStatus = ['pending','approved','rejected'];
+if (!in_array($status, $allowedStatus, true)) $status = '';
 $where = [];
 $params = [];
 if (in_array($status, $allowedStatus, true)) { $where[] = 'r.status=?'; $params[] = $status; }
@@ -56,7 +61,10 @@ foreach ($pdo->query("SELECT status, COUNT(*) c FROM product_reviews GROUP BY st
   $counts['all'] += (int)$c['c'];
 }
 
+$autoOn = rv_auto_approve($pdo);
+
 function stars(int $n): string {
+  if ($n <= 0) return '—';
   $n = max(0, min(5, $n));
   return str_repeat('★', $n) . str_repeat('☆', 5 - $n);
 }
@@ -73,6 +81,17 @@ require_once __DIR__.'/header.php';
     </div>
   </div>
 </div>
+
+<form method="post" class="card card-body mb-3 d-flex flex-row flex-wrap align-items-center justify-content-between gap-2" id="rvAutoForm">
+  <?php echo csrf_field(); ?>
+  <input type="hidden" name="action" value="auto_approve">
+  <input type="hidden" name="on" value="<?php echo $autoOn ? '0' : '1'; ?>">
+  <div>
+    <div class="fw-semibold">Auto Approve <span class="badge <?php echo $autoOn ? 'text-bg-success' : 'text-bg-secondary'; ?>" id="rvAutoState"><?php echo $autoOn ? 'On' : 'Off'; ?></span></div>
+    <div class="small text-muted">চালু থাকলে নতুন রিভিউ আপনার অনুমোদন ছাড়াই সরাসরি সাইটে প্রকাশিত হবে। বন্ধ থাকলে "অপেক্ষমাণ" থাকবে। সাইটে গ্রাহকের নাম ঢাকা (R***) দেখায়, এখানে পুরো নাম দেখা যায়।</div>
+  </div>
+  <button class="btn btn-sm <?php echo $autoOn ? 'btn-outline-secondary' : 'btn-success'; ?>" type="submit" id="rvAutoBtn"><?php echo $autoOn ? 'Turn Off' : 'Turn On'; ?></button>
+</form>
 
 <?php if (!empty($_SESSION['flash'])): $f=$_SESSION['flash']; unset($_SESSION['flash']); ?>
   <div class="alert <?php echo !empty($f['ok'])?'alert-success':'alert-danger'; ?> py-2">
@@ -115,11 +134,16 @@ require_once __DIR__.'/header.php';
                 <div class="small text-muted mb-1">
                   প্রোডাক্ট: <?php echo h($r['product_name'] ?: '(মুছে ফেলা)'); ?>
                 </div>
-                <p class="mb-2"><?php echo nl2br(h($r['comment'])); ?></p>
-                <?php if (!empty($r['image'])): ?>
-                  <a href="<?php echo h($r['image']); ?>" target="_blank" rel="noopener">
-                    <img src="<?php echo h($r['image']); ?>" alt="" style="height:70px;border-radius:6px">
-                  </a>
+                <?php if (trim((string)$r['comment']) !== ''): ?><p class="mb-2"><?php echo nl2br(h($r['comment'])); ?></p>
+                <?php else: ?><p class="mb-2 text-muted small">(লেখা নেই)</p><?php endif; ?>
+                <?php $rvImgs = rv_images($r['image'] ?? ''); if ($rvImgs): ?>
+                  <div class="d-flex flex-wrap gap-2">
+                  <?php foreach ($rvImgs as $rvp): ?>
+                    <a href="<?php echo h(rv_image_url($rvp)); ?>" target="_blank" rel="noopener" class="rv-img-link">
+                      <img src="<?php echo h(rv_image_url($rvp)); ?>" alt="" style="height:90px;border-radius:6px;border:1px solid #e5e7eb" loading="lazy">
+                    </a>
+                  <?php endforeach; ?>
+                  </div>
                 <?php endif; ?>
               </div>
               <div class="d-flex flex-column gap-1" style="min-width:110px">

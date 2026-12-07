@@ -458,4 +458,12 @@ try { ensure_estore_schema_v19(get_pdo()); } catch (Throwable $e) { /* DB unavai
 require_once __DIR__ . '/schema_v20.php';
 try { ensure_estore_schema_v20(get_pdo()); } catch (Throwable $e) { /* DB unavailable */ }
 
+// ---------- eStore V21 schema (কুপন: coupons, coupon_redemptions, orders.coupon_code) ----------
+require_once __DIR__ . '/schema_v21.php';
+try { ensure_estore_schema_v21(get_pdo()); } catch (Throwable $e) { /* DB unavailable */ }
+
+// ---------- eStore V22 schema (নতুন অর্ডারের নোটিফিকেশন: orders.admin_seen_at) ----------
+require_once __DIR__ . '/schema_v22.php';
+try { ensure_estore_schema_v22(get_pdo()); } catch (Throwable $e) { /* DB unavailable */ }
+
 ?>

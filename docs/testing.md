@@ -23,12 +23,15 @@
 | tracking, privacy | `test_order_access.php`, `verify_order_tracking.js` |
 | courier (uses `mock_steadfast.php`; run in background) | `test_steadfast.php`, `verify_steadfast.js` |
 | stock, payments, ledger | `test_stock_flow.php`, `test_payments.php`, `test_receivable.php`, `verify_ledger.js` |
-| customer returns, refunds | `test_returns.php` (logic + report numbers), `verify_returns.js` (admin pages, guards, mobile) |
+| customer returns, refunds | `test_returns.php` (logic + report numbers), `verify_returns.js` (admin pages, guards, mobile; `KEEP_DEMO=1` keeps the data) |
+| coupons | `test_coupons.php` (rules, limits, dates), `verify_coupons.js` (admin, checkout, order, limits, mobile UI) |
+| new order alerts | `test_order_alerts.php` (logic), `verify_order_alerts.js` (endpoint, bell, badges, toast, sound, mark seen, mobile) |
+| customer pages: coupon label, returns | `verify_customer_returns.js` |
 | cost, purchases, expenses, reports | `test_costs.php`, `test_purchases.php`, `test_reports.php`, `test_finance.php`, `verify_costs.js`, `verify_purchases.js`, `verify_reports.js`, `verify_finance.js` |
 | products, images | `verify_products_page.js`, `verify_product_images.js`, `verify_product_add_mobile.js`, `verify_image_notes.js`, `test_image_processor.php`, `test_all_image_sizes.php` |
 | home page | `test_home_sections.php`, `verify_hero_button.js`, `verify_home_categories.js`, `verify_home_sections.js`, `verify_hero.js`, `check_hero.js`, `verify_see_all.js`, `verify_slider_form.js`, `verify_slider_edit.js` (needs id, user, pass) |
 | announcements | `test_announcements.php`, `verify_announcements.js` |
-| search, reviews, page views | `verify_search_suggest.js`, `verify_header_search.js`, `verify_review_flow.js` (`CUSTOMER_COOKIE`), `verify_review_moderation.js`, `verify_page_views.js` |
+| search, reviews, page views | `verify_search_suggest.js`, `verify_header_search.js`, `verify_review_flow.js` (`CUSTOMER_COOKIE`), `verify_review_moderation.js`, `test_reviews.php`, `verify_reviews.js`, `verify_page_views.js` |
 | admin UI | `verify_dashboard.js`, `verify_admin_nav.js`, `verify_admin_sidebar.js`, `verify_admin_brand.js`, `verify_permissions_ui.js`, `verify_admin_mobile.js`, `check_admin_tables.js`, `deep_mobile_check.js`, `shot_admin.js` |
 | unused files cleanup | `verify_unused_files.js` |
 | backup | `verify_backup.js`, `verify_backup_ui.js` (zip needs `php -S 127.0.0.1:8123 -t .`) |

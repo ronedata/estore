@@ -827,3 +827,20 @@ a.ann-bar-text:hover{text-decoration:underline}
 .ann-pop-x{position:absolute;top:10px;right:10px;z-index:2;width:34px;height:34px;border:0;border-radius:50%;background:rgba(15,23,42,.6);color:#fff;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
 .ann-pop-x:hover{background:rgba(15,23,42,.8)}
 html.ann-lock{overflow:hidden}
+
+/* review photo upload */
+.rv-drop{display:flex;align-items:center;gap:12px;padding:14px 16px;border:2px dashed #cbd5e1;border-radius:14px;background:#f8fafc;cursor:pointer;transition:border-color .2s,background .2s}
+.rv-drop:hover,.rv-drop.over{border-color:var(--brand,#0ea5e9);background:#f0f9ff}
+.rv-drop .rv-ic{flex:none;width:44px;height:44px;border-radius:50%;background:#e0f2fe;color:#0284c7;display:flex;align-items:center;justify-content:center;font-size:1.2rem}
+.rv-drop strong{display:block;font-size:.9rem;color:#0f172a}
+.rv-drop small{display:block;color:#64748b;font-size:.75rem;margin-top:2px}
+.rv-drop.full{opacity:.55;pointer-events:none}
+.rv-drop input{display:none}
+.rv-thumbs{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.rv-thumb{position:relative;width:84px;height:84px;border-radius:12px;overflow:hidden;border:1px solid #e2e8f0;background:#f1f5f9}
+.rv-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.rv-thumb button{position:absolute;top:4px;right:4px;width:22px;height:22px;border:0;border-radius:50%;background:rgba(15,23,42,.75);color:#fff;font-size:12px;line-height:22px;padding:0;cursor:pointer}
+.rv-count{font-size:.75rem;color:#64748b;margin-top:6px}
+.rv-photos{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.rv-photos a{display:block;width:84px;height:84px;border-radius:10px;overflow:hidden;border:1px solid #e2e8f0}
+.rv-photos img{width:100%;height:100%;object-fit:cover;display:block}

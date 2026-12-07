@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/includes/config.php';
+require_once __DIR__.'/includes/coupons.php';
 $pdo = get_pdo();
 
 /* সংখ্যা ইংরেজি অঙ্কে (কার্ট ও পণ্য পেজের মতো) — আগের বাংলা অঙ্ক ও আরবি হাজার-বিভাজক (٬) সাইটের ফন্টে নেই, ব্রাউজার অন্য ফন্ট এনে ভাঙা দেখাত */
@@ -113,6 +114,8 @@ if ($cid > 0) {
 }
 
 $initialShip = $all_have_free ? 0 : $ship_global;
+$couponsOn = false;
+try { $couponsOn = cp_ready($pdo) && (bool)$pdo->query("SELECT 1 FROM coupons WHERE active=1 LIMIT 1")->fetchColumn(); } catch (Throwable $e) {}
 
 include __DIR__.'/includes/partials_header.php';
 ?>
@@ -149,6 +152,17 @@ include __DIR__.'/includes/partials_header.php';
         <?php endforeach; ?>
       </ul>
 
+      <?php if ($couponsOn): ?>
+      <div class="field" id="coCoupon" style="margin-bottom:12px">
+        <label for="cpnInput">কুপন কোড আছে?</label>
+        <div style="display:flex;gap:8px">
+          <input id="cpnInput" type="text" maxlength="40" autocomplete="off" placeholder="কোড লিখুন" style="flex:1;min-width:0;text-transform:uppercase">
+          <button type="button" id="cpnApply" class="btn-pill ghost" style="padding:0 16px;white-space:nowrap">প্রয়োগ</button>
+        </div>
+        <div class="help" id="cpnMsg" role="status" aria-live="polite"></div>
+      </div>
+      <?php endif; ?>
+
       <div class="sum-row"><span>সাবটোটাল</span>
         <span id="sumSubtotal" data-subtotal="<?php echo (float)$subtotal; ?>"><?php echo bn_money($subtotal); ?></span>
       </div>
@@ -159,6 +173,7 @@ include __DIR__.'/includes/partials_header.php';
           <?php echo bn_money($initialShip); ?>
         </span>
       </div>
+      <div class="sum-row" id="sumCouponRow" style="display:none"><span>কুপন (<span id="sumCouponCode"></span>)</span><span id="sumCoupon" style="color:#15803d"></span></div>
       <div class="sum-row total"><span>মোট</span>
         <span id="sumTotal"><?php echo bn_money($subtotal + $initialShip); ?></span>
       </div>
@@ -176,6 +191,7 @@ include __DIR__.'/includes/partials_header.php';
 
       <form method="post" action="<?php echo BASE_URL; ?>/place_order.php" id="checkoutForm" novalidate>
         <input type="hidden" name="csrf" value="<?php echo h($_SESSION['csrf'] ?? ''); ?>">
+        <input type="hidden" name="coupon_code" id="couponHidden" value="">
 
         <?php if ($all_have_free): ?>
           <input type="hidden" name="free_shipping" value="1">
@@ -309,6 +325,7 @@ include __DIR__.'/includes/partials_header.php';
   const shipEl     = document.getElementById('sumShip');
   const totalEl    = document.getElementById('sumTotal');
   const isFree     = (shipEl && shipEl.dataset.free === '1');
+  let couponDiscount = 0;
 
   const districtSel = document.getElementById('cDistrict');
   const hintEl      = document.getElementById('districtHint');
@@ -324,7 +341,7 @@ include __DIR__.'/includes/partials_header.php';
     const subtotal = Number(subtotalEl?.dataset.subtotal || 0);
     const ship = currentShip();
     if (shipEl)  shipEl.textContent  = moneyBD(ship);
-    if (totalEl) totalEl.textContent = moneyBD(subtotal + ship);
+    if (totalEl) totalEl.textContent = moneyBD(Math.max(0, subtotal - couponDiscount + ship));
     if (hintEl && districtSel && districtSel.value !== '') {
       hintEl.classList.remove('err');
       hintEl.textContent = isFree ? 'ডেলিভারি চার্জ প্রযোজ্য নয়।' : (ship === 0 ? 'এই জেলায় ডেলিভারি ফ্রি।' : 'এই জেলার ডেলিভারি চার্জ ' + moneyBD(ship));
@@ -406,6 +423,42 @@ include __DIR__.'/includes/partials_header.php';
     mobileIn.value = res.local;
     mobileE164.value = res.e164;
   });
+
+  /* ---- কুপন: সার্ভারে যাচাই (ছাড় সার্ভার হিসাব করে); অর্ডারের সময় আবার যাচাই হয় ---- */
+  const cpnInput = document.getElementById('cpnInput');
+  if (cpnInput) {
+    const cpnApply = document.getElementById('cpnApply'), cpnMsg = document.getElementById('cpnMsg');
+    const couponHidden = document.getElementById('couponHidden'), rowEl = document.getElementById('sumCouponRow');
+    const rowCode = document.getElementById('sumCouponCode'), rowAmt = document.getElementById('sumCoupon');
+    function setCoupon(code, amt){
+      couponDiscount = code ? amt : 0;
+      couponHidden.value = code;
+      rowEl.style.display = code ? '' : 'none';
+      rowCode.textContent = code; rowAmt.textContent = code ? '−' + moneyBD(amt) : '';
+      cpnApply.textContent = code ? 'সরান' : 'প্রয়োগ';
+      cpnInput.readOnly = !!code;
+      recalc();
+    }
+    function say(msg, ok){ cpnMsg.textContent = msg; cpnMsg.style.color = ok ? '#15803d' : '#dc2626'; cpnMsg.style.fontWeight = '600'; }
+    cpnApply.addEventListener('click', function(){
+      if (couponHidden.value) { setCoupon('', 0); say('', true); cpnInput.value = ''; cpnInput.focus(); return; }
+      const code = cpnInput.value.trim();
+      if (!code) { say('কুপন কোড লিখুন।', false); return; }
+      cpnApply.disabled = true;
+      const fd = new FormData();
+      const meta = document.querySelector('meta[name="csrf-token"]');
+      fd.set('csrf', meta ? meta.content : ''); fd.set('code', code); fd.set('mobile', mobileIn.value || '');
+      fetch('<?php echo BASE_URL; ?>/coupon_check.php', {method:'POST', body: fd, headers:{'X-Requested-With':'fetch'}})
+        .then(function(r){ return r.json().catch(function(){ return {ok:false, msg:'কুপন যাচাই করা যায়নি।'}; }); })
+        .then(function(j){
+          if (j.ok) { setCoupon(j.code, Number(j.discount) || 0); say(j.msg + ' ছাড় ' + moneyBD(j.discount), true); }
+          else { setCoupon('', 0); say(j.msg || 'কুপন প্রযোজ্য নয়।', false); }
+        })
+        .catch(function(){ say('নেটওয়ার্ক সমস্যা, আবার চেষ্টা করুন।', false); })
+        .then(function(){ cpnApply.disabled = false; });
+    });
+    cpnInput.addEventListener('keydown', function(e){ if (e.key === 'Enter') { e.preventDefault(); cpnApply.click(); } });
+  }
 
   recalc();
 })();

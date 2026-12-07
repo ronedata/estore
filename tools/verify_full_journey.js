@@ -229,12 +229,12 @@ const placeOrder = async (f) => { const r = await cfetch('/place_order.php', { m
     const cogs = 3 * 350 + 1 * 104.55;
     const rep = await aget(`/admin/report_orders.php?type=custom&from=${today}&to=${today}&status=all`);
     check(rep.st === 200, 'বিক্রয় রিপোর্ট খোলে');
-    const expectedRevenue = realToday('total') + myRevenue;
+    const expectedRevenue = realToday('total - returned_amount') + myRevenue;
     check(rep.t.replace(/,/g, '').includes(String(Math.round(expectedRevenue))), `বিক্রয় রিপোর্টে আজকের রাজস্ব ৳${expectedRevenue} (আসল + আমার ${myRevenue}, বাতিল O2/O3 বাদ)`);
     const pl = await aget(`/admin/report_profit.php?type=custom&from=${today}&to=${today}`);
     check(pl.st === 200 && /id="kNet"/.test(pl.t), 'লাভ-ক্ষতি রিপোর্ট খোলে');
-    const cogsDb = Number(sql("SELECT COALESCE(SUM(oi.cost*oi.qty),0) FROM order_items oi JOIN orders o ON o.id=oi.order_id WHERE DATE(o.created_at)=CURDATE() AND o.status<>'cancelled' AND oi.cost IS NOT NULL"));
-    check(pl.t.replace(/,/g, '').includes(String(Math.round(cogsDb))), `P&L-এ COGS ৳${cogsDb} (আমার অংশ ${cogs}) দেখায়`);
+    const cogsDb = Number(sql("SELECT COALESCE(SUM(oi.cost*oi.qty),0) FROM order_items oi JOIN orders o ON o.id=oi.order_id WHERE DATE(o.created_at)=CURDATE() AND o.status<>'cancelled' AND oi.cost IS NOT NULL")) - Number(sql("SELECT COALESCE(SUM(CASE WHEN ri.restock=1 THEN ri.unit_cost*ri.qty ELSE 0 END),0) FROM customer_return_items ri JOIN order_items x ON x.id=ri.order_item_id JOIN orders o2 ON o2.id=x.order_id WHERE DATE(o2.created_at)=CURDATE() AND o2.status<>'cancelled' AND ri.unit_cost IS NOT NULL"));
+    check((() => { const tx = pl.t.replace(/,/g, ''); return tx.includes(String(Math.round(cogsDb))) || tx.includes(cogsDb.toFixed(2)); })(), `P&L-এ COGS ৳${cogsDb} (আমার অংশ ${cogs}) দেখায়`);
     const expDb = Number(sql("SELECT COALESCE(SUM(amount),0) FROM expenses WHERE expense_date=CURDATE()"));
     check(pl.t.replace(/,/g, '').includes(String(Math.round(expDb))), `P&L-এ আজকের খরচ ৳${expDb} (আমার ১৫০ সহ)`);
     const ov = await aget(`/admin/order_view.php?id=${O1}`);

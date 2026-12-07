@@ -1,8 +1,9 @@
 <?php
-// review_submit.php — customer submits a product review (moderated)
+// review_submit.php — customer submits a product review (moderated unless settings.review_auto_approve=1)
 require_once __DIR__.'/includes/config.php';
 require_once __DIR__.'/includes/customer_auth.php';
 require_once __DIR__.'/includes/customer_guard.php';
+require_once __DIR__.'/includes/reviews.php';
 
 $pdo = get_pdo();
 
@@ -50,42 +51,7 @@ if ($dup->fetchColumn()) {
   header('Location: '.$back); exit;
 }
 
-$rating  = max(1, min(5, safe_int($_POST['rating'] ?? null, 5)));
-$name    = trim(ps('name'));
-$comment = trim(ps('comment'));
-
-if (mb_strlen($name) > 120 || $name === '') $name = $customer['name'] ?: $customer['mobile'];
-if ($comment === '') {
-  $_SESSION['review_flash'] = 'err:রিভিউ লিখুন।';
-  header('Location: '.$back); exit;
-}
-$comment = mb_substr($comment, 0, 2000);
-
-/* ছবি (ঐচ্ছিক) */
-$imageUrl = null;
-if (!empty($_FILES['image']['name']) && ($_FILES['image']['error'] ?? 1) === UPLOAD_ERR_OK) {
-  $f = $_FILES['image'];
-  if ($f['size'] <= 2 * 1024 * 1024) {
-    $info = @getimagesize($f['tmp_name']);
-    $allowed = [IMAGETYPE_JPEG=>'jpg', IMAGETYPE_PNG=>'png', IMAGETYPE_WEBP=>'webp'];
-    if ($info && isset($allowed[$info[2]])) {
-      $dir = __DIR__.'/uploads/reviews';
-      if (!is_dir($dir)) @mkdir($dir, 0777, true);
-      $fname = 'rv_'.date('YmdHis').'_'.bin2hex(random_bytes(3)).'.'.$allowed[$info[2]];
-      if (move_uploaded_file($f['tmp_name'], $dir.'/'.$fname)) {
-        $imageUrl = 'uploads/reviews/'.$fname;
-      }
-    }
-  }
-}
-
-try {
-  $ins = $pdo->prepare("INSERT INTO product_reviews(product_id, customer_id, name, rating, comment, image, status)
-                        VALUES(?,?,?,?,?,?, 'pending')");
-  $ins->execute([$pid, (int)$customer['id'], $name, $rating, $comment, $imageUrl]);
-  $_SESSION['review_flash'] = 'ok:ধন্যবাদ! আপনার রিভিউ পর্যালোচনার পর প্রকাশিত হবে।';
-} catch (Throwable $e) {
-  $_SESSION['review_flash'] = 'err:রিভিউ সংরক্ষণ করা যায়নি।';
-}
+[$ok, $msg, $status] = rv_create($pdo, $customer, $pid, $_POST['rating'] ?? '', $_POST['comment'] ?? '', $_FILES['images'] ?? $_FILES['image'] ?? null);
+$_SESSION['review_flash'] = ($ok ? 'ok:' : 'err:') . $msg;
 
 header('Location: '.$back);

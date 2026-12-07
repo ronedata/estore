@@ -3,6 +3,7 @@
 require_once __DIR__.'/includes/config.php';
 require_once __DIR__.'/includes/delivery.php';
 require_once __DIR__.'/includes/order_access.php';
+require_once __DIR__.'/includes/returns.php';
 require_once __DIR__.'/includes/customer_auth.php';
 $customer = require_customer();
 $pdo = get_pdo();
@@ -74,6 +75,12 @@ if ($o) {
     $total    = isset($o['total']) ? (float)$o['total'] : ($subtotal + $shipping);
     $progress = statusProgress($o['status'] ?? '');
     [$stText, $stClass] = statusBadgeInfo($o['status'] ?? '');
+    $discLabel = ($discount > 0 && !empty($o['coupon_code']) && ($o['discount_by'] ?? '') === 'coupon') ? 'কুপন (' . $o['coupon_code'] . ')' : 'ডিসকাউন্ট';
+    $retList = []; $retTotal = (float)($o['returned_amount'] ?? 0); $refTotal = (float)($o['refunded_amount'] ?? 0);
+    $retState = null;
+    try { if (cr_ready($pdo)) { $retList = cr_list_for_order($pdo, $id); $retState = $retList ? cr_return_state($pdo, $id) : null; } } catch (Throwable $e) {}
+    $retStateText = $retState === 'full' ? 'Returned' : ($retState === 'partial' ? 'Partly returned' : '');
+    $netTotal = max(0.0, round($total - $retTotal, 2));
 }
 
 include __DIR__.'/includes/partials_header.php';
@@ -146,17 +153,32 @@ include __DIR__.'/includes/partials_header.php';
   .badge.red{ background:#fee2e2; color:#b91c1c; border:1px solid #fecaca; }
   .badge.orange{ background:#fff7ed; color:#9a3412; border:1px solid #fed7aa; }
 
-  /* Progress bar */
-  .progress{
-    height: 10px; background:#e2e8f0; border-radius:999px; overflow:hidden; border:1px solid var(--border);
+  /* Order stepper */
+  .stepper{ list-style:none; margin:14px 0 0; padding:0; display:flex; }
+  .stepper li{ flex:1; position:relative; text-align:center; font-size:12px; color:var(--muted); min-width:0; }
+  .stepper li::before{ content:""; position:absolute; top:15px; left:-50%; width:100%; height:4px; background:#e2e8f0; z-index:0; border-radius:4px; }
+  .stepper li:first-child::before{ display:none; }
+  .stepper li.done::before{ background:linear-gradient(90deg, var(--brand-dark), var(--brand)); }
+  .stepper .dot{ position:relative; z-index:1; width:34px; height:34px; margin:0 auto 6px; border-radius:50%; background:#fff; border:3px solid #e2e8f0; display:flex; align-items:center; justify-content:center; font-size:13px; color:#94a3b8; transition:all .3s; }
+  .stepper li.done .dot{ background:var(--brand); border-color:var(--brand); color:#fff; }
+  .stepper li.current .dot{ box-shadow:0 0 0 5px rgba(22,163,74,.18); }
+  .stepper li.done .lbl{ color:#16a34a; font-weight:700; }
+  .stepper li.ret .dot{ background:#ea580c; border-color:#ea580c; color:#fff; }
+  .stepper li.ret::before{ background:linear-gradient(90deg, var(--brand), #ea580c); }
+  .stepper li.ret .lbl{ color:#9a3412; font-weight:700; }
+  .stepper .lbl{ display:block; line-height:1.25; padding:0 2px; word-break:break-word; }
+  .track-card{ margin-bottom:16px; }
+  .track-card h3{ margin:0 0 6px; }
+  .track-msg{ margin:0; color:var(--muted); }
+  @media (max-width:520px){
+    .stepper li{ font-size:10.5px; }
+    .stepper li.ret{ flex:1.35; }
+    .stepper .dot{ width:30px; height:30px; font-size:12px; border-width:2px; margin-bottom:7px; }
+    .stepper li::before{ top:13px; height:4px; }
+    .stepper .lbl{ word-break:normal; overflow-wrap:normal; padding:0; }
+    .stepper li.current .dot{ box-shadow:0 0 0 4px rgba(22,163,74,.18); }
+    .stepper li:not(.done) .lbl{ color:#94a3b8; }
   }
-  .progress > span{
-    display:block; height:100%; width:0%;
-    background: linear-gradient(90deg, var(--brand-dark), var(--brand));
-    transition: width .4s ease;
-  }
-  .progress-labels{ display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin-top:6px; gap:6px; }
-  .progress-labels span.done{ color:#16a34a; font-weight:700; }
 
   /* Responsive Table */
   #odv .table-responsive { border-radius: 12px; overflow: hidden; border: 1px solid var(--border); }
@@ -250,6 +272,28 @@ include __DIR__.'/includes/partials_header.php';
       </div>
     </div>
 
+    <div class="card track-card">
+      <h3>অর্ডার ট্র্যাকিং</h3>
+      <?php if(($progress['type'] ?? '') === 'flow'): ?>
+        <div>
+          <ol class="stepper" aria-label="Order progress">
+            <?php
+              $labelsBn = ['pending'=>'পেন্ডিং','processing'=>'প্রসেসিং','packed'=>'প্যাকড','shipped'=>'শিপড','delivered'=>'ডেলিভারড'];
+              $icons = ['pending'=>'fa-clock','processing'=>'fa-gear','packed'=>'fa-box','shipped'=>'fa-truck','delivered'=>'fa-check'];
+              foreach(($progress['steps'] ?? []) as $i=>$st){
+                $done = ($i <= (int)$progress['step']);
+                $cur = ($i === (int)$progress['step']) && $retStateText === '';
+                echo '<li class="'.($done?'done':'').($cur?' current':'').'"><span class="dot"><i class="fa-solid '.($done?'fa-check':($icons[$st] ?? 'fa-circle')).'"></i></span><span class="lbl">'.h($labelsBn[$st] ?? ucfirst($st)).'</span></li>';
+              }
+              if ($retStateText !== '') echo '<li class="done ret current" id="odReturnStep"><span class="dot"><i class="fa-solid fa-rotate-left"></i></span><span class="lbl">'.h($retStateText).'</span></li>';
+            ?>
+          </ol>
+        </div>
+      <?php elseif(($progress['type'] ?? '') === 'halt'): ?>
+        <p class="track-msg">এই অর্ডার স্বাভাবিক ফ্লোতে নেই (Cancelled/Returned)।</p>
+      <?php endif; ?>
+    </div>
+
     <div class="layout">
       <div class="card">
         <h3>কাস্টমার তথ্য</h3>
@@ -266,34 +310,16 @@ include __DIR__.'/includes/partials_header.php';
       <div class="card sticky-summary">
         <h3>অর্ডার সারসংক্ষেপ</h3>
         <dl class="mini-dl">
-          <dt>স্ট্যাটাস</dt><dd><span class="<?php echo h($stClass); ?>"><?php echo h($stText); ?></span></dd>
+          <dt>স্ট্যাটাস</dt><dd><span class="<?php echo h($stClass); ?>"><?php echo h($stText); ?></span><?php if ($retStateText !== ''): ?> <span class="badge orange" id="odReturnState"><?php echo h($retStateText); ?></span><?php endif; ?></dd>
           <dt>শিপিং এরিয়া</dt><dd><?php echo h(dl_order_area_label($o)); ?></dd>
           <dt>ডেলিভারি চার্জ</dt><dd><?php echo money_bd($shipping); ?></dd>
-          <?php if ($discount > 0): ?><dt>ডিসকাউন্ট</dt><dd class="disc-val">&minus;<?php echo money_bd($discount); ?></dd><?php endif; ?>
+          <?php if ($discount > 0): ?><dt><?php echo h($discLabel); ?></dt><dd class="disc-val">&minus;<?php echo money_bd($discount); ?></dd><?php endif; ?>
           <dt>সাবটোটাল</dt><dd><?php echo money_bd($subtotal); ?></dd>
           <dt style="font-weight:700;">মোট</dt><dd class="total-strong"><?php echo money_bd($total); ?></dd>
+          <?php if ($retTotal > 0): ?><dt>ফেরত</dt><dd style="color:#b91c1c">&minus;<?php echo money_bd($retTotal); ?></dd><dt style="font-weight:700;">ফেরতের পর মোট</dt><dd class="total-strong" id="odNetTotal"><?php echo money_bd($netTotal); ?></dd><?php endif; ?>
           <dt>পেমেন্ট পদ্ধতি</dt><dd><?php echo h(payment_method_label($o['payment_method'] ?? '')); ?></dd>
           <dt>তারিখ</dt><dd><?php echo dateBD($o['created_at'] ?? ''); ?></dd>
         </dl>
-
-        <?php if(($progress['type'] ?? '') === 'flow'): ?>
-          <div style="margin-top:10px;">
-            <div class="progress" aria-label="Order progress">
-              <span style="width: <?php echo (int)$progress['value']; ?>%;"></span>
-            </div>
-            <div class="progress-labels" aria-hidden="true">
-              <?php
-                $labelsBn = ['pending'=>'পেন্ডিং','processing'=>'প্রসেসিং','packed'=>'প্যাকড','shipped'=>'শিপড','delivered'=>'ডেলিভারড'];
-                foreach(($progress['steps'] ?? []) as $i=>$st){
-                  $done = ($i <= (int)$progress['step']);
-                  echo '<span'.($done?' class="done"':'').'>'.h($labelsBn[$st] ?? ucfirst($st)).'</span>';
-                }
-              ?>
-            </div>
-          </div>
-        <?php elseif(($progress['type'] ?? '') === 'halt'): ?>
-          <p style="margin-top:8px;color:var(--muted);">এই অর্ডার স্বাভাবিক ফ্লোতে নেই (Cancelled/Returned)।</p>
-        <?php endif; ?>
       </div>
     </div>
 
@@ -337,7 +363,7 @@ include __DIR__.'/includes/partials_header.php';
             </tr>
             <?php if ($discount > 0): ?>
             <tr>
-              <th colspan="3" class="right">ডিসকাউন্ট</th>
+              <th colspan="3" class="right"><?php echo h($discLabel); ?></th>
               <td class="right disc-val">&minus;<?php echo money_bd($discount); ?></td>
             </tr>
             <?php endif; ?>
@@ -345,9 +371,35 @@ include __DIR__.'/includes/partials_header.php';
               <th colspan="3" class="right"><strong>মোট</strong></th>
               <td class="right"><strong><?php echo money_bd($total); ?></strong></td>
             </tr>
+            <?php if ($retTotal > 0): ?>
+            <tr><th colspan="3" class="right">ফেরত</th><td class="right" style="color:#b91c1c">&minus;<?php echo money_bd($retTotal); ?></td></tr>
+            <tr><th colspan="3" class="right"><strong>ফেরতের পর মোট</strong></th><td class="right"><strong><?php echo money_bd($netTotal); ?></strong></td></tr>
+            <?php endif; ?>
           </tfoot>
         </table>
       </div>
+
+      <?php if ($retList): ?>
+      <div class="card" id="odReturns" style="margin-top:16px;">
+        <h3>ফেরত</h3>
+        <?php foreach ($retList as $cr): ?>
+          <div class="od-return" style="padding:10px 0;border-bottom:1px solid var(--border)">
+            <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">
+              <strong><?php echo h(date('d M Y', strtotime($cr['return_date']))); ?></strong>
+              <span>ফেরত-মূল্য <strong><?php echo money_bd($cr['items_total']); ?></strong></span>
+            </div>
+            <?php foreach ($cr['items'] as $ci): ?>
+              <div style="color:var(--muted);font-size:.92rem"><?php echo h($ci['product_name']); ?> &times; <?php echo (int)$ci['qty']; ?></div>
+            <?php endforeach; ?>
+            <?php if ((float)$cr['refund_amount'] > 0): ?>
+              <div style="margin-top:4px">রিফান্ড: <strong style="color:#15803d"><?php echo money_bd($cr['refund_amount']); ?></strong><?php echo !empty($cr['refund_method']) ? ' (' . h(cr_methods()[$cr['refund_method']] ?? $cr['refund_method']) . ')' : ''; ?></div>
+            <?php endif; ?>
+          </div>
+        <?php endforeach; ?>
+        <div style="margin-top:10px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><span>মোট ফেরত-মূল্য</span><strong><?php echo money_bd($retTotal); ?></strong></div>
+        <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><span>মোট রিফান্ড</span><strong><?php echo money_bd($refTotal); ?></strong></div>
+      </div>
+      <?php endif; ?>
 
       <!-- মোবাইলের জন্য আলাদা টোটালস কার্ড -->
       <div class="totals-mobile" aria-label="মোবাইল টোটালস সারসংক্ষেপ">
@@ -361,7 +413,7 @@ include __DIR__.'/includes/partials_header.php';
         </div>
         <?php if ($discount > 0): ?>
         <div class="row">
-          <div class="label">ডিসকাউন্ট</div>
+          <div class="label"><?php echo h($discLabel); ?></div>
           <div class="value disc-val">&minus;<?php echo money_bd($discount); ?></div>
         </div>
         <?php endif; ?>
@@ -369,6 +421,10 @@ include __DIR__.'/includes/partials_header.php';
           <div class="label"><strong>মোট</strong></div>
           <div class="value"><strong><?php echo money_bd($total); ?></strong></div>
         </div>
+        <?php if ($retTotal > 0): ?>
+        <div class="row"><div class="label">ফেরত</div><div class="value" style="color:#b91c1c">&minus;<?php echo money_bd($retTotal); ?></div></div>
+        <div class="row total"><div class="label"><strong>ফেরতের পর মোট</strong></div><div class="value"><strong><?php echo money_bd($netTotal); ?></strong></div></div>
+        <?php endif; ?>
       </div>
       <!-- /মোবাইল টোটালস কার্ড -->
     </div>

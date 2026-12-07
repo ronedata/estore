@@ -75,7 +75,7 @@ function send(ws, id, method, params = {}) {
         hasRating: form ? form.querySelectorAll('input[name="rating"]').length : 0,
         hasName: form ? !!form.querySelector('input[name="name"]') : false,
         hasComment: form ? !!form.querySelector('textarea[name="comment"]') : false,
-        hasImage: form ? !!form.querySelector('input[type="file"][name="image"]') : false,
+        hasImage: form ? !!form.querySelector('input[type="file"][name="images[]"]') : false,
         tabs,
         reviewsTabExists: !!reviewsTab,
         noticeText: notice ? notice.textContent.trim() : '',
@@ -96,7 +96,7 @@ function send(ws, id, method, params = {}) {
       page.hasCsrf ? ok('CSRF টোকেন আছে') : bad('CSRF টোকেন নেই');
       String(page.hasProductId) === String(PID) ? ok('product_id সঠিক') : bad(`product_id=${page.hasProductId}`);
       page.hasRating === 5 ? ok('৫টি রেটিং স্টার') : bad(`স্টার ${page.hasRating}টি`);
-      page.hasName ? ok('নাম ফিল্ড আছে') : bad('নাম ফিল্ড নেই');
+      !page.hasName ? ok('নামের ঘর নেই (নাম অ্যাকাউন্ট থেকে আসে, সাইটে R*** দেখায়)') : bad('নামের ঘর এখনও আছে');
       page.hasComment ? ok('কমেন্ট ফিল্ড আছে') : bad('কমেন্ট ফিল্ড নেই');
       page.hasImage ? ok('ছবি আপলোড ফিল্ড আছে') : bad('ছবি ফিল্ড নেই');
     } else {

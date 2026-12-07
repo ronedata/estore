@@ -49,3 +49,10 @@ Files: `includes/announcements.php`, `admin/announcements.php`, `admin/announcem
 - Live search box `#suggestBox` stays outside the header with `position:fixed`, positioned by `positionSuggest()`.
 - Flash messages: use `flash_message()`; prefixes `ok:` and `err:` differ in length.
 - Review form is hidden after the customer already reviewed.
+
+## Reviews (`includes/reviews.php`)
+- A review needs at least one of: rating, text, image. No name field: the stored name is the customer account name; the public page shows first character + `***` (`rv_mask_name`, e.g. `R***`); admin sees the full name.
+- `product_reviews.rating = 0` means "no rating"; averages use `AVG(NULLIF(rating,0))`.
+- Images: up to 3 per review (`RV_IMG_COUNT`), each JPG/PNG/WEBP up to 1 MB (`RV_IMG_MAX`). Form field `images[]`; the browser shrinks big photos (max 1600 px JPEG) before upload and shows removable thumbnails (`#rvDrop`, `#rvThumbs`). Stored in `product_reviews.image` as paths joined by `|` (read with `rv_images()`), files `uploads/reviews/rv_*`, deleted together with the review (`rv_delete()`). Any bad file rejects the whole review and removes files already saved. Render through `rv_image_url()` (works from `admin/` too).
+- `settings.review_auto_approve` (`1`/`0`) is switched on `admin/reviews.php` ("Auto Approve"); when on, new reviews are published immediately, otherwise `pending`.
+- Throttle: `th_hit('review', 5, 60)` per IP.

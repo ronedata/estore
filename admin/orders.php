@@ -237,7 +237,7 @@ require_once __DIR__ . '/header.php';
       <?php $returnQS = h($_SERVER['QUERY_STRING'] ?? ''); ?>
       <?php foreach($rows as $o): ?>
         <tr>
-          <td data-label="Order">#<?php echo h($o['order_code']); ?></td>
+          <td data-label="Order">#<?php echo h($o['order_code']); ?><?php if (array_key_exists('admin_seen_at', $o) && $o['admin_seen_at'] === null): ?> <span class="badge bg-danger ms-1 na-new-badge">New</span><?php endif; ?></td>
           <td data-label="Customer" class="fw-semibold"><?php echo h($o['customer_name']); ?></td>
           <td data-label="Mobile"><?php echo h($o['mobile']); ?></td>
           <td data-label="Items" class="text-center"><?php echo h((int)($o['item_count'] ?? 0)); ?></td>
@@ -261,6 +261,7 @@ require_once __DIR__ . '/header.php';
                 <?php endforeach; ?>
               </select>
             </form>
+            <?php if ((float)($o['returned_amount'] ?? 0) > 0): ?><span class="badge bg-danger mt-1 ret-badge"><?php echo (float)$o['returned_amount'] >= (float)$o['subtotal'] - (float)$o['discount'] - 0.01 ? 'Returned' : 'Partly returned'; ?></span><?php endif; ?>
           </td>
 
           <td data-label="Date"><?php echo dateBD(h($o['created_at'])); ?></td>
