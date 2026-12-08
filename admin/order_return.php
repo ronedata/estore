@@ -1,7 +1,7 @@
 <?php
 // admin/order_return.php — গ্রাহক ফেরত/রিফান্ড (POST handler, redirect)
 require_once __DIR__.'/../includes/config.php';
-require_once __DIR__.'/../includes/returns.php';
+require_once __DIR__.'/../includes/return_requests.php';
 require_once __DIR__.'/auth.php';
 gate('manage_orders');
 
@@ -39,6 +39,12 @@ try {
       [$ok, $msg] = cr_delete($pdo, $rid);
       $_SESSION['flash'] = ['ok' => $ok, 'msg' => $msg];
     }
+  } elseif ($action === 'note') {
+    [$ok, $msg] = rq_set_note($pdo, safe_int($_POST['request_id'] ?? null, 0), $oid, ps('admin_note'));
+    $_SESSION['flash'] = ['ok' => $ok, 'msg' => $msg];
+  } elseif ($action === 'approve' || $action === 'reject') {
+    [$ok, $msg] = rq_decide($pdo, safe_int($_POST['request_id'] ?? null, 0), $oid, $action === 'approve' ? 'approved' : 'rejected', ps('admin_note'));
+    $_SESSION['flash'] = ['ok' => $ok, 'msg' => $msg];
   } else {
     $_SESSION['flash'] = ['ok' => false, 'msg' => 'অজানা অনুরোধ।'];
   }

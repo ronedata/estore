@@ -70,6 +70,14 @@ Files: `includes/returns.php` (`cr_*`), `admin/order_return.php` (POST handler),
 - An order with returns cannot be cancelled (guard in `sync_order_stock_status()` and `order_edit.php`) and its items/quantities are locked in `order_edit.php`; address and notes stay editable.
 - Reports: revenue, net sales, COGS, receivable, category/product profit and per-order profit subtract returns (`rp_ret_parts()`); restocked returned goods reverse their cost, damaged ones do not. Customer pages: `single_order_details.php` shows a "ফেরত" card (date, product × qty, returned value, refund amount and method) and "ফেরতের পর মোট"; reason, notes, damaged flag and the admin name are never shown. `success.php` shows the discount row, labelled "কুপন (CODE)" only when `coupon_code` is set and `discount_by='coupon'` (an admin-edited discount is labelled "ডিসকাউন্ট").
 
+## Customer return requests
+Files: `includes/return_requests.php` (`rq_*`), `return_request.php` (customer POST), card in `single_order_details.php`; admin: approve/reject in `admin/order_return.php`, cards in `admin/order_view.php` and `admin/returns.php`.
+- Allowed for a `delivered` order within `settings.return_request_days` (default 7, 0 = off, edited on `admin/returns.php`), counted from the latest `delivered` status history row, else the order date.
+- One open (`pending`/`approved`) request per order, 3 requests at most. The customer may cancel only a pending one.
+- Approve changes no stock or money. The admin records the real return with the normal return form (pre-filled from the approved request); saving it marks the open request `completed` (even if fewer items), deleting that return sets it back to `approved`.
+- The admin can switch between approved and rejected (`completed` and `cancelled` are final). Re-approving needs a delivered order and no other open request, and drops the old rejection note.
+- Reject needs a note. `admin_note` is shown to the customer; the admin can edit or clear it later (not for cancelled requests; a rejected one cannot be left empty). Approving with an empty box keeps the saved message.
+
 ## Courier (Steadfast) — built, off by default
 Files: `includes/steadfast.php` (`sf_*`), `admin/courier.php`, `admin/courier_action.php`, courier card in `admin/order_view.php`, lock in `admin/order_edit.php` · Permission: `manage_courier`
 - When disabled, keyless or columns missing (`sf_ready()` false), make no outbound call.

@@ -466,4 +466,8 @@ try { ensure_estore_schema_v21(get_pdo()); } catch (Throwable $e) { /* DB unavai
 require_once __DIR__ . '/schema_v22.php';
 try { ensure_estore_schema_v22(get_pdo()); } catch (Throwable $e) { /* DB unavailable */ }
 
+// ---------- eStore V23 schema (গ্রাহকের ফেরত-আবেদন: return_requests) ----------
+require_once __DIR__ . '/schema_v23.php';
+try { ensure_estore_schema_v23(get_pdo()); } catch (Throwable $e) { /* DB unavailable */ }
+
 ?>

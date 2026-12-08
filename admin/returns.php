@@ -2,13 +2,20 @@
 // admin/returns.php — গ্রাহক ফেরত/রিফান্ডের তালিকা (ফেরতের তারিখ ধরে)
 require_once __DIR__.'/../includes/config.php';
 require_once __DIR__.'/../includes/finance.php';
-require_once __DIR__.'/../includes/returns.php';
+require_once __DIR__.'/../includes/return_requests.php';
 require_once __DIR__.'/auth.php';
 if (session_status() !== PHP_SESSION_ACTIVE) session_start();
 gate('manage_orders');
 
 $pdo = get_pdo();
 if (!function_exists('h')) { function h($v){ return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); } }
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+  if (!csrf_verify()) { http_response_code(403); exit('CSRF'); }
+  $ok = rq_ready($pdo) && rq_set_days($pdo, $_POST['days'] ?? null);
+  $_SESSION['flash'] = ['ok' => $ok, 'msg' => $ok ? 'সংরক্ষণ হয়েছে।' : '0 থেকে 365-এর মধ্যে একটি সংখ্যা দিন।'];
+  header('Location: returns.php'); exit;
+}
 
 $findMsg = '';
 $findRaw = is_string($_GET['find'] ?? null) ? trim($_GET['find']) : '';
@@ -57,6 +64,41 @@ require_once __DIR__.'/header.php';
   <a class="btn btn-outline-secondary btn-sm" href="orders.php">All Orders</a>
 </div>
 <?php if ($range['error']): ?><div class="alert alert-warning py-2"><?php echo h($range['error']); ?></div><?php endif; ?>
+
+<?php if (!empty($_SESSION['flash']['msg'])): $fl = $_SESSION['flash']; unset($_SESSION['flash']); ?>
+  <div class="alert <?php echo !empty($fl['ok']) ? 'alert-success' : 'alert-danger'; ?> py-2" id="crFlash"><?php echo h($fl['msg']); ?></div>
+<?php endif; ?>
+
+<?php if (rq_ready($pdo)): $rqOpen = rq_open_list($pdo); ?>
+<div class="card mb-3" id="rqCard"><div class="card-body">
+  <div class="fw-semibold mb-2">গ্রাহকের ফেরত-আবেদন</div>
+  <?php if ($rqOpen): ?>
+  <div class="table-responsive mb-3">
+    <table class="table table-sm align-middle mb-0 rt" id="rqTable">
+      <thead class="table-light"><tr><th>Date</th><th>Order</th><th>Customer</th><th>Items</th><th>Reason</th><th>Status</th></tr></thead>
+      <tbody>
+      <?php foreach ($rqOpen as $q): ?>
+        <tr>
+          <td data-label="Date"><?php echo h(substr($q['created_at'], 0, 10)); ?></td>
+          <td data-label="Order"><a href="order_view.php?id=<?php echo (int)$q['order_id']; ?>#retCard"><?php echo h($q['order_code']); ?></a></td>
+          <td data-label="Customer"><div><?php echo h($q['customer_name']); ?><div class="small text-muted"><?php echo h($q['mobile']); ?></div></div></td>
+          <td data-label="Items" class="small"><div><?php echo h($q['items_text']); ?></div></td>
+          <td data-label="Reason"><div><div class="fw-semibold"><?php echo h($q['reason']); ?></div><?php if (!empty($q['details'])): ?><div class="small text-muted text-break"><?php echo h($q['details']); ?></div><?php endif; ?></div></td>
+          <td data-label="Status"><span class="badge <?php echo $q['status'] === 'pending' ? 'bg-warning text-dark' : 'bg-primary'; ?>"><?php echo h(ucfirst($q['status'])); ?></span></td>
+        </tr>
+      <?php endforeach; ?>
+      </tbody>
+    </table>
+  </div>
+  <?php else: ?><div class="text-muted small mb-3" id="rqEmpty">কোনো অপেক্ষমাণ আবেদন নেই।</div><?php endif; ?>
+  <form method="post" class="d-flex flex-wrap align-items-center gap-2" id="rqDaysForm">
+    <?php echo csrf_field(); ?>
+    <label class="small" for="rqDays">ডেলিভারির কত দিন পর্যন্ত আবেদন করা যাবে (0 = বন্ধ)</label>
+    <input class="form-control form-control-sm" style="width:90px" type="number" min="0" max="365" name="days" id="rqDays" value="<?php echo rq_days($pdo); ?>" required>
+    <button class="btn btn-outline-primary btn-sm" type="submit">Save</button>
+  </form>
+</div></div>
+<?php endif; ?>
 
 <form method="get" class="card card-body mb-3" id="crFind">
   <div class="fw-semibold mb-2">নতুন ফেরত যোগ করুন</div>

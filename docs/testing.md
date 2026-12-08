@@ -26,6 +26,7 @@
 | courier (uses `mock_steadfast.php`; run in background) | `test_steadfast.php`, `verify_steadfast.js` |
 | stock, payments, ledger | `test_stock_flow.php`, `test_payments.php`, `test_receivable.php`, `verify_ledger.js` |
 | customer returns, refunds | `test_returns.php` (logic + report numbers), `verify_returns.js` (admin pages, guards, mobile; `KEEP_DEMO=1` keeps the data) |
+| customer return requests | `verify_return_requests.js` |
 | coupons | `test_coupons.php` (rules, limits, dates), `verify_coupons.js` (admin, checkout, order, limits, mobile UI) |
 | new order alerts | `test_order_alerts.php` (logic), `verify_order_alerts.js` (endpoint, bell, badges, toast, sound, mark seen, mobile) |
 | customer pages: coupon label, returns | `verify_customer_returns.js` |

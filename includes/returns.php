@@ -94,6 +94,11 @@ if (!function_exists('cr_create')) {
     } catch (Throwable $e) { return false; }
   }
 
+  function cr_link_request(PDO $pdo, string $sql, array $args): void {
+    try { $pdo->prepare($sql)->execute($args); }
+    catch (PDOException $e) { if ($e->getCode() !== '42S02') throw $e; }
+  }
+
   function cr_admin(): ?string {
     return (session_status() === PHP_SESSION_ACTIVE && !empty($_SESSION['admin_username'])) ? mb_substr((string)$_SESSION['admin_username'], 0, 60) : null;
   }
@@ -181,6 +186,7 @@ if (!function_exists('cr_create')) {
         }
       }
       cr_resync($pdo, $orderId, $now);
+      cr_link_request($pdo, "UPDATE return_requests SET status='completed', return_id=? WHERE order_id=? AND status IN ('pending','approved')", [$rid, $orderId]);
       $pdo->commit();
       return [true, 'ফেরত সংরক্ষণ হয়েছে।', $rid];
     } catch (Throwable $e) {
@@ -247,6 +253,7 @@ if (!function_exists('cr_create')) {
       $pdo->prepare("DELETE FROM customer_return_items WHERE return_id=?")->execute([$returnId]);
       $pdo->prepare("DELETE FROM customer_returns WHERE id=?")->execute([$returnId]);
       cr_resync($pdo, $oid, $now);
+      cr_link_request($pdo, "UPDATE return_requests SET status='approved', return_id=NULL WHERE return_id=?", [$returnId]);
       $pdo->commit();
       return [true, 'ফেরত বাতিল হয়েছে।'];
     } catch (Throwable $e) {

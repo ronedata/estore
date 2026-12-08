@@ -290,6 +290,10 @@ $naUrl = BASE_URL . '/admin/new_orders.php';
       ];
       $navBadges = [];
       if ($naOn && $naCount > 0) $navBadges['orders.php'] = $naCount;
+      if (can('manage_orders')) {
+        try { $navBadges['returns.php'] = (int)get_pdo()->query("SELECT COUNT(*) FROM return_requests WHERE status='pending'")->fetchColumn(); }
+        catch (Throwable $e) {}
+      }
       if (can('manage_messages')) {
         try { $navBadges['messages.php'] = (int)get_pdo()->query("SELECT COUNT(*) FROM contact_messages WHERE is_read=0")->fetchColumn(); }
         catch (Throwable $e) {}

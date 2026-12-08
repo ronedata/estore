@@ -4,6 +4,7 @@ require_once __DIR__.'/includes/config.php';
 require_once __DIR__.'/includes/delivery.php';
 require_once __DIR__.'/includes/order_access.php';
 require_once __DIR__.'/includes/returns.php';
+require_once __DIR__.'/includes/return_requests.php';
 require_once __DIR__.'/includes/customer_auth.php';
 $customer = require_customer();
 $pdo = get_pdo();
@@ -81,6 +82,11 @@ if ($o) {
     try { if (cr_ready($pdo)) { $retList = cr_list_for_order($pdo, $id); $retState = $retList ? cr_return_state($pdo, $id) : null; } } catch (Throwable $e) {}
     $retStateText = $retState === 'full' ? 'Returned' : ($retState === 'partial' ? 'Partly returned' : '');
     $netTotal = max(0.0, round($total - $retTotal, 2));
+    $rqList = rq_ready($pdo) ? rq_list_for_order($pdo, $id) : [];
+    [$rqCan, $rqWhy] = rq_eligible($pdo, $o);
+    $rqItems = $rqCan ? array_filter(cr_items($pdo, $id), function ($i) { return $i['remaining'] > 0; }) : [];
+    $rqFlash = $_SESSION['rq_flash'] ?? null; unset($_SESSION['rq_flash']);
+    $rqShow = $rqCan || $rqList || $rqFlash;
 }
 
 include __DIR__.'/includes/partials_header.php';
@@ -253,6 +259,22 @@ include __DIR__.'/includes/partials_header.php';
     .totals-mobile{ display:block; }
   }
 
+  .rq-msg{ padding:10px 12px; border-radius:10px; margin-bottom:12px; font-weight:600; background:#fee2e2; color:#b91c1c; }
+  .rq-msg.ok{ background:#ecfdf5; color:#065f46; }
+  .rq-entry{ padding:10px 0; border-bottom:1px solid var(--border); }
+  .rq-title{ margin:10px 0 2px; font-size:1.05rem; font-weight:800; line-height:1.35; }
+  .rq-desc{ margin:0; color:var(--muted); line-height:1.6; word-break:break-word; }
+  .rq-note{ margin-top:14px; padding:10px 12px; border-left:4px solid var(--brand); border-radius:8px; background:var(--bg); line-height:1.6; word-break:break-word; }
+  .rq-note strong{ display:block; margin-bottom:2px; }
+  .rq-line{ display:flex; justify-content:space-between; align-items:center; gap:12px; padding:8px 0; }
+  .rq-line span{ min-width:0; word-break:break-word; }
+  #odRequest input, #odRequest select, #odRequest textarea{ font:inherit; font-size:16px; padding:9px 10px; border:1px solid var(--border); border-radius:10px; background:var(--white); color:var(--text); }
+  #odRequest .rq-line input{ width:90px; flex:none; }
+  #odRequest select, #odRequest textarea{ width:100%; margin:4px 0 12px; }
+  .rq-btn{ border:0; border-radius:12px; padding:11px 18px; font-weight:700; cursor:pointer; background:var(--brand-dark); color:#fff; }
+  .rq-btn.ghost{ background:transparent; color:#b91c1c; border:1px solid #fecaca; padding:7px 12px; margin-top:6px; }
+  #odRequest summary{ cursor:pointer; font-weight:700; color:var(--brand-dark); padding:6px 0; }
+
   /* Focus state */
   a.btn:focus-visible, .badge:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
 </style>
@@ -293,6 +315,53 @@ include __DIR__.'/includes/partials_header.php';
         <p class="track-msg">এই অর্ডার স্বাভাবিক ফ্লোতে নেই (Cancelled/Returned)।</p>
       <?php endif; ?>
     </div>
+
+    <?php if ($rqShow): ?>
+    <div class="card track-card" id="odRequest">
+      <h3>ফেরতের আবেদন</h3>
+      <?php if ($rqFlash): ?><div class="rq-msg<?php echo !empty($rqFlash['ok']) ? ' ok' : ''; ?>" id="rqFlash"><?php echo h($rqFlash['msg']); ?></div><?php endif; ?>
+      <?php foreach ($rqList as $q): ?>
+        <div class="rq-entry">
+          <div><span class="badge <?php echo ['pending'=>'gray','approved'=>'blue','completed'=>'green','rejected'=>'red','cancelled'=>'gray'][$q['status']] ?? 'gray'; ?> rq-status"><?php echo h(rq_status_label($q['status'])); ?></span> <?php echo h(date('d M Y', strtotime($q['created_at']))); ?></div>
+          <?php foreach ($q['items'] as $qi): ?><div><?php echo h($qi['product_name']); ?> &times; <?php echo (int)$qi['qty']; ?></div><?php endforeach; ?>
+          <h4 class="rq-title"><?php echo h($q['reason']); ?></h4>
+          <?php if (!empty($q['details'])): ?><p class="rq-desc"><?php echo nl2br(h($q['details'])); ?></p><?php endif; ?>
+          <?php if (!empty($q['admin_note'])): ?><div class="rq-note"><strong>দোকানের বার্তা</strong><?php echo nl2br(h($q['admin_note'])); ?></div><?php endif; ?>
+          <?php if ($q['status'] === 'pending'): ?>
+            <form method="post" action="return_request.php" onsubmit="return confirm('আবেদনটি প্রত্যাহার করবেন?');">
+              <?php echo csrf_field(); ?>
+              <input type="hidden" name="order_id" value="<?php echo $id; ?>">
+              <input type="hidden" name="request_id" value="<?php echo (int)$q['id']; ?>">
+              <input type="hidden" name="action" value="cancel">
+              <button type="submit" class="rq-btn ghost">আবেদন প্রত্যাহার করুন</button>
+            </form>
+          <?php endif; ?>
+        </div>
+      <?php endforeach; ?>
+      <?php if ($rqCan): ?>
+        <details>
+          <summary>পণ্য ফেরত দিতে চান?</summary>
+          <form method="post" action="return_request.php" id="rqForm">
+            <?php echo csrf_field(); ?>
+            <input type="hidden" name="order_id" value="<?php echo $id; ?>">
+            <input type="hidden" name="action" value="create">
+            <?php foreach ($rqItems as $ri): ?>
+              <label class="rq-line"><span><?php echo h($ri['name']); ?> (সর্বোচ্চ <?php echo (int)$ri['remaining']; ?>)</span>
+                <input type="number" name="qty[<?php echo (int)$ri['id']; ?>]" min="0" max="<?php echo (int)$ri['remaining']; ?>" value="0" inputmode="numeric"></label>
+            <?php endforeach; ?>
+            <label for="rqReason">ফেরতের কারণ</label>
+            <select name="reason" id="rqReason" required>
+              <option value="">বাছুন</option>
+              <?php foreach (rq_reasons() as $rs): ?><option><?php echo h($rs); ?></option><?php endforeach; ?>
+            </select>
+            <label for="rqDetails">বিস্তারিত (ঐচ্ছিক)</label>
+            <textarea name="details" id="rqDetails" rows="3" maxlength="500"></textarea>
+            <button type="submit" class="rq-btn">আবেদন জমা দিন</button>
+          </form>
+        </details>
+      <?php endif; ?>
+    </div>
+    <?php endif; ?>
 
     <div class="layout">
       <div class="card">

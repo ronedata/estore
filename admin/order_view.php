@@ -9,6 +9,7 @@ require_once __DIR__.'/../includes/delivery.php';
 require_once __DIR__.'/../includes/steadfast.php';
 require_once __DIR__.'/../includes/ledger.php';
 require_once __DIR__.'/../includes/returns.php';
+require_once __DIR__.'/../includes/return_requests.php';
 gate('manage_orders');
 $pdo = get_pdo();
 
@@ -362,6 +363,40 @@ if ($cSent || $cReady):
     <span class="small text-muted">ফেরত <?php echo money_bd($ovMoney['returned']); ?> · রিফান্ড <?php echo money_bd($ovMoney['refunded']); ?></span>
   </div>
 
+  <?php $rqAll = rq_ready($pdo) ? rq_list_for_order($pdo, (int)$o['id']) : []; $rqApproved = null; ?>
+  <?php foreach ($rqAll as $q): if ($q['status'] === 'approved') $rqApproved = $q; $rqOpen = in_array($q['status'], ['pending','approved'], true); ?>
+  <div class="border rounded p-2 mb-2 rq-admin<?php echo $rqOpen ? ' border-warning' : ''; ?>">
+    <div class="small"><span class="badge <?php echo ['pending'=>'bg-warning text-dark','approved'=>'bg-primary','completed'=>'bg-success','rejected'=>'bg-danger'][$q['status']] ?? 'bg-secondary'; ?>"><?php echo h(ucfirst($q['status'])); ?></span> গ্রাহকের ফেরত-আবেদন · <?php echo h(date('d M Y', strtotime($q['created_at']))); ?></div>
+    <?php foreach ($q['items'] as $qi): ?><div class="small"><?php echo h($qi['product_name']); ?> &times;<?php echo (int)$qi['qty']; ?></div><?php endforeach; ?>
+    <div class="fw-bold mt-2 rq-title"><?php echo h($q['reason']); ?></div>
+    <?php if (!empty($q['details'])): ?><div class="small text-muted text-break rq-desc"><?php echo nl2br(h($q['details'])); ?></div><?php endif; ?>
+    <?php if (!empty($q['admin_note'])): ?><div class="mt-3 p-2 bg-light rounded border-start border-4 border-primary text-break rq-note"><div class="fw-semibold small">দোকানের বার্তা</div><?php echo nl2br(h($q['admin_note'])); ?></div><?php endif; ?>
+    <?php if ($q['status'] !== 'cancelled'): ?>
+    <details class="mt-2 rq-edit">
+      <summary class="small text-primary" style="cursor:pointer"><i class="fa-solid fa-pen"></i> <?php echo !empty($q['admin_note']) ? 'Edit Message' : 'Add Message'; ?></summary>
+      <form method="post" action="order_return.php" class="mt-2">
+        <?php echo csrf_field(); ?>
+        <input type="hidden" name="order_id" value="<?php echo (int)$o['id']; ?>">
+        <input type="hidden" name="request_id" value="<?php echo (int)$q['id']; ?>">
+        <input type="hidden" name="action" value="note">
+        <textarea class="form-control form-control-sm mb-2" name="admin_note" rows="2" maxlength="255" aria-label="দোকানের বার্তা" placeholder="গ্রাহক দেখবেন"><?php echo h($q['admin_note'] ?? ''); ?></textarea>
+        <button class="btn btn-primary btn-sm" type="submit">Save Message</button>
+      </form>
+    </details>
+    <?php endif; ?>
+    <?php if ($rqOpen || $q['status'] === 'rejected'): ?>
+    <form method="post" action="order_return.php" class="d-flex flex-wrap gap-2 mt-2">
+      <?php echo csrf_field(); ?>
+      <input type="hidden" name="order_id" value="<?php echo (int)$o['id']; ?>">
+      <input type="hidden" name="request_id" value="<?php echo (int)$q['id']; ?>">
+      <input class="form-control form-control-sm" style="max-width:340px" name="admin_note" maxlength="255" onkeydown="if(event.key==='Enter')event.preventDefault()" placeholder="<?php echo $q['status'] === 'rejected' ? 'নতুন বার্তা (ঐচ্ছিক)' : 'গ্রাহক দেখবেন (বাতিল করলে বাধ্যতামূলক)'; ?>">
+      <?php if ($q['status'] !== 'approved'): ?><button class="btn btn-success btn-sm" type="submit" name="action" value="approve" onclick="return confirm('আবেদনটি Approve করবেন?')">Approve</button><?php endif; ?>
+      <?php if ($rqOpen): ?><button class="btn btn-outline-danger btn-sm" type="submit" name="action" value="reject" onclick="return confirm('আবেদনটি Reject করবেন?')">Reject</button><?php endif; ?>
+    </form>
+    <?php endif; ?>
+  </div>
+  <?php endforeach; $rqQty = $rqApproved ? array_column($rqApproved['items'], 'qty', 'order_item_id') : []; ?>
+
   <?php if ($crList): ?>
   <div class="table-responsive mb-3">
     <table class="table table-sm align-middle mb-0" id="retTable">
@@ -435,7 +470,7 @@ if ($cSent || $cReady):
             <td data-label="Sold" class="text-center"><?php echo (int)$ci['qty']; ?></td>
             <td data-label="Returned" class="text-center"><?php echo (int)$ci['returned']; ?></td>
             <td data-label="Unit Price" class="text-end"><?php echo money_bd($ci['unit_net']); ?></td>
-            <td data-label="Return Qty"><input type="number" class="form-control form-control-sm ret-qty" name="qty[<?php echo (int)$ci['id']; ?>]" min="0" max="<?php echo (int)$ci['remaining']; ?>" value="0" data-price="<?php echo h(number_format($ci['unit_net'], 2, '.', '')); ?>" inputmode="numeric"></td>
+            <td data-label="Return Qty"><input type="number" class="form-control form-control-sm ret-qty" name="qty[<?php echo (int)$ci['id']; ?>]" min="0" max="<?php echo (int)$ci['remaining']; ?>" value="<?php echo min((int)($rqQty[$ci['id']] ?? 0), (int)$ci['remaining']); ?>" data-price="<?php echo h(number_format($ci['unit_net'], 2, '.', '')); ?>" inputmode="numeric"></td>
             <td data-label="Back to Stock" class="text-center"><input type="checkbox" class="form-check-input" name="restock[<?php echo (int)$ci['id']; ?>]" value="1" checked title="ভালো অবস্থায় — স্টকে ফিরবে; নষ্ট হলে টিক তুলুন"></td>
           </tr>
         <?php endforeach; ?>
@@ -446,7 +481,7 @@ if ($cSent || $cReady):
       <div class="col-6 col-md-2"><label class="form-label mb-1 small">তারিখ</label>
         <input class="form-control form-control-sm" type="date" name="return_date" max="<?php echo h(today()); ?>" value="<?php echo h(today()); ?>" required></div>
       <div class="col-12 col-md-4"><label class="form-label mb-1 small" for="retReason">ফেরতের কারণ <span class="text-danger">*</span></label>
-        <input class="form-control form-control-sm" id="retReason" name="reason" maxlength="255" required minlength="2" list="retReasons" placeholder="বাছুন বা লিখুন, যেমন: সাইজ মেলেনি" autocomplete="off">
+        <input class="form-control form-control-sm" id="retReason" name="reason" value="<?php echo h($rqApproved['reason'] ?? ''); ?>" maxlength="255" required minlength="2" list="retReasons" placeholder="বাছুন বা লিখুন, যেমন: সাইজ মেলেনি" autocomplete="off">
         <datalist id="retReasons"><?php foreach (['সাইজ মেলেনি', 'পণ্য নষ্ট / ত্রুটিপূর্ণ', 'ভুল পণ্য এসেছে', 'বর্ণনা বা ছবির সাথে মেলেনি', 'রং / ডিজাইন পছন্দ হয়নি', 'গ্রাহক নিতে চায়নি', 'দেরিতে ডেলিভারি'] as $rs): ?><option value="<?php echo h($rs); ?>"><?php endforeach; ?></datalist></div>
       <div class="col-6 col-md-2"><label class="form-label mb-1 small">রিফান্ড (৳)</label>
         <input class="form-control form-control-sm" name="refund" id="retRefund" inputmode="decimal" value="0"></div>
