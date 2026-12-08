@@ -54,6 +54,7 @@ function cleanup() {
       sql(`DELETE FROM products WHERE id IN (${ids})`);
     }
     sql(`DELETE FROM customer_password_resets WHERE customer_id IN (SELECT id FROM customers WHERE mobile='${MOB}')`);
+    sql("DELETE FROM customer_password_resets WHERE token_hash=REPEAT('b',64)");
     sql(`DELETE FROM customer_login_attempts WHERE mobile='${MOB}'`);
     sql(`DELETE FROM customers WHERE mobile='${MOB}' AND name LIKE '[T]%'`);
     sql("DELETE FROM contact_messages WHERE name LIKE '[T] S1%'");
@@ -204,7 +205,9 @@ function send(ws, id, method, params = {}) {
     ws.close();
   } catch (e) { fail++; console.log('  FAIL  ' + e.stack); }
   finally { try { chrome && chrome.kill(); } catch {} cleanup(); }
-  check(count() === before, 'টেস্ট শেষে পণ্য/গ্রাহক/মেসেজ আগের সংখ্যায়');
+  const after = count();
+  if (after !== before) console.log('    products/customers/messages before=' + before + ' after=' + after);
+  check(after === before, 'টেস্ট শেষে পণ্য/গ্রাহক/মেসেজ আগের সংখ্যায়');
   console.log((fail === 0 ? 'ALL PASS' : fail + ' FAILED') + ` (${pass} passed)\n`);
   process.exitCode = fail === 0 ? 0 : 1;
 })();

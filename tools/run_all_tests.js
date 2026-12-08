@@ -8,6 +8,7 @@ const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
 const URL = process.argv[2] || 'http://estore.test';
+require('./lib/testlock').acquire('run_all_tests.js');
 
 const phpTests = [
   'test_session_security.php', 'test_image_processor.php', 'test_all_image_sizes.php',

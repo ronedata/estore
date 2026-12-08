@@ -1,7 +1,9 @@
 # Testing
 
 ## Rules
-- Run suites one at a time: they share the local DB.
+- Run suites one at a time: they share the local DB, and most delete every `[T]` fixture at start. Two runs at once (also from another assistant session or terminal) make random checks fail.
+- Start every DB-touching suite through the lock: `node tools/run_suite.js <suite file> [args]` (e.g. `node tools/run_suite.js verify_step1.js http://estore.test`). It waits while another run holds `logs/test.lock`, and frees the lock on exit; stale locks (dead pid, >45 min) are ignored. `run_all_tests.js` takes the same lock. Lock logic is tested by `node tools/test_testlock.js` (no DB).
+- If a suite fails with a random, different check each time, first suspect a concurrent run, not the code. Re-run it alone.
 - Prefer only the suites for the area you changed; run everything before a live release.
 - Tests must snapshot settings and real data first and restore them; delete `[T]` fixtures. Never assume default values: the owner changes local settings.
 - JS suites: `node tools/<name> http://estore.test`. PHP suites: `php tools/<name>`.

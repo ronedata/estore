@@ -31,7 +31,7 @@ Read this file first. Then open only the doc that matches your task (table below
 
 ## After editing
 - `php -l` for changed PHP; check brace balance for changed CSS.
-- Run the suites for the changed area (`docs/testing.md`).
+- Run the suites for the changed area through the lock: `node tools/run_suite.js <suite> [args]` (details in `docs/testing.md`). Never run two suites at once.
 - For large changes keep a backup or rely on Git.
 
 ## Which doc to read

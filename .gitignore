@@ -41,3 +41,6 @@ uploads/announcements/
 
 # --- অব্যবহৃত ফাইলের ট্র্যাশ ---
 uploads/_trash/
+
+# --- review photos (user content) ---
+uploads/reviews/
