@@ -1,11 +1,11 @@
 # Open work (ideas; confirm with the owner before starting)
 
 ## Pending from 2026-12-08 (SEO and share buttons: done locally, not committed)
-- [ ] Upload to live: `includes/seo.php`, `sitemap.php`, `robots.php`, `includes/partials_header.php`, `includes/render_page.php`, `product_details.php`, `category_products.php`, `contact.php`, `deals.php`, `.htaccess` (download the live `.htaccess` first). No DB or config change.
+- [x] Upload to live (done 2026-12-09): `includes/seo.php`, `sitemap.php`, `robots.php`, `includes/partials_header.php`, `includes/render_page.php`, `product_details.php`, `category_products.php`, `contact.php`, `deals.php`, `.htaccess` (download the live `.htaccess` first). No DB or config change.
 - [ ] After upload: test a product link in the Facebook Sharing Debugger (InfinityFree may block the crawler); try the share buttons; submit `sitemap.xml` in Google Search Console.
-- [ ] Commit and push (only when the owner asks).
+- [x] Commit and push (e3fefa6).
 - [x] Admin share buttons, share image and Search Console code: done locally (see Upload list below).
-- [ ] Upload also: `admin/products.php`, `admin/settings.php`, `admin/settings_save.php`.
+- [x] Upload also (done 2026-12-09): `admin/products.php`, `admin/settings.php`, `admin/settings_save.php`.
 - [ ] Optional: a return button in the customer's order list.
 - [ ] Check the Medium finding from `security_audit.js` (upload size limit check not found).
 
