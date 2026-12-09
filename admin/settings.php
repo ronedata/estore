@@ -2,6 +2,7 @@
 // admin/settings.php
 require_once __DIR__.'/../includes/config.php';
 require_once __DIR__.'/auth.php';
+require_once __DIR__.'/../includes/seo.php';
 if (session_status() !== PHP_SESSION_ACTIVE) session_start();
 gate('settings'); // <-- পারমিশন চেক
 require_once __DIR__.'/header.php';
@@ -133,6 +134,21 @@ if ($__flash):
       </div>
       <div class="col-12"><hr class="my-2"></div>
       <div class="col-12"><div class="form-section-title">SEO ও শেয়ার</div></div>
+
+      <div class="col-12">
+        <label class="form-label">কোথায় কোথায় শেয়ার করা যাবে (share_channels)</label>
+        <input type="hidden" name="share_channels_present" value="1">
+        <?php $shareOn = share_enabled(array_key_exists('share_channels', $settings) ? $settings['share_channels'] : null); ?>
+        <div class="d-flex flex-wrap gap-3">
+          <?php foreach (share_channels() as $ck => $cv): ?>
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" name="share_channels[]" value="<?=h($ck)?>" id="sc_<?=h($ck)?>" <?= in_array($ck, $shareOn, true) ? 'checked' : '' ?>>
+              <label class="form-check-label" for="sc_<?=h($ck)?>"><i class="<?=h($cv['icon'])?>"></i> <?=h($cv['label'])?></label>
+            </div>
+          <?php endforeach; ?>
+        </div>
+        <div class="form-text">টিক দেওয়া মাধ্যমগুলোই পণ্য পেজে ও Products তালিকার শেয়ার বক্সে দেখাবে। সব টিক তুলে দিলে শেয়ার বাটন পুরোপুরি বন্ধ থাকবে।</div>
+      </div>
 
       <div class="col-12 col-md-6">
         <label class="form-label">শেয়ার ছবি (store_share_image)</label>

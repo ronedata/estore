@@ -290,17 +290,28 @@ include __DIR__.'/includes/partials_header.php';
 
       <?php $shareUrl = seo_canonical('product_details.php', ['id' => $pid]); ?>
       <style>
-        #pdShare{display:flex;align-items:center;gap:8px;margin-top:12px}
+        #pdShare{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:12px}
         #pdShare span{font-size:.8rem;font-weight:700;color:#475569}
         #pdShare .sh{width:34px;height:34px;padding:0;display:inline-flex;align-items:center;justify-content:center;border:1px solid #e2e8f0;border-radius:50%;background:#fff;color:#334155;font-size:15px;cursor:pointer}
         #pdShare .sh:hover{background:#f1f5f9}
       </style>
+      <?php
+        $shareOn = [];
+        try { $shareOn = share_enabled($pdo->query("SELECT `value` FROM settings WHERE `key`='share_channels'")->fetchColumn()); } catch (Throwable $e) { $shareOn = share_enabled(null); }
+        $shareAll = share_channels();
+      ?>
+      <?php if ($shareOn): ?>
       <div id="pdShare">
         <span>শেয়ার:</span>
-        <a class="sh" id="shareFb" title="Facebook" aria-label="Facebook-এ শেয়ার" target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=<?php echo h(rawurlencode($shareUrl)); ?>"><i class="fa-brands fa-facebook" style="color:#1877f2"></i></a>
-        <a class="sh" id="shareWa" title="WhatsApp" aria-label="WhatsApp-এ শেয়ার" target="_blank" rel="noopener" href="https://wa.me/?text=<?php echo h(rawurlencode($p['name'] . ' - ' . $shareUrl)); ?>"><i class="fa-brands fa-whatsapp" style="color:#25d366"></i></a>
-        <button type="button" class="sh" id="shareCopy" title="লিংক কপি" aria-label="লিংক কপি" data-url="<?php echo h($shareUrl); ?>"><i class="fa-solid fa-link"></i></button>
+        <?php foreach ($shareOn as $k): $c = $shareAll[$k]; ?>
+          <?php if ($k === 'copy'): ?>
+            <button type="button" class="sh" id="shareCopy" title="<?php echo h($c['label']); ?>" aria-label="<?php echo h($c['label']); ?>" data-url="<?php echo h($shareUrl); ?>"><i class="<?php echo h($c['icon']); ?>"></i></button>
+          <?php else: ?>
+            <a class="sh" id="share<?php echo $c['id']; ?>" title="<?php echo h($c['label']); ?>" aria-label="<?php echo h($c['label']); ?>-এ শেয়ার" target="_blank" rel="noopener" href="<?php echo h(share_href($k, $shareUrl, (string)$p['name'])); ?>"><i class="<?php echo h($c['icon']); ?>" style="color:<?php echo $c['color']; ?>"></i></a>
+          <?php endif; ?>
+        <?php endforeach; ?>
       </div>
+      <?php endif; ?>
 
       <div class="notice" style="margin-top:14px;font-size:.78rem">
         <i class="fa-solid fa-truck-fast"></i> সারা দেশে ডেলিভারি — ক্যাশ অন ডেলিভারি সুবিধা
@@ -545,7 +556,7 @@ document.querySelectorAll('.pd-tabs button').forEach(function(b){
 document.querySelector('.pd-tabs button[data-tab="reviews"]')?.click();
 <?php endif; ?>
 
-document.getElementById('shareCopy').addEventListener('click', function(){
+document.getElementById('shareCopy')?.addEventListener('click', function(){
   var url = this.dataset.url;
   function done(ok){ estoreToast(ok ? 'লিংক কপি হয়েছে' : 'কপি করা যায়নি', ok ? 'ok' : 'err'); }
   function legacy(){

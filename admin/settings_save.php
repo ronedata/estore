@@ -3,6 +3,7 @@
 // লক্ষ্য: কোনো HTML আউটপুট নয়। header.php ইনক্লুড করবেন না।
 require_once __DIR__ . '/auth.php';       // নিশ্চিত করুন: এখানে echo/HTML নেই
 require_once __DIR__.'/../includes/config.php';  // DB, helpers
+require_once __DIR__.'/../includes/seo.php';
 if (session_status() !== PHP_SESSION_ACTIVE) session_start();
 gate('settings');
 
@@ -83,7 +84,7 @@ $allowed = [
   'discount_show_product', // ADDED
   'store_logo',             // NEW
   'store_favicon',          // NEW
-  'store_share_image', 'google_site_verification',
+  'store_share_image', 'google_site_verification', 'share_channels',
 
   /* --- V2: theme, hero, info bar, social --- */
   'theme_primary', 'theme_secondary',
@@ -112,6 +113,14 @@ foreach ($allowed as $k) {
   } elseif (in_array($k, ['social_facebook','social_instagram'], true)) {
     $v = trim((string)($_POST[$k] ?? ''));
     $data[$k] = ($v === '' || preg_match('~^https?://~i', $v)) ? $v : '';
+  } elseif ($k === 'share_channels') {
+    if (!isset($_POST['share_channels_present'])) {
+      $data[$k] = (string)($current_settings[$k] ?? '');
+    } else {
+      $picked = array_map('strval', (array)($_POST['share_channels'] ?? []));
+      $valid = array_values(array_filter(array_keys(share_channels()), function ($c) use ($picked) { return in_array($c, $picked, true); }));
+      $data[$k] = $valid ? implode(',', $valid) : '-';
+    }
   } elseif ($k === 'google_site_verification') {
     $v = trim((string)($_POST[$k] ?? ''));
     if (preg_match('/content\s*=\s*["\']([^"\']+)["\']/i', $v, $mm)) $v = trim($mm[1]);

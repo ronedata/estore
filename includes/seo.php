@@ -42,6 +42,28 @@ if (!function_exists('seo_head')) {
     return seo_origin() . $path . ($q ? '?' . http_build_query($q) : '');
   }
 
+  function share_channels(): array {
+    return [
+      'facebook' => ['label' => 'Facebook', 'icon' => 'fa-brands fa-facebook', 'color' => '#1877f2', 'id' => 'Fb', 'tpl' => 'https://www.facebook.com/sharer/sharer.php?u={url}'],
+      'whatsapp' => ['label' => 'WhatsApp', 'icon' => 'fa-brands fa-whatsapp', 'color' => '#25d366', 'id' => 'Wa', 'tpl' => 'https://wa.me/?text={name}%20-%20{url}'],
+      'telegram' => ['label' => 'Telegram', 'icon' => 'fa-brands fa-telegram', 'color' => '#229ed9', 'id' => 'Tg', 'tpl' => 'https://t.me/share/url?url={url}&text={name}'],
+      'x'        => ['label' => 'X (Twitter)', 'icon' => 'fa-brands fa-x-twitter', 'color' => '#111827', 'id' => 'X', 'tpl' => 'https://twitter.com/intent/tweet?url={url}&text={name}'],
+      'copy'     => ['label' => 'লিংক কপি', 'icon' => 'fa-solid fa-link', 'color' => '#334155', 'id' => 'Copy', 'tpl' => ''],
+    ];
+  }
+
+  function share_enabled($raw): array {
+    $all = share_channels();
+    if ($raw === null || $raw === false || trim((string)$raw) === '') return ['facebook', 'whatsapp', 'copy'];
+    $on = array_map('trim', explode(',', (string)$raw));
+    return array_values(array_filter(array_keys($all), function ($k) use ($on) { return in_array($k, $on, true); }));
+  }
+
+  function share_href(string $key, string $url, string $name): string {
+    $t = share_channels()[$key]['tpl'] ?? '';
+    return $t === '' ? '' : str_replace(['{url}', '{name}'], [rawurlencode($url), rawurlencode($name)], $t);
+  }
+
   /** $seo: description, image (URL), type, price, in_stock, jsonld (array) */
   function seo_head(string $page, string $title, string $siteName, array $seo = [], string $defaultImage = '', string $defaultDescription = '', string $verify = ''): string {
     if (in_array($page, seo_private_pages(), true) || http_response_code() === 404) {

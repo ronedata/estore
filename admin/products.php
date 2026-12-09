@@ -124,6 +124,8 @@ if (!function_exists('money_bd')) {
 
 /* --------- Now load layout header (HTML starts) --------- */
 require_once __DIR__.'/header.php';
+$shareAll = share_channels();
+try { $shareOn = share_enabled(get_pdo()->query("SELECT `value` FROM settings WHERE `key`='share_channels'")->fetchColumn()); } catch (Throwable $e) { $shareOn = share_enabled(null); }
 ?>
 <style>
   .thumb{width:60px;height:60px;object-fit:cover;border:1px solid #e5e7eb;border-radius:8px;background:#fff}
@@ -291,7 +293,7 @@ require_once __DIR__.'/header.php';
             <div class="btn-group">
               <a class="btn btn-sm btn-outline-primary btn-pill" href="product_form.php?id=<?php echo (int)$r['id']; ?>">Edit</a>
               <a class="btn btn-sm btn-outline-secondary btn-pill btn-dup" title="নতুন ট্যাবে কপি-ফর্ম খুলবে (Save না করলে কিছুই তৈরি হবে না)" href="product_form.php?copy=<?php echo (int)$r['id']; ?>" target="_blank" rel="noopener">Copy</a>
-              <?php if (!empty($r['active'])): ?>
+              <?php if (!empty($r['active']) && $shareOn): ?>
               <button type="button" class="btn btn-sm btn-outline-success btn-pill btn-share" title="শেয়ার করুন" aria-label="শেয়ার করুন"
                       data-name="<?php echo h($r['name']); ?>"
                       data-url="<?php echo h(seo_canonical('product_details.php', ['id' => (int)$r['id']])); ?>">
@@ -352,9 +354,13 @@ require_once __DIR__.'/header.php';
       <div class="modal-body">
         <div class="small text-muted mb-3" id="shareName"></div>
         <div class="d-grid gap-2">
-          <a class="btn btn-outline-primary" id="shFb" target="_blank" rel="noopener" href="#"><i class="fa-brands fa-facebook"></i> Facebook</a>
-          <a class="btn btn-outline-success" id="shWa" target="_blank" rel="noopener" href="#"><i class="fa-brands fa-whatsapp"></i> WhatsApp</a>
-          <button type="button" class="btn btn-outline-secondary" id="shCopy"><i class="fa-solid fa-link"></i> লিংক কপি</button>
+          <?php foreach ($shareOn as $k): $c = $shareAll[$k]; ?>
+            <?php if ($k === 'copy'): ?>
+              <button type="button" class="btn btn-outline-secondary" id="shCopy"><i class="<?php echo h($c['icon']); ?>"></i> <?php echo h($c['label']); ?></button>
+            <?php else: ?>
+              <a class="btn btn-outline-secondary sh-link" data-tpl="<?php echo h($c['tpl']); ?>" target="_blank" rel="noopener" href="#"><i class="<?php echo h($c['icon']); ?>" style="color:<?php echo $c['color']; ?>"></i> <?php echo h($c['label']); ?></a>
+            <?php endif; ?>
+          <?php endforeach; ?>
         </div>
       </div>
     </div>
@@ -397,12 +403,13 @@ require_once __DIR__.'/header.php';
     btn.addEventListener('click', ()=>{
       shareUrl = btn.dataset.url;
       document.getElementById('shareName').textContent = btn.dataset.name || '';
-      document.getElementById('shFb').href = 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(shareUrl);
-      document.getElementById('shWa').href = 'https://wa.me/?text=' + encodeURIComponent((btn.dataset.name || '') + ' - ' + shareUrl);
+      document.querySelectorAll('#shareModal .sh-link').forEach(a=>{
+        a.href = a.dataset.tpl.split('{url}').join(encodeURIComponent(shareUrl)).split('{name}').join(encodeURIComponent(btn.dataset.name || ''));
+      });
       bootstrap.Modal.getOrCreateInstance(document.getElementById('shareModal')).show();
     });
   });
-  document.getElementById('shCopy').addEventListener('click', ()=>{
+  document.getElementById('shCopy')?.addEventListener('click', ()=>{
     const done = ok => showToast(ok ? 'সফল' : 'ব্যর্থ', ok ? 'লিংক কপি হয়েছে।' : 'কপি করা যায়নি।', ok ? 'success' : 'danger');
     const legacy = ()=>{ const t = document.createElement('textarea'); t.value = shareUrl; document.body.appendChild(t); t.select(); const ok = document.execCommand('copy'); t.remove(); done(ok); };
     if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(shareUrl).then(()=>done(true), legacy); else legacy();

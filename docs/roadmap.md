@@ -6,6 +6,7 @@
 - [x] Commit and push (e3fefa6).
 - [x] Admin share buttons, share image and Search Console code: done locally (see Upload list below).
 - [x] Upload also (done 2026-12-09): `admin/products.php`, `admin/settings.php`, `admin/settings_save.php`.
+- [ ] Upload (share channel setting): `includes/seo.php`, `product_details.php`, `admin/products.php`, `admin/settings.php`, `admin/settings_save.php`.
 - [ ] Optional: a return button in the customer's order list.
 - [ ] Check the Medium finding from `security_audit.js` (upload size limit check not found).
 
