@@ -132,6 +132,29 @@ if ($__flash):
         <?php endif; ?>
       </div>
       <div class="col-12"><hr class="my-2"></div>
+      <div class="col-12"><div class="form-section-title">SEO ও শেয়ার</div></div>
+
+      <div class="col-12 col-md-6">
+        <label class="form-label">শেয়ার ছবি (store_share_image)</label>
+        <input type="file" class="form-control" name="store_share_image" accept="image/*">
+        <div class="form-text">হোম ও অন্যান্য পেজের লিংক Facebook/WhatsApp-এ শেয়ার করলে এই ছবি দেখাবে (ভালো মাপ ১২০০×৬৩০)। না দিলে লোগো দেখাবে। পণ্যের লিংকে পণ্যের নিজের ছবি দেখায়।</div>
+        <?php if ($share_url = s('store_share_image')): ?>
+          <div class="mt-2 image-preview-box">
+            <img src="<?=h($share_url)?>" alt="Share Image">
+            <div class="form-check mt-1">
+                <input class="form-check-input" type="checkbox" name="store_share_image_remove" value="1" id="store_share_image_remove">
+                <label class="form-check-label small" for="store_share_image_remove">ছবিটি রিমুভ করুন</label>
+            </div>
+          </div>
+        <?php endif; ?>
+      </div>
+
+      <div class="col-12 col-md-6">
+        <label class="form-label">Google Search Console কোড (google_site_verification)</label>
+        <input class="form-control" name="google_site_verification" autocomplete="off" spellcheck="false" value="<?=h(s('google_site_verification'))?>" placeholder="যেমন: AbC123xyz...">
+        <div class="form-text">Search Console-এ "HTML tag" পদ্ধতি বেছে নিলে যে মেটা ট্যাগ দেয়, তার content="..." এর ভেতরের কোডটি বসান (পুরো ট্যাগ বসালেও চলবে)।</div>
+      </div>
+      <div class="col-12"><hr class="my-2"></div>
       <div class="col-12"><div class="form-section-title">হোম সেকশন শিরোনাম</div></div>
       <div class="col-12">
         <div class="alert alert-light border small mb-0">

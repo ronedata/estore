@@ -65,6 +65,7 @@ try {
   $page = $stm->fetch();
 } catch (Throwable $e) {}
 
+$pageTitle = 'যোগাযোগ';
 include __DIR__.'/includes/partials_header.php';
 ?>
 

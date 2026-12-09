@@ -83,6 +83,7 @@ $allowed = [
   'discount_show_product', // ADDED
   'store_logo',             // NEW
   'store_favicon',          // NEW
+  'store_share_image', 'google_site_verification',
 
   /* --- V2: theme, hero, info bar, social --- */
   'theme_primary', 'theme_secondary',
@@ -111,7 +112,15 @@ foreach ($allowed as $k) {
   } elseif (in_array($k, ['social_facebook','social_instagram'], true)) {
     $v = trim((string)($_POST[$k] ?? ''));
     $data[$k] = ($v === '' || preg_match('~^https?://~i', $v)) ? $v : '';
-  } elseif (in_array($k, ['store_logo', 'store_favicon'], true)) {
+  } elseif ($k === 'google_site_verification') {
+    $v = trim((string)($_POST[$k] ?? ''));
+    if (preg_match('/content\s*=\s*["\']([^"\']+)["\']/i', $v, $mm)) $v = trim($mm[1]);
+    if ($v !== '' && !preg_match('/^[A-Za-z0-9_-]{10,100}$/', $v)) {
+      $_SESSION['flash'] = ['ok' => false, 'msg' => 'Google কোডটি সঠিক নয় — শুধু content="..." এর ভেতরের কোডটি দিন।'];
+      $v = (string)($current_settings[$k] ?? '');
+    }
+    $data[$k] = $v;
+  } elseif (in_array($k, ['store_logo', 'store_favicon', 'store_share_image'], true)) {
     // File upload logic for logo/favicon → uploads/site_logo/
     if (!empty($_FILES[$k]['name']) && $_FILES[$k]['error'] === UPLOAD_ERR_OK && is_uploaded_file($_FILES[$k]['tmp_name'])) {
       $tmpPath = $_FILES[$k]['tmp_name'];

@@ -51,7 +51,7 @@ Files: `admin/backup.php`, `includes/backup.php` (`bk_*`)
 - Zip needs `ZipArchive`; local Apache has `extension=zip` disabled, so test with `php -S 127.0.0.1:8123 -t .`.
 
 ## Other pages
-- Settings: `admin/settings.php`, saved by `admin/settings_save.php`. Product pages use the `manage_products` permission.
+- Settings: `admin/settings.php`, saved by `admin/settings_save.php` (includes the SEO share image and Google verification code). Product pages use the `manage_products` permission.
 - Page views: `admin/page_views.php` (`view_page_views`). Security report: `admin/security.php`.
 - Customers: `admin/customers.php` (`manage_customers`), includes the password reset link button (see `docs/security.md`).
 - Admin pages must work on mobile; run `tools/verify_admin_mobile.js` after layout changes.

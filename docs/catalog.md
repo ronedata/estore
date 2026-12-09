@@ -56,3 +56,12 @@ Files: `includes/announcements.php`, `admin/announcements.php`, `admin/announcem
 - Images: up to 3 per review (`RV_IMG_COUNT`), each JPG/PNG/WEBP up to 1 MB (`RV_IMG_MAX`). Form field `images[]`; the browser shrinks big photos (max 1600 px JPEG) before upload and shows removable thumbnails (`#rvDrop`, `#rvThumbs`). Stored in `product_reviews.image` as paths joined by `|` (read with `rv_images()`), files `uploads/reviews/rv_*`, deleted together with the review (`rv_delete()`). Any bad file rejects the whole review and removes files already saved. Render through `rv_image_url()` (works from `admin/` too).
 - `settings.review_auto_approve` (`1`/`0`) is switched on `admin/reviews.php` ("Auto Approve"); when on, new reviews are published immediately, otherwise `pending`.
 - Throttle: `th_hit('review', 5, 60)` per IP.
+
+## SEO and share preview
+- Product page share buttons (Facebook, WhatsApp, copy link) use the canonical product URL.
+Files: `includes/seo.php` (`seo_head()`, called by `partials_header.php`), `sitemap.php`, `robots.php` (served as `/sitemap.xml` and `/robots.txt` by `.htaccess`).
+- A page sets `$pageTitle` and optionally `$seo` (`description`, `image`, `type`, `price`, `in_stock`, `jsonld`) before including the header. Fallbacks: `settings.store_about`; image = `settings.store_share_image`, else store logo.
+- Settings (admin → Settings → SEO ও শেয়ার): `store_share_image` (uploaded like the logo, into `uploads/site_logo/`) and `google_site_verification` (letters, digits, `_`, `-`, 10-100 chars; a pasted full meta tag is reduced to its `content`). The verification meta is printed on every non-private page.
+- Admin products list: an icon-only Share button per active product opens a modal with Facebook, WhatsApp and copy link (canonical product URL).
+- Pages in `seo_private_pages()` and 404s get only `noindex` (no canonical/og, so order tokens are never repeated in tags). A new private page must be added to that list. Search results are `noindex, follow`.
+- InfinityFree free hosting runs a JavaScript check that can block the Facebook/WhatsApp crawler (forum reports, not verified on this site), so previews may fail on live even with correct tags.

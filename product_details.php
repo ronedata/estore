@@ -149,6 +149,21 @@ if ($myCustomerId > 0) {
 
 $flash = $_SESSION['review_flash'] ?? ''; unset($_SESSION['review_flash']);
 
+$pageTitle = (string)$p['name'];
+$seoImages = array_values(array_filter(array_column($gallery, 'url'), function ($u) { return $u !== img_fallback_url(); }));
+$seoDesc = 'দাম ৳' . number_format($price, 0) . (trim((string)$p['description']) !== '' ? ' — ' . $p['description'] : '');
+$seo = ['type' => 'product', 'price' => $price, 'in_stock' => !$isOut, 'description' => $seoDesc];
+if ($seoImages) $seo['image'] = $seoImages[0];
+require_once __DIR__.'/includes/seo.php';
+$seo['jsonld'] = [
+  '@context' => 'https://schema.org', '@type' => 'Product', 'name' => (string)$p['name'], 'description' => seo_text($seoDesc, 500),
+  'offers' => ['@type' => 'Offer', 'price' => number_format($price, 2, '.', ''), 'priceCurrency' => 'BDT',
+               'availability' => 'https://schema.org/' . ($isOut ? 'OutOfStock' : 'InStock'), 'url' => seo_canonical('product_details.php', ['id' => $pid])],
+];
+if ($seoImages) $seo['jsonld']['image'] = array_map('seo_abs', $seoImages);
+if (!empty($p['sku'])) $seo['jsonld']['sku'] = (string)$p['sku'];
+if ($ratingCount > 0) $seo['jsonld']['aggregateRating'] = ['@type' => 'AggregateRating', 'ratingValue' => $avgRating, 'ratingCount' => $ratingCount];
+
 include __DIR__.'/includes/partials_header.php';
 ?>
 
@@ -271,6 +286,20 @@ include __DIR__.'/includes/partials_header.php';
           <i class="<?php echo $inWishlist ? 'fa-solid' : 'fa-regular'; ?> fa-heart" style="<?php echo $inWishlist ? 'color:#e11d48' : ''; ?>"></i>
           <span><?php echo $inWishlist ? 'উইশলিস্টে আছে' : 'উইশলিস্ট'; ?></span>
         </button>
+      </div>
+
+      <?php $shareUrl = seo_canonical('product_details.php', ['id' => $pid]); ?>
+      <style>
+        #pdShare{display:flex;align-items:center;gap:8px;margin-top:12px}
+        #pdShare span{font-size:.8rem;font-weight:700;color:#475569}
+        #pdShare .sh{width:34px;height:34px;padding:0;display:inline-flex;align-items:center;justify-content:center;border:1px solid #e2e8f0;border-radius:50%;background:#fff;color:#334155;font-size:15px;cursor:pointer}
+        #pdShare .sh:hover{background:#f1f5f9}
+      </style>
+      <div id="pdShare">
+        <span>শেয়ার:</span>
+        <a class="sh" id="shareFb" title="Facebook" aria-label="Facebook-এ শেয়ার" target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=<?php echo h(rawurlencode($shareUrl)); ?>"><i class="fa-brands fa-facebook" style="color:#1877f2"></i></a>
+        <a class="sh" id="shareWa" title="WhatsApp" aria-label="WhatsApp-এ শেয়ার" target="_blank" rel="noopener" href="https://wa.me/?text=<?php echo h(rawurlencode($p['name'] . ' - ' . $shareUrl)); ?>"><i class="fa-brands fa-whatsapp" style="color:#25d366"></i></a>
+        <button type="button" class="sh" id="shareCopy" title="লিংক কপি" aria-label="লিংক কপি" data-url="<?php echo h($shareUrl); ?>"><i class="fa-solid fa-link"></i></button>
       </div>
 
       <div class="notice" style="margin-top:14px;font-size:.78rem">
@@ -515,6 +544,17 @@ document.querySelectorAll('.pd-tabs button').forEach(function(b){
 <?php if ($flash): ?>
 document.querySelector('.pd-tabs button[data-tab="reviews"]')?.click();
 <?php endif; ?>
+
+document.getElementById('shareCopy').addEventListener('click', function(){
+  var url = this.dataset.url;
+  function done(ok){ estoreToast(ok ? 'লিংক কপি হয়েছে' : 'কপি করা যায়নি', ok ? 'ok' : 'err'); }
+  function legacy(){
+    var t = document.createElement('textarea'); t.value = url; document.body.appendChild(t); t.select();
+    var ok = document.execCommand('copy'); t.remove(); done(ok);
+  }
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(url).then(function(){ done(true); }, legacy);
+  else legacy();
+});
 
 function toggleWishlist(pid, btn){
   var fd = new URLSearchParams();

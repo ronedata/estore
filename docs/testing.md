@@ -34,6 +34,7 @@
 | products, images | `verify_products_page.js`, `verify_product_images.js`, `verify_product_add_mobile.js`, `verify_image_notes.js`, `test_image_processor.php`, `test_all_image_sizes.php` |
 | home page | `test_home_sections.php`, `verify_hero_button.js`, `verify_home_categories.js`, `verify_home_sections.js`, `verify_hero.js`, `check_hero.js`, `verify_see_all.js`, `verify_slider_form.js`, `verify_slider_edit.js` (needs id, user, pass) |
 | announcements | `test_announcements.php`, `verify_announcements.js` |
+| SEO, share preview, sitemap | `verify_seo.js` |
 | search, reviews, page views | `verify_search_suggest.js`, `verify_header_search.js`, `verify_review_flow.js` (`CUSTOMER_COOKIE`), `verify_review_moderation.js`, `test_reviews.php`, `verify_reviews.js`, `verify_page_views.js` |
 | admin UI | `verify_dashboard.js`, `verify_admin_nav.js`, `verify_admin_sidebar.js`, `verify_admin_brand.js`, `verify_permissions_ui.js`, `verify_admin_mobile.js`, `check_admin_tables.js`, `deep_mobile_check.js`, `shot_admin.js` |
 | unused files cleanup | `verify_unused_files.js` |

@@ -33,6 +33,7 @@ foreach ($products as &$p) {
 }
 unset($p);
 
+$pageTitle = 'হট ডিলস';
 include __DIR__.'/includes/partials_header.php';
 ?>
 <div class="wrap">

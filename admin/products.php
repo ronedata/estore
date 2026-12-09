@@ -2,6 +2,7 @@
 // admin/products.php — name no-link + safe toggle + AJAX delete + toast
 require_once __DIR__.'/../includes/config.php';
 require_once __DIR__.'/auth.php';
+require_once __DIR__.'/../includes/seo.php';
 if (session_status() !== PHP_SESSION_ACTIVE) session_start();
 gate('manage_products'); // <-- পারমিশন চেক
 
@@ -132,7 +133,7 @@ require_once __DIR__.'/header.php';
   .sec-tag{font-weight:600;font-size:11px;border-radius:999px;padding:.3em .65em}
 
   /* ডেস্কটপ/ট্যাবলেট: কলামের ফিক্সড প্রস্থ, যাতে "নাম" পুরো টেবিল টেনে না ফেলে */
-  @media (min-width: 577px){
+  @media (min-width: 1200px){
     /* table থাকবে পুরো প্রস্থ জুড়ে (width:100%); শুধু "নাম" কলামই (width:auto)
        বাকি জায়গাটুকু নেবে, বাকি সব কলাম ফিক্সড — তাই stretching বাগও হয় না,
        আবার ডানদিকে ফাঁকা জায়গাও থাকে না */
@@ -140,11 +141,11 @@ require_once __DIR__.'/header.php';
     table.table th:nth-child(1), table.table td:nth-child(1){ width:60px; }   /* ID */
     table.table th:nth-child(2), table.table td:nth-child(2){ width:84px; }   /* ছবি */
     table.table th:nth-child(3), table.table td:nth-child(3){ width:auto; }   /* নাম: বাকি জায়গা নেবে, র‍্যাপ হবে */
-    table.table th:nth-child(4), table.table td:nth-child(4){ width:140px; } /* ক্যাটেগরি */
+    table.table th:nth-child(4), table.table td:nth-child(4){ width:120px; } /* ক্যাটেগরি */
     table.table th:nth-child(5), table.table td:nth-child(5){ width:100px; } /* দাম */
     table.table th:nth-child(6), table.table td:nth-child(6){ width:80px; }  /* স্টক */
-    table.table th:nth-child(7), table.table td:nth-child(7){ width:110px; } /* স্ট্যাটাস */
-    table.table th:nth-child(8), table.table td:nth-child(8){ width:170px; } /* অ্যাকশন */
+    table.table th:nth-child(7), table.table td:nth-child(7){ width:100px; } /* স্ট্যাটাস */
+    table.table th:nth-child(8), table.table td:nth-child(8){ width:210px; } /* অ্যাকশন */
 
     .cell-name .name{
       display:block; white-space:normal; line-height:1.35; word-break:break-word;
@@ -152,7 +153,7 @@ require_once __DIR__.'/header.php';
   }
 
   /* Mobile card table */
-  @media (max-width: 576px){
+  @media (max-width: 1199px){
     .table-responsive{border:0}
     table.table{display:block}
     table.table thead{display:none}
@@ -181,7 +182,7 @@ require_once __DIR__.'/header.php';
   #toastArea{ position:fixed; right:16px; bottom:16px; z-index:1080; }
 </style>
 
-<div class="d-flex justify-content-between align-items-center mb-3">
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
   <h5 class="m-0">পণ্য ব্যবস্থাপনা</h5>
   <div class="d-flex gap-2">
     <a class="btn btn-outline-secondary btn-pill" id="exportCsv" href="products.php?<?php echo h(http_build_query(array_merge(array_diff_key($_GET, ['page'=>1,'export'=>1]), ['export'=>'csv']))); ?>"><i class="fa-solid fa-file-csv"></i> CSV</a>
@@ -290,6 +291,13 @@ require_once __DIR__.'/header.php';
             <div class="btn-group">
               <a class="btn btn-sm btn-outline-primary btn-pill" href="product_form.php?id=<?php echo (int)$r['id']; ?>">Edit</a>
               <a class="btn btn-sm btn-outline-secondary btn-pill btn-dup" title="নতুন ট্যাবে কপি-ফর্ম খুলবে (Save না করলে কিছুই তৈরি হবে না)" href="product_form.php?copy=<?php echo (int)$r['id']; ?>" target="_blank" rel="noopener">Copy</a>
+              <?php if (!empty($r['active'])): ?>
+              <button type="button" class="btn btn-sm btn-outline-success btn-pill btn-share" title="শেয়ার করুন" aria-label="শেয়ার করুন"
+                      data-name="<?php echo h($r['name']); ?>"
+                      data-url="<?php echo h(seo_canonical('product_details.php', ['id' => (int)$r['id']])); ?>">
+                <i class="fa-solid fa-share-nodes"></i>
+              </button>
+              <?php endif; ?>
               <button type="button" class="btn btn-sm btn-outline-danger btn-pill btn-del"
                       data-id="<?php echo (int)$r['id']; ?>"
                       data-name="<?php echo h($r['name']); ?>">
@@ -334,6 +342,25 @@ require_once __DIR__.'/header.php';
 </div>
 
 <!-- Image preview modal -->
+<div class="modal fade" id="shareModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h6 class="modal-title">শেয়ার করুন</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="small text-muted mb-3" id="shareName"></div>
+        <div class="d-grid gap-2">
+          <a class="btn btn-outline-primary" id="shFb" target="_blank" rel="noopener" href="#"><i class="fa-brands fa-facebook"></i> Facebook</a>
+          <a class="btn btn-outline-success" id="shWa" target="_blank" rel="noopener" href="#"><i class="fa-brands fa-whatsapp"></i> WhatsApp</a>
+          <button type="button" class="btn btn-outline-secondary" id="shCopy"><i class="fa-solid fa-link"></i> লিংক কপি</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="modal fade" id="imgModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered modal-lg">
     <div class="modal-content">
@@ -363,6 +390,22 @@ require_once __DIR__.'/header.php';
       delNameEl.textContent = btn.dataset.name || ('#'+delId);
       bootstrap.Modal.getOrCreateInstance(delModalEl).show();
     });
+  });
+
+  let shareUrl = '';
+  document.querySelectorAll('.btn-share').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      shareUrl = btn.dataset.url;
+      document.getElementById('shareName').textContent = btn.dataset.name || '';
+      document.getElementById('shFb').href = 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(shareUrl);
+      document.getElementById('shWa').href = 'https://wa.me/?text=' + encodeURIComponent((btn.dataset.name || '') + ' - ' + shareUrl);
+      bootstrap.Modal.getOrCreateInstance(document.getElementById('shareModal')).show();
+    });
+  });
+  document.getElementById('shCopy').addEventListener('click', ()=>{
+    const done = ok => showToast(ok ? 'সফল' : 'ব্যর্থ', ok ? 'লিংক কপি হয়েছে।' : 'কপি করা যায়নি।', ok ? 'success' : 'danger');
+    const legacy = ()=>{ const t = document.createElement('textarea'); t.value = shareUrl; document.body.appendChild(t); t.select(); const ok = document.execCommand('copy'); t.remove(); done(ok); };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(shareUrl).then(()=>done(true), legacy); else legacy();
   });
 
   document.querySelectorAll('.thumb-zoom').forEach(im=>{

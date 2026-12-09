@@ -52,6 +52,9 @@ foreach ($products as &$p) {
 }
 unset($p);
 
+$pageTitle = (string)$category['name'];
+$seo = ['description' => $category['name'] . ' ক্যাটেগরির সব পণ্য'];
+if (!empty($category['image']) && img_url($category['image'], '') !== '') $seo['image'] = img_url($category['image'], '');
 include __DIR__.'/includes/partials_header.php';
 ?>
 <div class="wrap">

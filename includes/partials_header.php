@@ -2,6 +2,7 @@
 // includes/partials_header.php — glass header + sidebar drawer + bottom nav (mFeex style)
 require_once __DIR__.'/config.php';
 require_once __DIR__.'/asset_url.php';
+require_once __DIR__.'/seo.php';
 
 $pdo_h = get_pdo();
 
@@ -12,7 +13,7 @@ try {
                         'store_name','store_logo','store_favicon','store_phone','store_email',
                         'store_about','delivery_dhaka','delivery_nationwide','cod_note',
                         'social_facebook','social_instagram','social_whatsapp','store_address',
-                        'theme_primary','theme_secondary'
+                        'theme_primary','theme_secondary','store_share_image','google_site_verification'
                       )")->fetchAll(PDO::FETCH_KEY_PAIR) ?: [];
 } catch (Throwable $e) { $S = []; }
 
@@ -37,6 +38,7 @@ if (!empty($_SESSION['cart']) && is_array($_SESSION['cart'])) {
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="csrf-token" content="<?php echo h(csrf_token()); ?>">
   <title><?php echo h($pageTitle ? $pageTitle.' — '.$store_name : $store_name); ?></title>
+  <?php echo seo_head($currentPage, $pageTitle ?: $store_name, $store_name, $seo ?? [], img_url($S['store_share_image'] ?? '', '') ?: $store_logo, $S['store_about'] ?? '', (string)($S['google_site_verification'] ?? '')); ?>
   <?php if ($favicon): ?>
     <link rel="icon" href="<?php echo h($favicon); ?>">
   <?php endif; ?>

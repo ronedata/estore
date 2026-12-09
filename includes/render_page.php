@@ -55,6 +55,8 @@ function render_static_page(string $slug, string $fallbackTitle, string $fallbac
   $narrow   = $opts['narrow']       ?? true;
   $showBack = $opts['show_back']    ?? true;
 
+  $pageTitle = $title;
+  $seo = ['description' => $heroSub !== '' ? $heroSub : $content];
   include __DIR__.'/partials_header.php';
   ?>
   <section class="pg-hero">
