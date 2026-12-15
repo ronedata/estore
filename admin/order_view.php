@@ -4,13 +4,14 @@ require_once __DIR__.'/../includes/config.php';
 require_once __DIR__.'/../includes/order_alerts.php';
 require_once __DIR__.'/auth_functions.php';
 if (!empty($_SESSION['admin_id']) && can('manage_orders')) na_mark_seen(get_pdo(), safe_int($_GET['id'] ?? null, 0));
+require_once __DIR__.'/auth.php';
+gate('manage_orders');
 require_once __DIR__.'/header.php';
 require_once __DIR__.'/../includes/delivery.php';
 require_once __DIR__.'/../includes/steadfast.php';
 require_once __DIR__.'/../includes/ledger.php';
 require_once __DIR__.'/../includes/returns.php';
 require_once __DIR__.'/../includes/return_requests.php';
-gate('manage_orders');
 $pdo = get_pdo();
 
 /* ---------- Helpers (fallback) ---------- */
