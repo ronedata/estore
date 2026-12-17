@@ -114,8 +114,9 @@ const post = (pathq, body, sid) => fetch(BASE + pathq, { method: 'POST', redirec
     const zc = path.join(work, 'code.zip'); fs.writeFileSync(zc, buf);
     const ent = unzipList(zc);
     check(ent.includes('index.php') && ent.includes('admin/backup.php') && ent.includes('includes/backup.php') && ent.includes('.htaccess'), 'index.php, admin/, includes/, .htaccess আছে (' + ent.length + 'টি ফাইল)');
-    check(!ent.some((e) => /^(uploads|logs|database|tools|docs|\.git)\//.test(e)), 'uploads/logs/database/tools/docs/.git নেই');
+    check(!ent.some((e) => /^(uploads|logs|database|tools|docs|private|\.git)\//.test(e)), 'uploads/logs/database/tools/docs/private/.git নেই');
     check(!ent.includes('includes/config.php') && !ent.includes('includes/live.config.php'), 'config ফাইল (ডাটাবেস পাসওয়ার্ড) জিপে নেই');
+    check(!ent.some((e) => /(^|\/)(db|live\.db)\.php$/.test(e)), 'private/db.php ও live.db.php (ডাটাবেস পাসওয়ার্ড) জিপে নেই');
     check(!ent.some((e) => /\.(sql|log|env|zip)$/i.test(e)), '.sql/.log/.env/.zip নেই');
     const local = fs.readdirSync(path.join(__dirname, '..')).filter((f) => f.endsWith('.php')).length;
     check(ent.filter((e) => !e.includes('/') && e.endsWith('.php')).length === local, 'রুটের সব ' + local + 'টি .php ফাইল আছে');

@@ -59,7 +59,7 @@ Then update the permission count in `tools/verify_permissions_ui.js` (currently 
 ## Backup
 Files: `admin/backup.php`, `includes/backup.php` (`bk_*`)
 - Streams downloads from PHP (no exec/mysqldump); nothing is stored on the server.
-- The demo dump keeps only structure for personal tables. The code zip excludes `uploads/ logs/ database/ tools/ docs/ .git` and config files.
+- The demo dump keeps only structure for personal tables. The code zip excludes `uploads/ logs/ database/ tools/ docs/ private/ .git` and config files (`private/` holds the DB credentials).
 - Zip needs `ZipArchive`; local Apache has `extension=zip` disabled, so test with `php -S 127.0.0.1:8123 -t .`.
 
 ## Other pages

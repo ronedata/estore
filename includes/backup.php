@@ -74,7 +74,7 @@ if (!function_exists('bk_demo_skip_tables')) {
   /** প্রোজেক্টের রুট (includes-এর এক ধাপ ওপর) */
   function bk_root(): string { return rtrim(str_replace('\\', '/', realpath(__DIR__ . '/..')), '/'); }
 
-  function bk_zip_excluded_dirs(): array { return ['uploads', 'logs', 'database', 'tools', 'docs', '.git', '.github', 'node_modules', 'backups']; }
+  function bk_zip_excluded_dirs(): array { return ['uploads', 'logs', 'database', 'tools', 'docs', 'private', '.git', '.github', 'node_modules', 'backups']; }
 
   function bk_zip_excluded_file(string $rel): bool {
     if (in_array($rel, ['includes/config.php', 'includes/live.config.php'], true)) return true;
