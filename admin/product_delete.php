@@ -9,14 +9,14 @@ gate('manage_products');
 $pdo = get_pdo();
 
 /* ----------------- Respond helper ----------------- */
-function respond($ok, $message, $code = 200, $redirect = 'products.php') {
+function respond($ok, $message, $code = 200, $redirect = 'products.php', $archived = false) {
   http_response_code($code);
   $isAjax = (isset($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest')
             || (isset($_SERVER['HTTP_ACCEPT']) && stripos($_SERVER['HTTP_ACCEPT'], 'application/json') !== false);
 
   if ($isAjax) {
     header('Content-Type: application/json; charset=utf-8');
-    echo json_encode(['ok'=>$ok, 'message'=>$message]);
+    echo json_encode(['ok'=>$ok, 'message'=>$message, 'archived'=>$archived]);
     exit;
   } else {
     $_SESSION['flash'] = ['ok'=>$ok, 'msg'=>$message];
@@ -95,6 +95,26 @@ function unlink_with_variants(string $abs, array &$deletedLog): void {
   }
 }
 
+function media_in_use_elsewhere(PDO $pdo, string $rel, int $pid): bool {
+  $q = $pdo->prepare("SELECT 1 FROM products WHERE image=? AND id<>? LIMIT 1"); $q->execute([$rel, $pid]);
+  if ($q->fetchColumn()) return true;
+  $q = $pdo->prepare("SELECT 1 FROM product_images WHERE image=? AND product_id<>? LIMIT 1"); $q->execute([$rel, $pid]);
+  if ($q->fetchColumn()) return true;
+  $q = $pdo->prepare("SELECT 1 FROM product_videos WHERE url=? AND product_id<>? LIMIT 1"); $q->execute([$rel, $pid]);
+  return (bool)$q->fetchColumn();
+}
+function purge_product_files(PDO $pdo, int $pid, array $rels): array {
+  $absSet = []; $deleted = [];
+  foreach ($rels as $rel) {
+    $rel = (string)$rel;
+    if ($rel === '' || is_default_image($rel) || media_in_use_elsewhere($pdo, $rel, $pid)) continue;
+    $abs = to_abs_from_db($rel);
+    if ($abs) $absSet[realpath($abs) ?: $abs] = $abs;
+  }
+  foreach ($absSet as $abs) unlink_with_variants($abs, $deleted);
+  return $deleted;
+}
+
 /* ----------------- Main ----------------- */
 try {
   // 1) প্রোডাক্ট আছে কিনা + main image path
@@ -143,8 +163,17 @@ try {
 
   if ($inOrders) {
     // আর্কাইভ: সাইটে আর দেখাবে না, কিন্তু পুরনো অর্ডার/ইনভয়েস অটুট থাকবে
-    $pdo->prepare("UPDATE products SET active=0 WHERE id=?")->execute([$id]);
-    respond(true, 'Product archived (used in past orders); order history preserved.', 200);
+    $rels = array_merge([$mainImage], $gallery, $videoFiles);
+    $pdo->beginTransaction();
+    $pdo->prepare("UPDATE products SET active=0, image=NULL WHERE id=?")->execute([$id]);
+    try { $pdo->prepare("DELETE FROM product_images WHERE product_id=?")->execute([$id]); } catch (Throwable $e) {}
+    try { $pdo->prepare("DELETE FROM product_videos WHERE product_id=?")->execute([$id]); } catch (Throwable $e) {}
+    try { $pdo->prepare("DELETE FROM home_section_products WHERE product_id=?")->execute([$id]); } catch (Throwable $e) {}
+    $pdo->commit();
+    $freed = purge_product_files($pdo, $id, $rels);
+    $m = 'পণ্যটি পুরোনো অর্ডারে আছে, তাই মোছা যায়নি — আর্কাইভ (নিষ্ক্রিয়) করা হয়েছে। অর্ডার ইতিহাস অটুট আছে।';
+    if ($freed) $m .= ' ছবি/ভিডিও ফাইল মুছে জায়গা খালি করা হয়েছে।';
+    respond(true, $m, 200, 'products.php', true);
   }
 
   $pdo->beginTransaction();

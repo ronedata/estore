@@ -32,6 +32,7 @@ function cleanup() {
   try {
     const ids = sql("SELECT id FROM products WHERE name LIKE '[T]%' OR name LIKE '=[T]%'").split('\n').filter(Boolean);
     if (ids.length) {
+      sql(`DELETE FROM order_items WHERE product_id IN (${ids.join(',')})`);
       sql(`DELETE FROM home_section_products WHERE product_id IN (${ids.join(',')})`);
       sql(`DELETE FROM products WHERE id IN (${ids.join(',')})`);
       for (const f of fs.readdirSync(PDIR)) if (ids.some((i) => f.startsWith('product_' + i + '_')) || f.startsWith('test_t_')) { try { fs.unlinkSync(path.join(PDIR, f)); } catch {} }
@@ -203,6 +204,18 @@ function send(ws, id, method, params = {}) {
 
     const dl = await post('/admin/product_delete.php', { csrf: CSRF, id: C1 }, { ...CK, 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' });
     check((await dl.json().catch(() => ({}))).ok === true, 'কপি-করা পণ্য ডিলিট হয়');
+    fs.writeFileSync(path.join(PDIR, 'test_t_arch_main.jpg'), 'x'); fs.writeFileSync(path.join(PDIR, 'test_t_arch_gal.jpg'), 'x');
+    sql("INSERT INTO products (name, price, stock, active, image) VALUES ('[T] In Order', 10, 5, 1, 'uploads/products_image/test_t_arch_main.jpg')");
+    const AR = sql("SELECT id FROM products WHERE name='[T] In Order'");
+    sql(`INSERT INTO product_images (product_id, image, sort_order) VALUES (${AR}, 'uploads/products_image/test_t_arch_gal.jpg', 0)`);
+    sql(`INSERT INTO order_items (order_id, product_id, qty, price) SELECT MIN(id), ${AR}, 1, 10 FROM orders`);
+    const ar = await post('/admin/product_delete.php', { csrf: CSRF, id: AR }, { ...CK, 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' });
+    const arj = await ar.json().catch(() => ({}));
+    check(arj.ok === true && arj.archived === true && /মোছা যায়নি/.test(arj.message || ''), 'অর্ডারে থাকা পণ্য: "আর্কাইভ হয়েছে" বার্তা + archived=true');
+    check(sql(`SELECT active FROM products WHERE id=${AR}`) === '0', 'অর্ডারে থাকা পণ্য মোছা হয়নি, নিষ্ক্রিয় হয়েছে');
+    check(!fs.existsSync(path.join(PDIR, 'test_t_arch_main.jpg')) && !fs.existsSync(path.join(PDIR, 'test_t_arch_gal.jpg')), 'আর্কাইভ হলে ছবির ফাইল মুছে জায়গা খালি হয়');
+    check(sql(`SELECT COUNT(*) FROM product_images WHERE product_id=${AR}`) === '0' && sql(`SELECT image IS NULL FROM products WHERE id=${AR}`) === '1', 'আর্কাইভে গ্যালারি সারি মোছা ও মূল ছবি খালি');
+    check(/data\.archived/.test(fs.readFileSync(path.join(ROOT, 'admin', 'products.php'), 'utf8')), 'products.php আর্কাইভ হলে সারি না সরিয়ে বার্তা দেখায়');
     check(fs.existsSync(path.join(PDIR, 'test_t_a.jpg')) && fs.existsSync(path.join(PDIR, 'test_t_b.jpg')), 'কপি মুছলেও আসল পণ্যের ছবি-ফাইল থাকে (ফাইল শেয়ার হয়নি)');
     check(sql("SELECT COUNT(*) FROM information_schema.tables WHERE 1=0") === '0' && !fs.existsSync(path.join(ROOT, 'admin', 'product_duplicate.php')), 'পুরোনো product_duplicate.php এন্ডপয়েন্ট নেই');
 

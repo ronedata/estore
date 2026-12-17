@@ -443,8 +443,13 @@ try { $shareOn = share_enabled(get_pdo()->query("SELECT `value` FROM settings WH
       if(!res.ok || !data.ok){ throw new Error(data.message||'Failed'); }
 
       // ✅ DOM থেকে রো রিমুভ → সাথে সাথে আর দেখাবে না
-      document.getElementById('row-'+delId)?.remove();
-      showToast('সফল', 'পণ্যটি ডিলিট হয়েছে।', 'success');
+      if(data.archived){
+        showToast('আর্কাইভ', data.message, 'warning');
+        setTimeout(()=>location.reload(), 2500);
+      }else{
+        document.getElementById('row-'+delId)?.remove();
+        showToast('সফল', 'পণ্যটি ডিলিট হয়েছে।', 'success');
+      }
     }catch(e){
       showToast('ব্যর্থ', 'ডিলিট করা যায়নি। পরে চেষ্টা করুন।', 'danger');
     }finally{
