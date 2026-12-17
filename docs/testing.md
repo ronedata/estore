@@ -38,6 +38,7 @@
 | search, reviews, page views | `verify_search_suggest.js`, `verify_header_search.js`, `verify_review_flow.js` (`CUSTOMER_COOKIE`), `verify_review_moderation.js`, `test_reviews.php`, `verify_reviews.js`, `verify_page_views.js` |
 | admin UI | `verify_dashboard.js`, `verify_admin_nav.js`, `verify_admin_sidebar.js`, `verify_admin_brand.js`, `verify_permissions_ui.js`, `verify_admin_mobile.js`, `check_admin_tables.js`, `deep_mobile_check.js`, `shot_admin.js` |
 | unused files cleanup | `verify_unused_files.js` |
+| product thumbnails | `verify_thumbs.js` |
 | backup | `verify_backup.js`, `verify_backup_ui.js` (zip needs `php -S 127.0.0.1:8123 -t .`) |
 | public layout | `verify_bottom_nav.js`, `audit_gutters.js`, `measure_mobile_margins.js`, `measure_payment_section.js`, `check_info_align.js` |
 | whole business flow | `verify_full_journey.js` |

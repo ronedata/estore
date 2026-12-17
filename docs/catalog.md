@@ -27,6 +27,7 @@ Files: `includes/image_processor.php` (`estore_process_image`, `estore_process_p
 - HEIC/HEIF and GD failures save the raw file; files over 5 MB or non-images are rejected.
 - Cropped uploads cannot be recovered with CSS; re-upload.
 - Keep `object-fit:cover` with boxes matching the image ratio (see `docs/frontend.md`).
+- Product thumbnails: `uploads/thumbs/<original file name>.webp` (400×400 WebP, e.g. `product_22_1_0.jpg.webp`), made by `estore_make_thumb()` on every product image save (`product_form.php`, `product_add_for_mobile.php`, copy-images) and deleted with the original (`pf_unlink_with_variants`, `product_delete.php`, Unused Files trash). `img_thumb_url()` returns the thumbnail when the file exists, else the original, so nothing breaks if a thumbnail is missing. Used in product cards, cart, checkout and search suggestions; the product page keeps the original. Needs GD with `imagewebp` (live host checked: yes); without it no thumbnails are made. Old images: Super Admin → Image Thumbs (`admin/thumbs.php`) builds up to 40 per click. `uploads/thumbs/` is in `.gitignore` and skipped by the Unused Files scan. Local check: 18 products, 1490 KB originals → 389 KB thumbnails.
 - Use `img_url()` (absolute) for image paths. Logo deletion is guarded by `sf_delete_logo_file()`.
 
 ## Home sections

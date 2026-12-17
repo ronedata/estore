@@ -2,6 +2,7 @@
 // admin/product_delete.php — delete product + ALL images + ONLY file-type videos
 require_once __DIR__.'/../includes/config.php';
 require_once __DIR__.'/auth.php';
+require_once __DIR__.'/../includes/image_processor.php';
 if (session_status() !== PHP_SESSION_ACTIVE) session_start();
 gate('manage_products');
 
@@ -77,6 +78,7 @@ function unlink_with_variants(string $abs, array &$deletedLog): void {
   if (is_default_image($abs)) return;
 
   @unlink($abs);
+  estore_thumb_delete($abs);
   $deletedLog[] = $abs;
 
   // image resize variants (no effect for videos, harmless if not present)

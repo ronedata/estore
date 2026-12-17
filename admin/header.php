@@ -286,6 +286,7 @@ $naUrl = BASE_URL . '/admin/new_orders.php';
           ['can' => 'super', 'files' => ['security.php'], 'href' => 'security.php', 'icon' => 'fa-shield-halved', 'label' => 'Security'],
           ['can' => 'super', 'files' => ['backup.php'], 'href' => 'backup.php', 'icon' => 'fa-cloud-arrow-down', 'label' => 'Backup'],
           ['can' => 'super', 'files' => ['unused_files.php'], 'href' => 'unused_files.php', 'icon' => 'fa-broom', 'label' => 'Unused Files'],
+          ['can' => 'super', 'files' => ['thumbs.php'], 'href' => 'thumbs.php', 'icon' => 'fa-images', 'label' => 'Image Thumbs'],
         ]],
       ];
       $navBadges = [];

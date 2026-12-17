@@ -44,3 +44,6 @@ uploads/_trash/
 
 # --- review photos (user content) ---
 uploads/reviews/
+
+# --- generated product thumbnails ---
+uploads/thumbs/

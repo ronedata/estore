@@ -114,6 +114,7 @@ if ($_SERVER['REQUEST_METHOD']==='POST' && isset($_POST['save_product'])){
           }
 
           if ($ok){
+            if (!$isHeic) estore_make_thumb($dest);
             $url=pf_uploads_url_base().'/'.$fname;
             $pdo->prepare("INSERT INTO product_images(product_id,image,sort_order) VALUES(?,?,?)")->execute([$newId,$url,$i]);
             $hasUpload = true;

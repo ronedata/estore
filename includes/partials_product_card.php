@@ -8,6 +8,7 @@
  * ঐচ্ছিক:  $cardAttrs, $cardIndex
  */
 if (!isset($card) || !is_array($card)) return;
+require_once __DIR__.'/image_processor.php';
 
 $cardIndex  = isset($cardIndex) ? (int)$cardIndex : 0;
 $cardAttrs  = $cardAttrs ?? '';
@@ -18,7 +19,7 @@ $price  = (float)($card['price'] ?? 0);
 $old    = (float)($card['compare_at_price'] ?? 0);
 $stock  = max(0, (int)($card['stock'] ?? 0));
 $isOut  = ($stock <= 0);
-$img    = img_url($card['image'] ?? '');
+$img    = img_thumb_url($card['image'] ?? '');
 $sold   = (int)($card['sold_count'] ?? 0);
 
 $discountPct = 0;

@@ -222,3 +222,45 @@ if (!function_exists('estore_image_describe')) {
     ];
   }
 }
+
+if (!function_exists('estore_thumb_size')) {
+  function estore_thumb_size(): int { return 400; }
+
+  function estore_thumb_abs(string $srcName): string {
+    return UPLOAD_DIR . '/thumbs/' . basename($srcName) . '.webp';
+  }
+
+  function estore_thumb_supported(): bool {
+    return estore_image_gd_available() && function_exists('imagewebp');
+  }
+
+  /** ছোট (WebP) কপি uploads/thumbs/ এ বানায়; আসল ফাইল অপরিবর্তিত। */
+  function estore_make_thumb(string $srcAbs, bool $force = false): bool {
+    $name = basename($srcAbs);
+    if (!is_file($srcAbs) || stripos($name, 'default.') === 0 || !estore_thumb_supported()) return false;
+    if (!in_array(strtolower(pathinfo($name, PATHINFO_EXTENSION)), ['jpg', 'jpeg', 'png', 'webp', 'gif'], true)) return false;
+    $dest = estore_thumb_abs($name);
+    if (!$force && is_file($dest) && filemtime($dest) >= filemtime($srcAbs)) return true;
+    $dir = dirname($dest);
+    if (!is_dir($dir) && !@mkdir($dir, 0755, true)) return false;
+    $r = estore_process_image($srcAbs, $dest, estore_thumb_size(), estore_thumb_size());
+    if (empty($r['ok']) || ($r['mode'] ?? '') === 'raw') { @unlink($dest); return false; }
+    return true;
+  }
+
+  function estore_thumb_delete(string $srcAbs): void {
+    $t = estore_thumb_abs($srcAbs);
+    if (is_file($t)) @unlink($t);
+  }
+
+  /** তালিকা/কার্টের জন্য ছোট ছবির URL; না থাকলে আসল ছবি। */
+  function img_thumb_url($path, ?string $fallback = null): string {
+    $u = img_url($path, $fallback);
+    $pre = BASE_URL . '/uploads/';
+    if (strpos($u, $pre) !== 0) return $u;
+    $name = basename(parse_url($u, PHP_URL_PATH) ?: '');
+    if ($name === '' || stripos($name, 'default.') === 0) return $u;
+    $name = rawurldecode($name);
+    return is_file(estore_thumb_abs($name)) ? BASE_URL . '/uploads/thumbs/' . rawurlencode($name) . '.webp' : $u;
+  }
+}

@@ -17,6 +17,9 @@ Files: `admin/unused_files.php`, `includes/unused_files.php` (`uf_*`)
 - Flow: move to `uploads/_trash/` (same relative path), then restore or delete permanently. A trashed file that is referenced again cannot be deleted.
 - A new table or place that stores file names is covered automatically as long as the file name is stored as text.
 
+## Image thumbs
+Menu label: "Image Thumbs" (Super Admin only). Files: `admin/thumbs.php`, `includes/image_processor.php` (`estore_make_thumb`, `estore_thumb_abs`, `img_thumb_url`). Lists the product images from `product_images.image` / `products.image`, shows how many already have a thumbnail and the size saved, and "Build Thumbs" makes up to 40 per click (POST + CSRF). See `docs/catalog.md` (Images).
+
 ## New order alerts
 Files: `includes/order_alerts.php` (`na_*`), `admin/new_orders.php` (JSON), `assets/js/admin-alerts.js`, bell/panel/toast markup in `admin/header.php` · Permission: `manage_orders` (no bell for other admins)
 - "New" = `orders.admin_seen_at IS NULL` (v22 backfills old orders as seen). Opening `order_view.php` (checked before the header renders, only with `manage_orders`) or "Mark all seen" sets it; it is shared by all admins.

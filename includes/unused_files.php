@@ -72,7 +72,7 @@ if (!function_exists('uf_scan')) {
     $res = ['total' => 0, 'used' => 0, 'recent' => 0, 'unused' => [], 'blocked' => false];
     $dbHits = 0;
     foreach (uf_walk(uf_base()) as $rel => $info) {
-      if (strpos($rel, UF_TRASH . '/') === 0) continue;
+      if (strpos($rel, UF_TRASH . '/') === 0 || strpos($rel, 'thumbs/') === 0) continue;
       $res['total']++;
       $inDb = uf_mentioned($rel, $db);
       if ($inDb) $dbHits++;
@@ -106,7 +106,7 @@ if (!function_exists('uf_scan')) {
     $unused = uf_scan($pdo, $now)['unused'];
     $base = uf_base(); $ok = 0; $skip = 0;
     foreach ($rels as $rel) {
-      if (is_string($rel) && isset($unused[$rel]) && uf_move("$base/$rel", "$base/" . UF_TRASH . "/$rel")) $ok++; else $skip++;
+      if (is_string($rel) && isset($unused[$rel]) && uf_move("$base/$rel", "$base/" . UF_TRASH . "/$rel")) { @unlink("$base/thumbs/" . basename($rel) . '.webp'); $ok++; } else $skip++;
     }
     return [$ok, $skip];
   }

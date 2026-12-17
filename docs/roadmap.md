@@ -21,5 +21,6 @@
 - Admin product list: orders CSV, bulk actions; customer list pagination.
 - Recreate a config comparison tool (`tools/compare_configs.php` was removed).
 - Manual home sections: product ordering UI (`home_section_products.sort_order` exists); drag-and-drop section order.
-- Smaller (~350px) / WebP images; measure home page queries (one per section).
+- Measure home page queries (one per section).
+- [x] Product thumbnails (400px WebP) done locally 2026-12-17: upload list in the chat; after upload open Admin → Image Thumbs and press Build Thumbs until "বাকি" is 0.
 - Later: delivery sub-districts, product variants.

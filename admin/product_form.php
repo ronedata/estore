@@ -51,6 +51,7 @@ function pf_unlink_with_variants(string $abs, array &$log): void {
   if (!pf_path_in_dir($abs, $uploads)) return;
   if (pf_is_default($abs)) return;
   @unlink($abs); $log[]=$abs;
+  estore_thumb_delete($abs);
   $dir=dirname($abs); $b=basename($abs); $n=pathinfo($b,PATHINFO_FILENAME); $e=pathinfo($b,PATHINFO_EXTENSION);
   foreach (['_sm','_md','_lg','-sm','-md','-lg'] as $suf) {
     $cand = $dir.DIRECTORY_SEPARATOR.$n.$suf.($e?'.'.$e:'');
@@ -117,6 +118,7 @@ function pf_copy_images(PDO $pdo, int $srcId, int $newId): int {
     if (!in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'gif', 'heic', 'heif'], true)) continue;
     $fn = 'product_' . $newId . '_' . time() . '_cp' . $n . '.' . $ext;
     if (!@copy($abs, $dstDir . '/' . $fn)) continue;
+    estore_make_thumb($dstDir . '/' . $fn);
     $ins->execute([$newId, '/uploads/products_image/' . $fn, $n]);
     $n++;
   }
@@ -336,6 +338,7 @@ if ($_SERVER['REQUEST_METHOD']==='POST' && isset($_POST['save_product'])){
         }
 
         if ($ok){
+          if (!$isHeic) estore_make_thumb($dest);
           $url=pf_uploads_url_base().'/'.$fname;
           $pdo->prepare("INSERT INTO product_images(product_id,image,sort_order) VALUES(?,?,?)")->execute([$newId,$url,$sortBase+$i]);
           $newSaved++;

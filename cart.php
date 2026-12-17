@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/includes/config.php';
+require_once __DIR__.'/includes/image_processor.php';
 $pdo = get_pdo();
 
 $cart  = $_SESSION['cart'] ?? [];
@@ -58,7 +59,7 @@ include __DIR__.'/includes/partials_header.php';
       <div class="cart-list">
         <?php foreach ($items as $it):
           $pid = (int)$it['p']['id'];
-          $img = img_url($it['p']['image'] ?? '');
+          $img = img_thumb_url($it['p']['image'] ?? '');
         ?>
           <div class="cart-row">
             <a href="<?php echo BASE_URL; ?>/product_details.php?id=<?php echo $pid; ?>">

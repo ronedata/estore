@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/includes/config.php';
+require_once __DIR__.'/includes/image_processor.php';
 require_once __DIR__.'/includes/coupons.php';
 $pdo = get_pdo();
 
@@ -138,7 +139,7 @@ include __DIR__.'/includes/partials_header.php';
 
       <ul style="display:flex;flex-direction:column;gap:10px;margin-bottom:14px">
         <?php foreach ($items as $it):
-          $img = img_url($it['p']['image'] ?? '');
+          $img = img_thumb_url($it['p']['image'] ?? '');
         ?>
           <li style="display:flex;align-items:center;gap:10px">
             <img src="<?php echo h($img); ?>" alt="" loading="lazy"

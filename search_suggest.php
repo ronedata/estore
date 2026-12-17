@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/includes/config.php';
+require_once __DIR__.'/includes/image_processor.php';
 require_once __DIR__.'/includes/customer_guard.php';
 header('Content-Type: application/json; charset=UTF-8');
 
@@ -29,6 +30,6 @@ echo json_encode(array_map(function($r){
     'id'    => (int)$r['id'],
     'name'  => $r['name'],
     'price' => (float)$r['price'],
-    'image' => img_url($r['image'] ?? ''),
+    'image' => img_thumb_url($r['image'] ?? ''),
   ];
 }, $rows));
