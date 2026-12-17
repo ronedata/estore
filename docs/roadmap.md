@@ -8,7 +8,7 @@
 - [x] Upload also (done 2026-12-09): `admin/products.php`, `admin/settings.php`, `admin/settings_save.php`.
 - [x] Upload (share channel setting, done 2026-12-09): `includes/seo.php`, `product_details.php`, `admin/products.php`, `admin/settings.php`, `admin/settings_save.php`.
 - [x] Return button in the customer's order list (done locally 2026-12-17). Upload: `account_dashboard.php`, `assets/css/account.css`.
-- [ ] Check the Medium finding from `security_audit.js` (upload size limit check not found).
+- [x] Medium finding from `security_audit.js` was a false positive (`includes/reviews.php` checks `$file['size']` against `RV_IMG_MAX`); the audit regex now accepts any `['size']` check. Audit result: 0 findings.
 
 ## Hosting limits
 - WhatsApp link previews do not work on InfinityFree: its bot check (`aes.js` challenge) blocks the WhatsApp crawler and generic bots (checked on live on 2026-12-09 with curl; only the Facebook crawler gets the real page). Facebook previews work (verified in the Sharing Debugger). On paid hosting without that check the existing OG tags should work with no code change; re-test with a WhatsApp link then.

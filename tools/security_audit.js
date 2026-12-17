@@ -114,7 +114,7 @@ for (const f of files.filter(f => f.endsWith('.php'))) {
   const checks = {
     getimagesize: /getimagesize/.test(src),
     extWhitelist: /in_array\(\s*\$ext|allowed|IMAGETYPE_/.test(src),
-    sizeLimit: /\$f\['size'\]|filesize|maxBytes|\* 1024 \* 1024/.test(src),
+    sizeLimit: /\['size'\]|filesize|maxBytes|\* 1024 \* 1024/.test(src),
   };
   const missing = Object.entries(checks).filter(([, v]) => !v).map(([k]) => k);
   if (missing.length) {
