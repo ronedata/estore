@@ -2,6 +2,7 @@
 // admin/unused_files.php — অব্যবহৃত ছবি/ভিডিও পরিষ্কার (শুধু Super Admin)
 require_once __DIR__.'/../includes/config.php';
 require_once __DIR__.'/../includes/unused_files.php';
+require_once __DIR__.'/../includes/media.php';
 require_once __DIR__.'/auth.php';
 if (session_status() !== PHP_SESSION_ACTIVE) session_start();
 gate('settings');
@@ -86,8 +87,10 @@ require_once __DIR__.'/header.php';
   .uf-meta{font-size:.72rem;color:#64748b}
 </style>
 
+<h5 class="mb-2">Media Manager</h5>
+<?php mm_tabs('unused'); ?>
 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-  <h5 class="m-0">Unused Files</h5>
+  <h6 class="m-0">Unused Files</h6>
   <div class="d-flex flex-wrap gap-2">
     <a class="btn btn-sm btn-primary" href="unused_files.php?scan=1" id="ufRescan"><i class="fa-solid fa-rotate"></i> Scan Again</a>
     <a class="btn btn-sm btn-outline-secondary" href="backup.php"><i class="fa-solid fa-cloud-arrow-down"></i> Back Up First</a>

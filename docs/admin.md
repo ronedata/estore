@@ -9,8 +9,14 @@
 - Unread-message badge: `$navBadges` in `admin/header.php` (key = menu `href`). It is an `<em data-count>` shown by CSS, so menu link text stays unchanged.
 - `admin/security.php`, `admin/login_security.php`, `admin/backup.php`, `admin/unused_files.php` are Super Admin only.
 
+## Media Manager
+Menu label: "Media Manager" (Super Admin only; System group). One menu item for four tabs, drawn by `mm_tabs()` in `includes/media.php`: Overview and Folders (`admin/media.php`), Unused Files (`admin/unused_files.php`), Image Thumbs (`admin/thumbs.php`). The three files all highlight the one menu item (`files` list in `admin/header.php`).
+- `includes/media.php` (`mm_*`): `mm_files()` walks `uploads/` (read only), `mm_folder_stats()`, `mm_filter()` (dir, type, q, sort), `mm_url()`, `mm_preview_url()` (thumbnail when it exists), thumbnail counting (`mm_thumb_sources/state`).
+- Overview: totals, folder bars, link cards with unused and thumbnail summaries, 8 biggest and 8 newest files. Folders: folder cards, name search, type (image/video), sort (name, size, new, old), 48 per page. `dir` is only accepted when it is an existing top-level folder; `type`, `sort`, `page` are whitelisted/clamped.
+- Nothing is deleted or moved here; deleting stays in Unused Files (trash first, then permanent).
+
 ## Unused files
-Menu label: "Unused Files" (English, owner's choice).
+Menu label: reached through Media Manager → Unused Files.
 Files: `admin/unused_files.php`, `includes/unused_files.php` (`uf_*`)
 - A media file in `uploads/` is unused when its name appears in no DB text column and no project PHP/CSS/JS file. `_sm/_md/_lg` variants follow their base file.
 - Never listed: `default.*`, `payment_logos/`, files younger than 24 hours. If the DB mentions no file at all, nothing can be moved.

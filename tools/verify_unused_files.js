@@ -126,7 +126,7 @@ function send(ws, id, method, params = {}) {
     const shot = async (n) => { const s = await call('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(path.join(SHOTS, n + '.png'), Buffer.from(s.data, 'base64')); };
     for (const w of [1326, 390]) {
       await go(w);
-      check(await ev(`document.documentElement.scrollWidth <= ${w + 1}`) && await ev("!!document.querySelector('.sidebar a.active[href$=\"unused_files.php\"]')"), `${w}px: overflow নেই, মেনু সক্রিয়`);
+      check(await ev(`document.documentElement.scrollWidth <= ${w + 1}`) && await ev("!!document.querySelector('.sidebar a.active[href$=\"media.php\"]')"), `${w}px: overflow নেই, মেনু সক্রিয়`);
       await shot('uf_' + w);
     }
     await go(1326);

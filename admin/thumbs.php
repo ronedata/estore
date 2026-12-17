@@ -1,7 +1,7 @@
 <?php
 // admin/thumbs.php — পণ্যের ছবির ছোট (WebP) কপি বানানো (শুধু Super Admin)
 require_once __DIR__.'/../includes/config.php';
-require_once __DIR__.'/../includes/image_processor.php';
+require_once __DIR__.'/../includes/media.php';
 require_once __DIR__.'/auth.php';
 if (session_status() !== PHP_SESSION_ACTIVE) session_start();
 gate('settings');
@@ -16,45 +16,12 @@ if (($_SESSION['admin_role_name'] ?? '') !== 'Super Admin') {
 
 $pdo = get_pdo();
 
-function th_sources(PDO $pdo): array {
-  $names = [];
-  foreach (['SELECT image FROM product_images', 'SELECT image FROM products'] as $q) {
-    try {
-      foreach ($pdo->query($q)->fetchAll(PDO::FETCH_COLUMN) as $v) {
-        $v = trim((string)$v);
-        if ($v === '' || preg_match('~^(https?:)?//~i', $v)) continue;
-        $n = basename(parse_url($v, PHP_URL_PATH) ?: '');
-        if ($n !== '') $names[rawurldecode($n)] = true;
-      }
-    } catch (Throwable $e) {}
-  }
-  $out = [];
-  foreach (array_keys($names) as $n) {
-    if (stripos($n, 'default.') === 0 || !in_array(strtolower(pathinfo($n, PATHINFO_EXTENSION)), ['jpg', 'jpeg', 'png', 'webp', 'gif'], true)) continue;
-    foreach ([PRODUCT_UPLOAD_DIR, UPLOAD_DIR] as $d) {
-      if (is_file($d . '/' . $n)) { $out[$n] = $d . '/' . $n; break; }
-    }
-  }
-  ksort($out);
-  return $out;
-}
-
-function th_state(array $src): array {
-  $s = ['total' => count($src), 'done' => 0, 'missing' => [], 'orig' => 0, 'thumb' => 0];
-  foreach ($src as $n => $abs) {
-    $t = estore_thumb_abs($n);
-    if (is_file($t) && filemtime($t) >= filemtime($abs)) { $s['done']++; $s['orig'] += filesize($abs); $s['thumb'] += filesize($t); }
-    else $s['missing'][$n] = $abs;
-  }
-  return $s;
-}
-
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   if (!csrf_verify()) { http_response_code(403); exit('সিকিউরিটি টোকেন মিলেনি'); }
   if (!estore_thumb_supported()) {
     $_SESSION['flash'] = ['ok' => false, 'msg' => 'এই সার্ভারে WebP লেখা চালু নেই।'];
   } else {
-    $st = th_state(th_sources($pdo));
+    $st = mm_thumb_state(mm_thumb_sources($pdo));
     $ok = 0; $fail = 0; $t0 = microtime(true);
     foreach ($st['missing'] as $n => $abs) {
       if (microtime(true) - $t0 > 15 || $ok + $fail >= 40) break;
@@ -65,15 +32,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   header('Location: thumbs.php'); exit;
 }
 
-$st = th_state(th_sources($pdo));
+$st = mm_thumb_state(mm_thumb_sources($pdo));
 $flash = $_SESSION['flash'] ?? null; unset($_SESSION['flash']);
 $supported = estore_thumb_supported();
 $kb = function ($b) { return number_format($b / 1024, 0) . ' KB'; };
 require_once __DIR__.'/header.php';
 ?>
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-  <h5 class="m-0">Image Thumbs</h5>
-</div>
+<h5 class="mb-2">Media Manager</h5>
+<?php mm_tabs('thumbs'); ?>
 
 <?php if ($flash): ?><div class="alert alert-<?php echo $flash['ok'] ? 'success' : 'warning'; ?>" id="thFlash"><?php echo h($flash['msg']); ?></div><?php endif; ?>
 <?php if (!$supported): ?><div class="alert alert-danger">এই সার্ভারে GD/WebP চালু নেই, তাই ছোট ছবি বানানো যাবে না। সাইট আসল ছবিই দেখাবে।</div><?php endif; ?>
