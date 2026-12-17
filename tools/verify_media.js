@@ -37,6 +37,7 @@ const cleanup = () => {
     const ids = sql("SELECT id FROM products WHERE name LIKE '[T] MM%'").split('\n').filter(Boolean);
     if (ids.length) { for (const t of ['product_images', 'product_videos']) sql(`DELETE FROM ${t} WHERE product_id IN (${ids.join(',')})`); sql(`DELETE FROM products WHERE id IN (${ids.join(',')})`); }
   } catch (e) { console.log('cleanup: ' + e.message); }
+  for (const f of [path.join(UP, 'products_image', 'mmtest_cmp.jpg'), path.join(UP, 'products_image', 'mmtest_cmp2.png'), path.join(UP, 'thumbs', 'mmtest_cmp.jpg.webp'), path.join(UP, 'thumbs', 'mmtest_cmp2.png.webp')]) try { fs.unlinkSync(f); } catch {}
   try { fs.rmSync(DIR, { recursive: true, force: true }); } catch {}
   for (const s of sids) try { fs.unlinkSync(`C:/laragon/tmp/sess_${s}`); } catch {}
 };
@@ -125,6 +126,31 @@ function send(ws, id, method, params = {}) {
     check(/mmtest_03\.gif/.test((await req('/admin/media.php?tab=folders&dir=mmtest_dir&use=none', sup)).text) && !/mmtest_02\.gif/.test((await req('/admin/media.php?tab=folders&dir=mmtest_dir&use=none', sup)).text), '"ডাটাবেসে নেই" ফিল্টার');
     check(!/media\.php\?tab=products[^"]*pid=/.test((await req('/admin/media.php', staff)).text), 'Staff-এ কিছুই দেখায় না');
 
+    console.log('\n=== Compare ===');
+    const gd = (f, w, h, fmt) => execFileSync(PHP, ['-r', `$i=imagecreatetruecolor(${w},${h});for($x=0;$x<${w};$x+=20)imagefilledrectangle($i,$x,0,$x+9,${h},imagecolorallocate($i,($x*3)%255,90,200));image${fmt}($i,'${f.replace(/\\/g, '/')}');`]);
+    gd(path.join(UP, 'products_image', 'mmtest_cmp.jpg'), 1000, 800, 'jpeg');
+    gd(path.join(UP, 'products_image', 'mmtest_cmp2.png'), 600, 600, 'png');
+    sql(`INSERT INTO product_images (product_id, image, sort_order) VALUES (${P1}, '/uploads/products_image/mmtest_cmp.jpg', 5), (${P1}, '/uploads/products_image/mmtest_cmp2.png', 6)`);
+    execFileSync(PHP, ['-r', `require '${ROOT.replace(/\\/g, '/')}/includes/config.php'; require '${ROOT.replace(/\\/g, '/')}/includes/image_processor.php'; estore_make_thumb(PRODUCT_UPLOAD_DIR . '/mmtest_cmp.jpg');`]);
+    let cp = (await req('/admin/media.php?tab=compare', sup)).text;
+    check(/id="mmCmpStats"/.test(cp) && /id="mmCmpList"/.test(cp) && /মোট বাঁচছে/.test(cp), 'Compare ট্যাবে সারাংশ ও তালিকা');
+    cp = (await req('/admin/media.php?tab=compare&sort=name', sup)).text;
+    const iA = cp.indexOf('mmtest_cmp.jpg'), iB = cp.indexOf('mmtest_cmp2.png');
+    check(iA > 0 && iB > iA, 'দুটি নতুন ছবিই তালিকায় (নাম অনুযায়ী)');
+    const secA = cp.slice(iA, iB), secB = cp.slice(iB, iB + 2500);
+    check(/আসল<\/b> · 1000×800 px/.test(secA) && /ছোট<\/b> · 400×400 px/.test(secA), 'আসল 1000×800 বনাম ছোট 400×400 px');
+    check(/badge text-bg-success">−\d+%/.test(secA), 'কত % কমেছে ব্যাজ');
+    check(/\/uploads\/thumbs\/mmtest_cmp\.jpg\.webp/.test(secA) && /products_image\/mmtest_cmp\.jpg/.test(secA), 'দুই পাশে আসল ও ছোট ছবির লিংক');
+    check(/আসল<\/b> · 600×600 px/.test(secB) && /ছোট কপি নেই/.test(secB), 'ছোট কপি না থাকা ছবিতে "ছোট কপি নেই"');
+    cp = (await req('/admin/media.php?tab=compare&s=without', sup)).text;
+    check(cp.includes('mmtest_cmp2.png') && !cp.includes('mmtest_cmp.jpg'), '"ছোট কপি নেই" ফিল্টার');
+    cp = (await req('/admin/media.php?tab=compare&s=with', sup)).text;
+    check(cp.includes('mmtest_cmp.jpg') && !cp.includes('mmtest_cmp2.png'), '"ছোট কপি আছে" ফিল্টার');
+    cp = (await req('/admin/media.php?tab=compare&s=zzz&sort=zzz&page=-9', sup)).text;
+    check(/id="mmCmpCount"/.test(cp) && /পাতা 1\//.test(cp), 'অবৈধ ফিল্টার/সাজানো/পাতা নিরাপদ');
+    check(!/id="mmCmpList"/.test((await req('/admin/media.php?tab=compare', staff)).text), 'Staff-এ Compare দেখায় না');
+    check(['Overview', 'Folders', 'By Product', 'Compare', 'Unused Files', 'Image Thumbs'].every((t) => cp.includes(t)), 'ছয়টি ট্যাব');
+
     console.log('\n=== headless Chrome ===');
     chrome = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${PORT}`, '--no-sandbox', '--disable-gpu', '--hide-scrollbars', '--user-data-dir=' + path.join(os.tmpdir(), 'mm_prof_' + Date.now()), 'about:blank'], { stdio: 'ignore' });
     for (let i = 0; i < 40; i++) { try { await fetch(`http://127.0.0.1:${PORT}/json/version`); break; } catch { await sleep(250); } }
@@ -137,7 +163,7 @@ function send(ws, id, method, params = {}) {
     await call('Network.setCookie', { name: 'PHPSESSID', value: sup.split('=')[1], domain: new URL(BASE).hostname, path: '/' });
     for (const w of [1326, 390]) {
       await call('Emulation.setDeviceMetricsOverride', { width: w, height: 900, deviceScaleFactor: 1, mobile: w < 600 });
-      for (const [url, sel, name] of [['/admin/media.php', '#mmByFolder', 'overview'], ['/admin/media.php?tab=folders&dir=mmtest_dir', '#mmGrid', 'folders'], ['/admin/media.php?tab=products', '#mmPList', 'products'], ['/admin/media.php?tab=products&pid=' + P1, '#mmImgTable', 'product']]) {
+      for (const [url, sel, name] of [['/admin/media.php', '#mmByFolder', 'overview'], ['/admin/media.php?tab=folders&dir=mmtest_dir', '#mmGrid', 'folders'], ['/admin/media.php?tab=products', '#mmPList', 'products'], ['/admin/media.php?tab=products&pid=' + P1, '#mmImgTable', 'product'], ['/admin/media.php?tab=compare&sort=name', '#mmCmpList', 'compare']]) {
         await call('Page.navigate', { url: BASE + url }); await sleep(2500);
         check(await ev(`document.documentElement.scrollWidth <= ${w + 1} && !!document.querySelector('${sel}')`), `${name} ${w}px: স্ক্রিনের ভেতরে`);
         const s = await call('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(path.join(SHOTS, `media_${name}_${w}.png`), Buffer.from(s.data, 'base64'));

@@ -17,7 +17,7 @@ if (($_SESSION['admin_role_name'] ?? '') !== 'Super Admin') {
 function ps_get_val(string $k): string { return isset($_GET[$k]) && is_string($_GET[$k]) ? $_GET[$k] : ''; }
 
 $pdo = get_pdo();
-$tab = in_array(ps_get_val('tab'), ['folders', 'products'], true) ? ps_get_val('tab') : 'overview';
+$tab = in_array(ps_get_val('tab'), ['folders', 'products', 'compare'], true) ? ps_get_val('tab') : 'overview';
 $error = '';
 try { $files = mm_files(); } catch (Throwable $e) { error_log('media: ' . $e->getMessage()); $files = []; $error = 'uploads ফোল্ডার পড়া যায়নি।'; }
 $stats = mm_folder_stats($files);
@@ -38,6 +38,8 @@ require_once __DIR__.'/header.php';
   .mm-fold{display:block;padding:10px 12px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;color:inherit;text-decoration:none}
   .mm-fold:hover{border-color:#6366f1}
   .mm-use{display:inline-block;max-width:100%;font-size:.68rem;padding:1px 7px;border-radius:99px;background:#e0e7ff;color:#3730a3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mm-cmpbox{display:flex;align-items:center;justify-content:center;height:200px;background:#f1f5f9;border-radius:8px;overflow:hidden}
+  .mm-cmpbox img{max-width:100%;max-height:100%;object-fit:contain}
   .mm-strip{display:flex;gap:4px;flex:0 0 auto}
   .mm-strip img,.mm-strip span{width:52px;height:52px;border-radius:8px;object-fit:cover;background:#f1f5f9;display:flex;align-items:center;justify-content:center;color:#94a3b8}
   .mm-prow{display:flex;gap:12px;align-items:center;padding:10px 12px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;margin-bottom:8px}
@@ -98,6 +100,66 @@ require_once __DIR__.'/header.php';
       </div></div></div>
     <?php endforeach; ?>
   </div>
+
+<?php elseif ($tab === 'compare'):
+  $src = mm_thumb_sources($pdo);
+  $rows = []; $sumO = 0; $sumT = 0; $nWith = 0;
+  foreach ($src as $n => $abs) {
+    $t = estore_thumb_abs($n); $has = is_file($t) && filemtime($t) >= filemtime($abs);
+    $o = (int)filesize($abs); $ts = $has ? (int)filesize($t) : 0;
+    if ($has) { $nWith++; $sumO += $o; $sumT += $ts; }
+    $rows[$n] = ['abs' => $abs, 'thumb' => $t, 'has' => $has, 'o' => $o, 't' => $ts, 'pct' => ($has && $o > 0) ? (int)round(100 - $ts * 100 / $o) : null];
+  }
+  $show = in_array(ps_get_val('s'), ['with', 'without'], true) ? ps_get_val('s') : 'all';
+  $sort = in_array(ps_get_val('sort'), ['saved', 'big', 'name'], true) ? ps_get_val('sort') : 'big';
+  $list = array_filter($rows, function ($r) use ($show) { return $show === 'all' || ($show === 'with') === $r['has']; });
+  if ($sort === 'name') ksort($list);
+  elseif ($sort === 'saved') uasort($list, function ($a, $b) { return ($b['pct'] ?? -1000) <=> ($a['pct'] ?? -1000); });
+  else uasort($list, function ($a, $b) { return $b['o'] <=> $a['o']; });
+  $per = 12; $total = count($list); $pages = max(1, (int)ceil($total / $per));
+  $page = min($pages, max(1, (int)ps_get_val('page')));
+  $slice = array_slice($list, ($page - 1) * $per, $per, true);
+  $cq = function (array $o) use ($show, $sort) { return 'media.php?' . http_build_query(array_filter(array_merge(['tab' => 'compare', 's' => $show === 'all' ? '' : $show, 'sort' => $sort === 'big' ? '' : $sort], $o), function ($v) { return $v !== '' && $v !== null; })); };
+?>
+  <div class="row row-cols-2 row-cols-lg-4 g-2 mb-3" id="mmCmpStats">
+    <?php foreach ([['পণ্যের ছবি', count($rows)], ['ছোট কপি আছে', $nWith . ' / ' . count($rows)], ['আসল → ছোট', mm_size_s($sumO) . ' → ' . mm_size_s($sumT)], ['মোট বাঁচছে', $sumO > 0 ? mm_size_s($sumO - $sumT) . ' (' . (int)round(100 - $sumT * 100 / $sumO) . '%)' : '—']] as [$k, $v]): ?>
+      <div class="col"><div class="card h-100"><div class="card-body py-2"><div class="small text-muted"><?php echo h($k); ?></div><div class="fw-bold"><?php echo h($v); ?></div></div></div></div>
+    <?php endforeach; ?>
+  </div>
+  <form method="get" class="row g-2 mb-3" id="mmCmpFilter">
+    <input type="hidden" name="tab" value="compare">
+    <div class="col-6 col-md-3"><select name="s" class="form-select form-select-sm"><?php foreach (['all' => 'সব ছবি', 'with' => 'ছোট কপি আছে', 'without' => 'ছোট কপি নেই'] as $k => $l): ?><option value="<?php echo $k; ?>"<?php echo $show === $k ? ' selected' : ''; ?>><?php echo $l; ?></option><?php endforeach; ?></select></div>
+    <div class="col-6 col-md-3"><select name="sort" class="form-select form-select-sm"><?php foreach (['big' => 'বড় আসল ছবি আগে', 'saved' => 'বেশি কমেছে আগে', 'name' => 'নাম অনুযায়ী'] as $k => $l): ?><option value="<?php echo $k; ?>"<?php echo $sort === $k ? ' selected' : ''; ?>><?php echo $l; ?></option><?php endforeach; ?></select></div>
+    <div class="col-12 col-md-3"><button class="btn btn-sm btn-primary" type="submit"><i class="fa-solid fa-filter"></i> Filter</button> <a class="btn btn-sm btn-outline-secondary" href="media.php?tab=compare">Reset</a></div>
+  </form>
+  <div class="small text-muted mb-2" id="mmCmpCount"><?php echo $total; ?>টি ছবি · পাতা <?php echo $page; ?>/<?php echo $pages; ?> · ছোট কপি সাইটে কার্ড, কার্ট ও সার্চে দেখায়; পণ্যের পেজে আসল ছবি।</div>
+  <?php if (!$slice): ?><div class="text-muted py-4 text-center">কোনো ছবি নেই।</div><?php endif; ?>
+  <div id="mmCmpList">
+  <?php foreach ($slice as $n => $r):
+    $di = @getimagesize($r['abs']); $dt = $r['has'] ? @getimagesize($r['thumb']) : null;
+    $ou = mm_url(ltrim(substr(str_replace('\\', '/', $r['abs']), strlen(str_replace('\\', '/', UPLOAD_DIR))), '/'));
+    $tu = rtrim(UPLOAD_URL, '/') . '/thumbs/' . rawurlencode($n) . '.webp';
+  ?>
+    <div class="card mb-2 mm-cmp"><div class="card-body py-2">
+      <div class="small fw-bold text-break mb-2"><?php echo h($n); ?><?php if ($r['has'] && $r['pct'] !== null): ?> <span class="badge <?php echo $r['pct'] >= 0 ? 'text-bg-success' : 'text-bg-warning'; ?>"><?php echo $r['pct'] >= 0 ? '−' . (int)$r['pct'] . '%' : '+' . abs((int)$r['pct']) . '%'; ?></span><?php endif; ?></div>
+      <div class="row g-2">
+        <div class="col-6">
+          <div class="mm-cmpbox"><a href="<?php echo h($ou); ?>" target="_blank" rel="noopener"><img src="<?php echo h($ou); ?>" alt="" loading="lazy"></a></div>
+          <div class="mm-meta mt-1"><b>আসল</b> · <?php echo $di ? (int)$di[0] . '×' . (int)$di[1] . ' px' : '—'; ?> · <?php echo h(mm_size_s($r['o'])); ?></div>
+        </div>
+        <div class="col-6">
+          <div class="mm-cmpbox"><?php if ($r['has']): ?><a href="<?php echo h($tu); ?>" target="_blank" rel="noopener"><img src="<?php echo h($tu); ?>" alt="" loading="lazy"></a><?php else: ?><span class="text-muted small">ছোট কপি নেই</span><?php endif; ?></div>
+          <div class="mm-meta mt-1"><b>ছোট</b> · <?php echo $dt ? (int)$dt[0] . '×' . (int)$dt[1] . ' px · ' . h(mm_size_s($r['t'])) : '—'; ?></div>
+        </div>
+      </div>
+    </div></div>
+  <?php endforeach; ?>
+  </div>
+  <?php if ($pages > 1): ?>
+    <nav class="mt-3" id="mmCmpPager"><ul class="pagination pagination-sm flex-wrap">
+      <?php for ($i = 1; $i <= $pages; $i++): ?><li class="page-item<?php echo $i === $page ? ' active' : ''; ?>"><a class="page-link" href="<?php echo h($cq(['page' => $i > 1 ? $i : ''])); ?>"><?php echo $i; ?></a></li><?php endfor; ?>
+    </ul></nav>
+  <?php endif; ?>
 
 <?php elseif ($tab === 'products'):
   $P = mm_products($pdo, $files); $idx = mm_index($files);

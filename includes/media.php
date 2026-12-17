@@ -79,6 +79,7 @@ if (!function_exists('mm_files')) {
   function mm_tabs(string $active): void {
     $tabs = ['media.php' => ['overview', 'Overview', 'fa-chart-pie'], 'media.php?tab=folders' => ['folders', 'Folders', 'fa-folder-open'],
              'media.php?tab=products' => ['products', 'By Product', 'fa-box-open'],
+             'media.php?tab=compare' => ['compare', 'Compare', 'fa-code-compare'],
              'unused_files.php' => ['unused', 'Unused Files', 'fa-broom'], 'thumbs.php' => ['thumbs', 'Image Thumbs', 'fa-images']];
     echo '<ul class="nav nav-pills flex-wrap gap-1 mb-3" id="mmTabs">';
     foreach ($tabs as $href => [$k, $label, $icon]) {
