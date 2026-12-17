@@ -106,6 +106,11 @@ function client(cookie = '') {
     check(!(await page(OLD)).includes('id="rqForm"'), '৩০ দিন আগের অর্ডারে ফর্ম নেই');
     check((await page(LATE)).includes('id="rqForm"'), 'অর্ডার পুরোনো হলেও আজ ডেলিভারি হলে ফর্ম আছে');
     check(!(await page(PEND)).includes('id="odRequest"'), 'পেন্ডিং অর্ডারে কার্ডই নেই');
+    const dash = async () => (await c1.req('/account_dashboard.php')).text;
+    const retLinks = (d) => (d.match(/class="ac-ordret"/g) || []).length;
+    let d0 = await dash();
+    check(retLinks(d0) === 2 && d0.includes('#odRequest"><i class="fa-solid fa-rotate-left"></i> ফেরত দিন'), 'অর্ডার তালিকায় শুধু যোগ্য ২টি অর্ডারে "ফেরত দিন" লিংক');
+    check(!/<a class="ac-ord"[^>]*>(?:(?!<\/a>)[^])*<a /.test(d0), 'লিংকের ভেতরে লিংক নেই');
     await post(c1, OLD); await post(c1, PEND);
     check(rows(OLD) === '0' && rows(PEND) === '0', 'সরাসরি POST করেও পুরোনো/পেন্ডিং অর্ডারে আবেদন হয় না');
     const other = await post(c2, O);
@@ -123,6 +128,7 @@ function client(cookie = '') {
     check(rows(O, "AND status='pending'") === '1' && h.includes('অপেক্ষমাণ') && h.includes('&lt;script&gt;x') && !h.includes('<script>x'), 'আবেদন জমা, লেখা escape হয়ে দেখায়');
     await post(c1, O);
     check(rows(O) === '1', 'চলমান আবেদন থাকলে দ্বিতীয়টি হয় না');
+    check(retLinks(await dash()) === 1, 'চলমান আবেদন থাকলে সেই অর্ডারে "ফেরত দিন" লিংক নেই');
     let rid = sql(`SELECT id FROM return_requests WHERE order_id=${O.id}`);
     await post(c1, O, { action: 'cancel', request_id: rid });
     check(rows(O, "AND status='cancelled'") === '1', 'গ্রাহক প্রত্যাহার করতে পারেন');
@@ -148,8 +154,11 @@ function client(cookie = '') {
     await adm.req('/admin/order_return.php', { csrf: CSRF, order_id: O.id, action: 'create', [`qty[${O.item}]`]: '1', [`restock[${O.item}]`]: '1', reason: 'সাইজ মেলেনি', refund: '0' });
     check(rows(O, "AND status='completed' AND return_id IS NOT NULL") === '1', 'ফেরত সংরক্ষণে আবেদন "completed"');
     const retId = sql(`SELECT id FROM customer_returns WHERE order_id=${O.id}`);
+    const dr = await dash();
+    check((dr.match(/class="ac-pill ac-retpill">Partly returned/g) || []).length === 1, 'ফেরত নেওয়া অর্ডারের তালিকায় "Partly returned" ব্যাজ');
     await adm.req('/admin/order_return.php', { csrf: CSRF, order_id: O.id, action: 'delete', return_id: retId });
     check(rows(O, "AND status='approved' AND return_id IS NULL") === '1', 'ফেরত মুছলে আবেদন আবার "approved"');
+    check(!(await dash()).includes('ac-retpill">'), 'ফেরত মুছলে তালিকার ব্যাজ চলে যায়');
     await decide('reject', 'পণ্য ব্যবহার করা');
     check(rows(O, "AND status='rejected'") === '1' && (await page(O)).includes('পণ্য ব্যবহার করা'), 'Reject-এর কারণ গ্রাহক দেখেন');
 
@@ -190,7 +199,7 @@ function client(cookie = '') {
     await adm.req('/admin/returns.php', { csrf: CSRF, days: '999' });
     check(sql("SELECT value FROM settings WHERE `key`='return_request_days'") === '7', 'অবৈধ সংখ্যা সংরক্ষণ হয় না');
     await adm.req('/admin/returns.php', { csrf: CSRF, days: '0' });
-    check(!(await page(LATE)).includes('id="rqForm"'), '0 দিলে ফর্ম বন্ধ');
+    check(!(await page(LATE)).includes('id="rqForm"') && retLinks(await dash()) === 0, '0 দিলে ফর্ম ও তালিকার লিংক বন্ধ');
     await adm.req('/admin/returns.php', { csrf: CSRF, days: '7' });
 
     console.log('\n=== headless Chrome ===');
@@ -216,6 +225,12 @@ function client(cookie = '') {
     };
     const FORM = mk('ORD99850005', 'delivered', 1);
     for (const w of [1326, 390]) {
+      await call('Network.setCookie', { name: 'PHPSESSID', value: c1.cookie.split('=')[1], domain: new URL(BASE).hostname, path: '/' });
+      await call('Emulation.setDeviceMetricsOverride', { width: w, height: 900, deviceScaleFactor: 1, mobile: w < 600 });
+      await call('Page.navigate', { url: BASE + '/account_dashboard.php' }); await sleep(2800);
+      await ev("document.getElementById('tab-orders').click(); document.querySelector('.ac-ordret').scrollIntoView({behavior:'instant', block:'center'})"); await sleep(600);
+      check(await ev(`document.documentElement.scrollWidth <= ${w + 1} && !!document.querySelector('.ac-ordret a') && document.querySelector('.ac-ordret a').offsetHeight >= 30`), `rq_dash ${w}px: "ফেরত দিন" দেখা যায়, স্ক্রিনের ভেতরে`);
+      const sd = await call('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(path.join(SHOTS, `rq_dash_${w}.png`), Buffer.from(sd.data, 'base64'));
       await view(c1.cookie, '/single_order_details.php?id=' + FORM.id, '#rqForm', 'rq_form', w);
       await view(c1.cookie, '/single_order_details.php?id=' + LATE.id, '#odRequest', 'rq_pending', w);
       await view(adm.cookie, '/admin/order_view.php?id=' + LATE.id, '.rq-admin', 'rq_admin_order', w);

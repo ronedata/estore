@@ -7,7 +7,7 @@
 - [x] Admin share buttons, share image and Search Console code: done locally (see Upload list below).
 - [x] Upload also (done 2026-12-09): `admin/products.php`, `admin/settings.php`, `admin/settings_save.php`.
 - [x] Upload (share channel setting, done 2026-12-09): `includes/seo.php`, `product_details.php`, `admin/products.php`, `admin/settings.php`, `admin/settings_save.php`.
-- [ ] Optional: a return button in the customer's order list.
+- [x] Return button in the customer's order list (done locally 2026-12-17). Upload: `account_dashboard.php`, `assets/css/account.css`.
 - [ ] Check the Medium finding from `security_audit.js` (upload size limit check not found).
 
 ## Hosting limits

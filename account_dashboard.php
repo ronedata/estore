@@ -2,6 +2,8 @@
 // account_dashboard.php — customer orders, profile, logout
 require_once __DIR__.'/includes/config.php';
 require_once __DIR__.'/includes/order_access.php';
+require_once __DIR__.'/includes/returns.php';
+require_once __DIR__.'/includes/return_requests.php';
 require_once __DIR__.'/includes/customer_auth.php';
 require_once __DIR__.'/includes/customer_guard.php';
 
@@ -209,8 +211,11 @@ $activeTab = in_array($flashFor, ['profile', 'password'], true) ? $flashFor : 'p
           $group = in_array($o['status'], $ongoingStatuses, true) ? 'ongoing' : 'done';
           $tk = oa_ensure_token($pdo, $o);
           $href = $tk ? oa_details_url($tk) : (BASE_URL.'/single_order_details.php?id='.(int)$o['id']);
+          $retSt = ((float)($o['returned_amount'] ?? 0) > 0 || cr_has_returns($pdo, (int)$o['id'])) ? cr_return_state($pdo, (int)$o['id']) : null;
+          $canReturn = $o['status'] === 'delivered' && rq_eligible($pdo, $o)[0];
         ?>
-        <a class="ac-ord" data-g="<?php echo $group; ?>" href="<?php echo h($href); ?>">
+        <div class="ac-ordw" data-g="<?php echo $group; ?>">
+        <a class="ac-ord" href="<?php echo h($href); ?>">
           <span class="oi" style="background:<?php echo $sl[1]; ?>;color:<?php echo $sl[2]; ?>"><i class="fa-solid <?php echo $statusIcons[$o['status']] ?? 'fa-box'; ?>"></i></span>
           <span class="om">
             <span class="oc" style="display:block"><?php echo h($o['order_code'] ?: ('#'.$o['id'])); ?></span>
@@ -219,9 +224,12 @@ $activeTab = in_array($flashFor, ['profile', 'password'], true) ? $flashFor : 'p
           <span class="or">
             <span class="ot" style="display:block"><?php echo money_bd($o['total']); ?></span>
             <span class="ac-pill" style="background:<?php echo $sl[1]; ?>;color:<?php echo $sl[2]; ?>"><?php echo h($sl[0]); ?></span>
+            <?php if ($retSt): ?><span class="ac-pill ac-retpill"><?php echo $retSt === 'full' ? 'Returned' : 'Partly returned'; ?></span><?php endif; ?>
           </span>
           <i class="fa-solid fa-chevron-right go"></i>
         </a>
+        <?php if ($canReturn): ?><div class="ac-ordret"><a href="<?php echo h($href); ?>#odRequest"><i class="fa-solid fa-rotate-left"></i> ফেরত দিন</a></div><?php endif; ?>
+        </div>
       <?php endforeach; ?>
       <div class="ac-none" id="acNone" hidden>এই তালিকায় কোনো অর্ডার নেই।</div>
       <div class="ac-more"><button type="button" id="acMore" hidden>আরও দেখুন</button></div>
@@ -256,7 +264,7 @@ $activeTab = in_array($flashFor, ['profile', 'password'], true) ? $flashFor : 'p
 <script>
 (function () {
   var STEP = 5, shown = STEP, filter = 'all';
-  var rows = [].slice.call(document.querySelectorAll('.ac-ord'));
+  var rows = [].slice.call(document.querySelectorAll('.ac-ordw'));
   var more = document.getElementById('acMore'), none = document.getElementById('acNone');
   var chips = [].slice.call(document.querySelectorAll('.ac-chip'));
   function render() {
