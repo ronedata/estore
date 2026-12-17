@@ -6,7 +6,7 @@ Read this file first. Then open only the doc that matches your task (table below
 - eStore (Toy Shop / Toy BD): an online shop for all kinds of goods, with an admin panel.
 - Stack: PHP 8.1, MySQL/MariaDB, vanilla CSS/JS, Font Awesome 6.5 (CDN). No framework.
 - Local path `C:\laragon\www\estore`; URL `http://estore.test` or `http://127.0.0.1:8000`.
-- Live host: InfinityFree. Local config `includes/config.php`; live config `includes/live.config.php` (not in Git).
+- Live host: InfinityFree. One `includes/config.php` for local and live; DB credentials live in `private/db.php` (not in Git; the live values are kept locally in `private/live.db.php`, uploaded to live as `private/db.php`).
 - Layout: public pages in the root, admin in `admin/`, shared logic in `includes/`, tests and scripts in `tools/`.
 
 ## Owner rules
@@ -19,14 +19,14 @@ Read this file first. Then open only the doc that matches your task (table below
 - The owner sets admin passwords; never write passwords or credentials in code or docs.
 
 ## Must not break
-1. Keep `includes/config.php` and `includes/live.config.php` identical except the DB block.
+1. `includes/config.php` is the same file on local and live and holds no DB values; they come from `private/db.php` (one per server, never in Git).
 2. Use `csrf_verify()` for CSRF; never raw `hash_equals`. Return 403, never 419.
 3. Never show a password reset link or another person's order details on a public page.
 4. `NULL` cost price = unknown (not 0). Blank delivery fee `NULL` = global fee; 0 = free.
 5. System numbers use English digits; admin-typed text stays as typed; no emoji in UI.
 6. Tests restore the data and settings they change and delete their `[T]` fixtures (rows whose names start with `[T]`).
 7. The GitHub repo is public: no live config, real DB dumps, logs or personal data. Commit/push only on request.
-8. On live, `live.config.php` is renamed to `config.php` and uploaded last, after a DB backup.
+8. On live, `private/db.php` must exist before `config.php` is uploaded; upload `config.php` last, after a DB backup.
 9. Do not set `overflow: visible` on `.main-header` or `overflow-x: hidden` on `body`.
 
 ## After editing

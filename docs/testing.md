@@ -40,6 +40,7 @@
 | unused files cleanup | `verify_unused_files.js` |
 | product thumbnails | `verify_thumbs.js` |
 | Media Manager (overview, folders, filters) | `verify_media.js` |
+| DB credentials file (`private/db.php`) | `verify_db_config.js` |
 | backup | `verify_backup.js`, `verify_backup_ui.js` (zip needs `php -S 127.0.0.1:8123 -t .`) |
 | public layout | `verify_bottom_nav.js`, `audit_gutters.js`, `measure_mobile_margins.js`, `measure_payment_section.js`, `check_info_align.js` |
 | whole business flow | `verify_full_journey.js` |

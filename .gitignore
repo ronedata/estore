@@ -47,3 +47,6 @@ uploads/reviews/
 
 # --- generated product thumbnails ---
 uploads/thumbs/
+
+# --- database credentials (each server has its own; never commit) ---
+private/*.php

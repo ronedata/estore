@@ -1,11 +1,12 @@
 # Database
 
-Files: `includes/config.php` (local), `includes/live.config.php` (live), `includes/schema_v*.php`, `database/`
+Files: `includes/config.php` (same on local and live), `private/db.php` (per server, not in Git), `private/live.db.php` (live values, not in Git), `includes/schema_v*.php`, `database/`
 
 ## Config
-- Local: user `root`, no password, DB `estore`.
-- Live credentials exist only in `includes/live.config.php` (not in Git). Never copy them into any other file.
-- Both config files have identical code; only the DB block differs. Change both together. `live.config.php` has mixed CRLF/LF line endings, so scripted edits should use single-line anchors.
+- `config.php` reads host, port, name, user, pass from `private/db.php` (a PHP file returning an array). Missing or incomplete file: HTTP 503 "সাময়িক সমস্যা" page (no path or value shown), CLI exit 1, details only in `logs/php_error.log`. Port defaults to 3306, pass to empty.
+- Local `private/db.php`: user `root`, no password, DB `estore`. Live credentials exist only in `private/live.db.php` (local copy, upload it to live as `private/db.php`) and the live `private/db.php`; never copy them into any other file or doc.
+- `private/.htaccess` denies all web access (403, checked by `tools/verify_db_config.js`). `private/*.php` is in `.gitignore`; only `.htaccess` and `index.html` are committed.
+- The old `includes/live.config.php` is no longer used; delete it (local and live copies) once the live site runs on `private/db.php`.
 
 ## Auto-migrations
 Each config file ends by running a chain of idempotent migrators (v2–v23). Each runs once and records `settings.schema_vN_at`. `ensure_estore_schema_vN($pdo, true)` forces a re-run.

@@ -44,12 +44,26 @@ if (!APP_DEBUG) {
 }
 
 
-// ---------- DB CONFIG ----------
-define('DB_HOST','localhost');
-define('DB_PORT','3306');
-define('DB_NAME','estore');
-define('DB_USER','root');
-define('DB_PASS','');
+// ---------- DB CONFIG (private/db.php — Git-এ থাকে না; লোকাল ও লাইভে আলাদা, এই ফাইল একই) ----------
+$__db = is_file(__DIR__ . '/../private/db.php') ? (require __DIR__ . '/../private/db.php') : null;
+if (!is_array($__db) || empty($__db['host']) || empty($__db['name']) || !isset($__db['user'])) {
+  error_log('private/db.php পাওয়া যায়নি বা অসম্পূর্ণ');
+  if (PHP_SAPI === 'cli') { fwrite(STDERR, "private/db.php পাওয়া যায়নি বা অসম্পূর্ণ\n"); exit(1); }
+  if (!headers_sent()) { http_response_code(503); header('Content-Type: text/html; charset=utf-8'); }
+  echo '<!doctype html><html lang="bn"><head><meta charset="utf-8"><title>সাময়িক সমস্যা</title>'
+     . '<meta name="viewport" content="width=device-width,initial-scale=1"></head>'
+     . '<body style="font-family:system-ui,-apple-system,sans-serif;text-align:center;padding:64px 20px;color:#0f172a">'
+     . '<h1 style="font-size:22px">সাময়িক সমস্যা</h1>'
+     . '<p style="color:#475569">দুঃখিত, সাইট এখন চালু করা যাচ্ছে না। কিছুক্ষণ পর আবার চেষ্টা করুন।</p>'
+     . '</body></html>';
+  exit;
+}
+define('DB_HOST', (string)$__db['host']);
+define('DB_PORT', (string)($__db['port'] ?? '3306'));
+define('DB_NAME', (string)$__db['name']);
+define('DB_USER', (string)$__db['user']);
+define('DB_PASS', (string)($__db['pass'] ?? ''));
+unset($__db);
 
 // ---------- APP CONFIG ----------
 define('APP_NAME','eStore');
