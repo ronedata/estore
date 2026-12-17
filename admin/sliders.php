@@ -2,6 +2,7 @@
 // admin/sliders.php — hero/side slider list with active toggle, sort, delete
 require_once __DIR__.'/../includes/config.php';
 require_once __DIR__.'/auth.php';
+require_once __DIR__.'/../includes/image_processor.php';
 if (session_status() !== PHP_SESSION_ACTIVE) session_start();
 gate('manage_sliders');
 
@@ -25,7 +26,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       $pdo->prepare("DELETE FROM sliders WHERE id=?")->execute([$id]);
       if ($img !== '') {
         $abs = realpath(__DIR__.'/../'.ltrim($img, '/'));
-        if ($abs && is_file($abs) && strpos(realpath(__DIR__.'/../uploads'), $abs) === 0) @unlink($abs);
+        $shared = $pdo->prepare("SELECT COUNT(*) FROM sliders WHERE image=?"); $shared->execute([$img]);
+        if ($abs && is_file($abs) && strpos($abs, (string)realpath(__DIR__.'/../uploads/sliders')) === 0 && (int)$shared->fetchColumn() === 0) {
+          @unlink($abs);
+          estore_opt_delete($abs);
+        }
       }
       $_SESSION['flash'] = ['ok'=>true, 'msg'=>'স্লাইডার মুছে ফেলা হয়েছে।'];
     }

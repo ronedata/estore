@@ -159,7 +159,7 @@ if (!function_exists('mm_files')) {
   function mm_index(array $files): array {
     $idx = [];
     foreach ($files as $rel => $f) {
-      if (strpos($rel, '_trash/') === 0 || strpos($rel, 'thumbs/') === 0) continue;
+      if (strpos($rel, '_trash/') === 0 || strpos($rel, 'thumbs/') === 0 || strpos($rel, 'opt/') === 0) continue;
       $n = $f['name'];
       if (!isset($idx[$n]) || strpos($rel, 'products_image/') === 0) $idx[$n] = $rel;
     }
@@ -204,5 +204,36 @@ if (!function_exists('mm_files')) {
     }
     unset($p);
     return $P;
+  }
+
+  /** স্লাইডার, সাইড-কার্ড ও ঘোষণার ছবি + হালকা কপির অবস্থা */
+  function mm_banner_rows(PDO $pdo): array {
+    $items = [];
+    try {
+      foreach ($pdo->query("SELECT id, placement, title, image, active FROM sliders ORDER BY placement, sort_order, id DESC")->fetchAll(PDO::FETCH_ASSOC) as $r) {
+        $items[] = ['kind' => $r['placement'] === 'side' ? 'Side-card' : 'Hero', 'dir' => 'sliders', 'id' => (int)$r['id'], 'image' => $r['image'], 'active' => (int)$r['active']];
+      }
+    } catch (Throwable $e) {}
+    try {
+      foreach ($pdo->query("SELECT id, image, active FROM announcements WHERE image IS NOT NULL AND image<>'' ORDER BY id DESC")->fetchAll(PDO::FETCH_ASSOC) as $r) {
+        $items[] = ['kind' => 'Announcement', 'dir' => 'announcements', 'id' => (int)$r['id'], 'image' => $r['image'], 'active' => (int)$r['active']];
+      }
+    } catch (Throwable $e) {}
+    $rows = [];
+    foreach ($items as $it) {
+      $n = mm_name($it['image']);
+      if ($n === '') continue;
+      $abs = null;
+      foreach ([UPLOAD_DIR . '/' . $it['dir'] . '/' . $n, UPLOAD_DIR . '/' . $n] as $c) if (is_file($c)) { $abs = $c; break; }
+      $size = $abs ? (int)filesize($abs) : 0;
+      $ext = strtolower(pathinfo($n, PATHINFO_EXTENSION));
+      $opt = estore_opt_abs($n);
+      $has = $abs && is_file($opt) && filemtime($opt) >= filemtime($abs);
+      $skip = $abs && !$has && is_file($opt . '.skip') && filemtime($opt . '.skip') >= filemtime($abs);
+      $candidate = $abs && ($ext === 'png' || (($ext === 'jpg' || $ext === 'jpeg') && $size > 100 * 1024));
+      $rows[] = ['id' => $it['id'], 'kind' => $it['kind'], 'active' => $it['active'], 'name' => $n, 'abs' => $abs, 'size' => $size, 'ext' => $ext,
+                 'opt' => $has ? (int)filesize($opt) : 0, 'has' => (bool)$has, 'skip' => (bool)$skip, 'todo' => (bool)($candidate && !$has && !$skip), 'missing' => !$abs];
+    }
+    return $rows;
   }
 }

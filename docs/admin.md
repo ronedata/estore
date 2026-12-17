@@ -27,7 +27,7 @@ Files: `admin/unused_files.php`, `includes/unused_files.php` (`uf_*`)
 - A new table or place that stores file names is covered automatically as long as the file name is stored as text.
 
 ## Image thumbs
-Menu label: "Image Thumbs" (Super Admin only). Files: `admin/thumbs.php`, `includes/image_processor.php` (`estore_make_thumb`, `estore_thumb_abs`, `img_thumb_url`). Lists the product images from `product_images.image` / `products.image`, shows how many already have a thumbnail and the size saved, and "Build Thumbs" makes up to 40 per click (POST + CSRF). See `docs/catalog.md` (Images).
+Menu label: "Image Thumbs" (Super Admin only). Files: `admin/thumbs.php`, `includes/image_processor.php` (`estore_make_thumb`, `estore_thumb_abs`, `img_thumb_url`). Second section on the same page: slider, side-card and announcement images with original size, optimized copy size, saved % and status; "Optimize Images" builds up to 20 per click. Lists the product images from `product_images.image` / `products.image`, shows how many already have a thumbnail and the size saved, and "Build Thumbs" makes up to 40 per click (POST + CSRF). See `docs/catalog.md` (Images).
 
 ## New order alerts
 Files: `includes/order_alerts.php` (`na_*`), `admin/new_orders.php` (JSON), `assets/js/admin-alerts.js`, bell/panel/toast markup in `admin/header.php` · Permission: `manage_orders` (no bell for other admins)

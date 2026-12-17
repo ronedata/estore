@@ -264,3 +264,49 @@ if (!function_exists('estore_thumb_size')) {
     return is_file(estore_thumb_abs($name)) ? BASE_URL . '/uploads/thumbs/' . rawurlencode($name) . '.webp' : $u;
   }
 }
+
+if (!function_exists('estore_banner_ext')) {
+  /** স্লাইডার/সাইড-কার্ডের ছবির সংরক্ষণ ফরম্যাট: WebP, সমর্থন না থাকলে JPEG (PNG নয় — ছবির জন্য ভারী) */
+  function estore_banner_ext(): string { return estore_thumb_supported() ? 'webp' : 'jpg'; }
+
+  function estore_opt_abs(string $srcName): string { return UPLOAD_DIR . '/opt/' . basename($srcName) . '.webp'; }
+
+  /** আসল ছবির জন্য হালকা WebP কপি। @return string made|exists|skip|fail */
+  function estore_make_opt(string $srcAbs, bool $force = false): string {
+    $name = basename($srcAbs);
+    if (!is_file($srcAbs) || !estore_thumb_supported()) return 'fail';
+    if (!in_array(strtolower(pathinfo($name, PATHINFO_EXTENSION)), ['jpg', 'jpeg', 'png'], true)) return 'skip';
+    $dest = estore_opt_abs($name); $mark = $dest . '.skip';
+    if (!$force && is_file($dest) && filemtime($dest) >= filemtime($srcAbs)) return 'exists';
+    if (!$force && is_file($mark) && filemtime($mark) >= filemtime($srcAbs)) return 'skip';
+    $dir = dirname($dest);
+    if (!is_dir($dir) && !@mkdir($dir, 0755, true)) return 'fail';
+    [$img] = estore_image_load($srcAbs);
+    if (!$img) return 'fail';
+    if (imagesx($img) > 1200) { $r = imagescale($img, 1200); if ($r) { imagedestroy($img); $img = $r; } }
+    imagealphablending($img, false); imagesavealpha($img, true);
+    $ok = @imagewebp($img, $dest, 82);
+    imagedestroy($img);
+    if (!$ok) { @unlink($dest); return 'fail'; }
+    if (filesize($dest) >= filesize($srcAbs) * 0.9) { @unlink($dest); @file_put_contents($mark, ''); return 'skip'; }
+    @unlink($mark);
+    @chmod($dest, 0644);
+    return 'made';
+  }
+
+  function estore_opt_delete(string $srcAbs): void {
+    $d = estore_opt_abs($srcAbs);
+    if (is_file($d)) @unlink($d);
+    if (is_file($d . '.skip')) @unlink($d . '.skip');
+  }
+
+  /** স্লাইডার/সাইড-কার্ডের ছবির URL: হালকা কপি থাকলে সেটি, নইলে আসল। */
+  function img_opt_url($path, ?string $fallback = null): string {
+    $u = img_url($path, $fallback);
+    $pre = BASE_URL . '/uploads/';
+    if (strpos($u, $pre) !== 0) return $u;
+    $name = rawurldecode(basename(parse_url($u, PHP_URL_PATH) ?: ''));
+    if ($name === '' || stripos($name, 'default.') === 0) return $u;
+    return is_file(estore_opt_abs($name)) ? BASE_URL . '/uploads/opt/' . rawurlencode($name) . '.webp' : $u;
+  }
+}

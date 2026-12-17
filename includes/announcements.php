@@ -1,5 +1,6 @@
 <?php
 // includes/announcements.php — ঘোষণা বার ও পপআপ (helper)
+require_once __DIR__ . '/image_processor.php';
 
 if (!defined('ANN_MAX_IMAGE')) define('ANN_MAX_IMAGE', 5 * 1024 * 1024);
 if (!defined('ANN_DELAY_MAX')) define('ANN_DELAY_MAX', 60);
@@ -145,20 +146,22 @@ if (!function_exists('ann_kinds')) {
     if (!$info || !isset($allowed[$info[2]])) return [null, 'শুধু JPG, PNG, WEBP, GIF ইমেজ গ্রহণ করা হয়।'];
 
     $ext  = $allowed[$info[2]];
-    $name = 'ann_' . date('YmdHis') . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
+    $outExt = ($ext !== 'gif' && estore_banner_ext() === 'webp') ? 'webp' : $ext;
+    $name = 'ann_' . date('YmdHis') . '_' . bin2hex(random_bytes(4)) . '.' . $outExt;
     $dest = ann_uploads_dir() . DIRECTORY_SEPARATOR . $name;
 
+    /* GIF যেমন আছে তেমন (অ্যানিমেশন থাকতে পারে); বাকি সব WebP (সমর্থন না থাকলে আগের ফরম্যাট), সর্বোচ্চ ৯০০px চওড়া */
     $saved = false;
-    if ($ext !== 'gif' && $info[0] > 900 && function_exists('imagecreatetruecolor')) {
+    if ($ext !== 'gif' && function_exists('imagecreatetruecolor')) {
       $src = $ext === 'jpg' ? @imagecreatefromjpeg($f['tmp_name'])
            : ($ext === 'png' ? @imagecreatefrompng($f['tmp_name']) : @imagecreatefromwebp($f['tmp_name']));
       if ($src) {
-        $nw = 900; $nh = (int)round($info[1] * 900 / $info[0]);
+        $nw = min(900, $info[0]); $nh = (int)round($info[1] * $nw / max(1, $info[0]));
         $dst = imagecreatetruecolor($nw, $nh);
-        if ($ext !== 'jpg') { imagealphablending($dst, false); imagesavealpha($dst, true); }
+        if ($outExt !== 'jpg') { imagealphablending($dst, false); imagesavealpha($dst, true); }
         imagecopyresampled($dst, $src, 0, 0, 0, 0, $nw, $nh, $info[0], $info[1]);
-        $saved = $ext === 'jpg' ? imagejpeg($dst, $dest, 85)
-               : ($ext === 'png' ? imagepng($dst, $dest, 6) : imagewebp($dst, $dest, 85));
+        $saved = $outExt === 'webp' ? imagewebp($dst, $dest, 82)
+               : ($outExt === 'jpg' ? imagejpeg($dst, $dest, 85) : imagepng($dst, $dest, 6));
         imagedestroy($src); imagedestroy($dst);
       }
     }
@@ -173,7 +176,7 @@ if (!function_exists('ann_kinds')) {
     if ($path === '' || stripos(ltrim($path, '/'), 'uploads/announcements/') !== 0) return;
     $abs  = dirname(__DIR__) . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, ltrim($path, '/'));
     $real = realpath($abs); $root = realpath(ann_uploads_dir());
-    if ($real && $root && strpos($real, $root) === 0 && is_file($real)) @unlink($real);
+    if ($real && $root && strpos($real, $root) === 0 && is_file($real)) { @unlink($real); estore_opt_delete($real); }
   }
 
   /** @return array{0:?int,1:string} [id, বার্তা] */
@@ -267,7 +270,7 @@ if (!function_exists('ann_kinds')) {
     if (!$a) return;
     $href = ann_link_href((string)$a['link_url']);
     $ext  = preg_match('#^https?://#i', $href) ? ' target="_blank" rel="noopener"' : '';
-    $img  = !empty($a['image']) ? img_url((string)$a['image'], '') : '';
+    $img  = !empty($a['image']) ? img_opt_url((string)$a['image'], '') : '';
     echo '<div class="ann-pop" id="annPop" hidden data-ann-delay="' . (int)$a['delay_sec'] . '"' . ann_memory_attrs($a) . '>';
     echo '<div class="ann-pop-backdrop" data-ann-close></div>';
     echo '<div class="ann-pop-box" role="dialog" aria-modal="true"'

@@ -81,7 +81,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
           if (!$info || !isset($allowed[$info[2]])) {
             $errors[] = 'শুধু JPG, PNG, WEBP, GIF ইমেজ গ্রহণ করা হয়।';
           } else {
-            $ext = $allowed[$info[2]];
+            $ext = estore_banner_ext();
             $dir = __DIR__.'/../uploads/sliders';
             if (!is_dir($dir)) @mkdir($dir, 0777, true);
             $name = 'slider_'.date('YmdHis').'_'.bin2hex(random_bytes(3)).'.'.$ext;

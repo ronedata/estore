@@ -2,6 +2,7 @@
 // index.php — eStore home page (hero, categories, featured, new arrivals, info, payment)
 require_once __DIR__.'/includes/config.php';
 require_once __DIR__.'/includes/functions.php';
+require_once __DIR__.'/includes/image_processor.php';
 increment_page_view('index');
 
 $pdo = get_pdo();
@@ -138,7 +139,7 @@ include __DIR__.'/includes/partials_header.php';
           <div class="swiper-slide">
             <div class="hero-card-content at-<?php echo $bX; ?> at-<?php echo $bY; ?>">
               <a class="hero-img" href="<?php echo h(slider_url($s)); ?>">
-                <img src="<?php echo h(img_url($s['image'])); ?>" alt="<?php echo h($s['title'] ?: 'ব্যানার'); ?>"
+                <img src="<?php echo h(img_opt_url($s['image'])); ?>" alt="<?php echo h($s['title'] ?: 'ব্যানার'); ?>"
                      loading="<?php echo $s === $heroSlides[0] ? 'eager' : 'lazy'; ?>" decoding="async"
                      onerror="this.onerror=null;this.src='<?php echo h(img_fallback_url()); ?>'">
                 <?php if ($showTxt): ?><span class="hero-scrim" aria-hidden="true"></span><?php endif; ?>
@@ -192,7 +193,7 @@ include __DIR__.'/includes/partials_header.php';
         ?>
         <div class="side-card theme-<?php echo h($s['theme'] ?: 'purple'); ?> at-<?php echo $sX; ?> at-<?php echo $sY; ?>">
           <a class="side-img" href="<?php echo h(slider_url($s)); ?>">
-            <img src="<?php echo h(img_url($s['image'])); ?>" alt="<?php echo h($s['title'] ?: 'ব্যানার'); ?>" loading="lazy" decoding="async"
+            <img src="<?php echo h(img_opt_url($s['image'])); ?>" alt="<?php echo h($s['title'] ?: 'ব্যানার'); ?>" loading="lazy" decoding="async"
                  onerror="this.onerror=null;this.src='<?php echo h(img_fallback_url()); ?>'">
             <?php if ($sdShow): ?><span class="hero-scrim" aria-hidden="true"></span><?php endif; ?>
           </a>
