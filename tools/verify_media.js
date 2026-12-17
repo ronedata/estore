@@ -11,6 +11,8 @@ const BASE = process.argv[2] || 'http://estore.test';
 const PORT = Number(process.env.PORT_MM || 9551);
 const CHROME = process.env.NAV_BROWSER || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 const PHP = process.env.PHP_BIN || 'php';
+const MYSQL = process.env.MYSQL_BIN || 'mysql';
+const sql = (q) => execFileSync(MYSQL, ['-uroot', '-N', '--default-character-set=utf8mb4', 'estore'], { encoding: 'utf8', input: q + ';\n' }).replace(/\r/g, '').trim();
 const ROOT = path.join(__dirname, '..');
 const UP = path.join(ROOT, 'uploads');
 const DIR = path.join(UP, 'mmtest_dir');
@@ -31,6 +33,10 @@ const req = async (p, cookie = '') => {
   return { status: r.status, loc: r.headers.get('location') || '', text: await r.text() };
 };
 const cleanup = () => {
+  try {
+    const ids = sql("SELECT id FROM products WHERE name LIKE '[T] MM%'").split('\n').filter(Boolean);
+    if (ids.length) { for (const t of ['product_images', 'product_videos']) sql(`DELETE FROM ${t} WHERE product_id IN (${ids.join(',')})`); sql(`DELETE FROM products WHERE id IN (${ids.join(',')})`); }
+  } catch (e) { console.log('cleanup: ' + e.message); }
   try { fs.rmSync(DIR, { recursive: true, force: true }); } catch {}
   for (const s of sids) try { fs.unlinkSync(`C:/laragon/tmp/sess_${s}`); } catch {}
 };
@@ -92,6 +98,33 @@ function send(ws, id, method, params = {}) {
       check(/id="mmTabs"/.test(r) && /nav-link py-1 px-3 active/.test(r), p + ' এ Media Manager-এর ট্যাব');
     }
 
+    console.log('\n=== By Product ===');
+    const cnt0 = sql('SELECT COUNT(*) FROM products') + '/' + sql('SELECT COUNT(*) FROM product_images') + '/' + sql('SELECT COUNT(*) FROM product_videos');
+    sql("INSERT INTO products (name, price, stock, active, cost_price, image) VALUES ('[T] MM Toy <b>x</b>', 100, 5, 1, 50, '/uploads/mmtest_dir/mmtest_02.gif'), ('[T] MM Empty', 100, 5, 1, 50, '')");
+    const P1 = sql("SELECT id FROM products WHERE name LIKE '[T] MM Toy%'"), P2 = sql("SELECT id FROM products WHERE name='[T] MM Empty'");
+    sql(`INSERT INTO product_images (product_id, image, sort_order) VALUES (${P1}, '/uploads/mmtest_dir/mmtest_02.gif', 0), (${P1}, '/uploads/mmtest_dir/mmtest_gone.gif', 1)`);
+    sql(`INSERT INTO product_videos (product_id, type, url, sort_order) VALUES (${P1}, 'file', '/uploads/mmtest_dir/mmtest_clip.mp4', 0), (${P1}, 'youtube', 'https://www.youtube.com/watch?v=abc', 1)`);
+    let pr = (await req('/admin/media.php?tab=products&q=' + encodeURIComponent('[T] MM'), sup)).text;
+    check(/id="mmPFilters"/.test(pr) && /id="mmPCount">2টি পণ্য/.test(pr), 'By Product ট্যাবে নাম দিয়ে খুঁজে ২টি পণ্য');
+    check(pr.includes('&lt;b&gt;x&lt;/b&gt;') && !pr.includes('<b>x</b>'), 'পণ্যের নাম escape হয়');
+    check(/ফাইল নেই 1টি/.test(pr) && /ছবি নেই/.test(pr), 'ভাঙা ছবির ও ছবিহীন পণ্য চিহ্নিত');
+    check(/id="mmPCount">1টি পণ্য/.test((await req('/admin/media.php?tab=products&f=noimg&q=' + encodeURIComponent('[T] MM'), sup)).text), '"ছবি নেই" ফিল্টার');
+    check(/id="mmPCount">1টি পণ্য/.test((await req('/admin/media.php?tab=products&f=missing&q=' + encodeURIComponent('[T] MM'), sup)).text), '"ফাইল নেই" ফিল্টার');
+    check(/id="mmPCount">1টি পণ্য/.test((await req('/admin/media.php?tab=products&f=video&q=' + encodeURIComponent('[T] MM'), sup)).text), '"ভিডিও আছে" ফিল্টার');
+    check(/id="mmPCount">1টি পণ্য/.test((await req('/admin/media.php?tab=products&q=' + P2, sup)).text), 'ID দিয়ে খোঁজা');
+    check(/id="mmPCount">0টি পণ্য/.test((await req('/admin/media.php?tab=products&f=zzz&q=' + encodeURIComponent('"><script>alert(1)</script>'), sup)).text) && !(await req('/admin/media.php?tab=products&q=' + encodeURIComponent('"><script>alert(1)</script>'), sup)).text.includes('<script>alert(1)'), 'অবৈধ ফিল্টার নিরাপদ, খোঁজার লেখা escape');
+    let pd = (await req('/admin/media.php?tab=products&pid=' + P1, sup)).text;
+    check(/id="mmProduct"/.test(pd) && /id="mmImgTable"/.test(pd) && pd.includes('mmtest_dir/mmtest_02.gif'), 'পণ্যের বিস্তারিতে ছবির তালিকা');
+    check(/table-danger/.test(pd) && pd.includes('mmtest_gone.gif') && /ফাইল নেই/.test(pd), 'বিস্তারিতে ভাঙা ছবি লাল');
+    check(/1×1/.test(pd) && /প্রধান/.test(pd) && /গ্যালারি/.test(pd), 'মাপ (px) ও প্রধান/গ্যালারি ভূমিকা');
+    check(pd.includes('mmtest_dir/mmtest_clip.mp4') && pd.includes('YouTube:'), 'ভিডিও (ফাইল ও YouTube)');
+    check(/id="mmPList"/.test((await req('/admin/media.php?tab=products&pid=99999999', sup)).text), 'অজানা পণ্য-ID হলে তালিকায় ফেরে');
+    const fu = (await req('/admin/media.php?tab=folders&dir=mmtest_dir&q=mmtest_02', sup)).text;
+    check(/class="mm-use"[^>]*>প্রধান ছবি: \[T\] MM Toy/.test(fu) && /গ্যালারি: \[T\] MM Toy/.test(fu), 'Folders-এ ফাইলে "কোথায় ব্যবহার হচ্ছে" চিহ্ন');
+    check(/mmtest_02\.gif/.test((await req('/admin/media.php?tab=folders&dir=mmtest_dir&use=used', sup)).text) && !/mmtest_03\.gif/.test((await req('/admin/media.php?tab=folders&dir=mmtest_dir&use=used', sup)).text), '"ডাটাবেসে ব্যবহৃত" ফিল্টার');
+    check(/mmtest_03\.gif/.test((await req('/admin/media.php?tab=folders&dir=mmtest_dir&use=none', sup)).text) && !/mmtest_02\.gif/.test((await req('/admin/media.php?tab=folders&dir=mmtest_dir&use=none', sup)).text), '"ডাটাবেসে নেই" ফিল্টার');
+    check(!/media\.php\?tab=products[^"]*pid=/.test((await req('/admin/media.php', staff)).text), 'Staff-এ কিছুই দেখায় না');
+
     console.log('\n=== headless Chrome ===');
     chrome = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${PORT}`, '--no-sandbox', '--disable-gpu', '--hide-scrollbars', '--user-data-dir=' + path.join(os.tmpdir(), 'mm_prof_' + Date.now()), 'about:blank'], { stdio: 'ignore' });
     for (let i = 0; i < 40; i++) { try { await fetch(`http://127.0.0.1:${PORT}/json/version`); break; } catch { await sleep(250); } }
@@ -104,7 +137,7 @@ function send(ws, id, method, params = {}) {
     await call('Network.setCookie', { name: 'PHPSESSID', value: sup.split('=')[1], domain: new URL(BASE).hostname, path: '/' });
     for (const w of [1326, 390]) {
       await call('Emulation.setDeviceMetricsOverride', { width: w, height: 900, deviceScaleFactor: 1, mobile: w < 600 });
-      for (const [url, sel, name] of [['/admin/media.php', '#mmByFolder', 'overview'], ['/admin/media.php?tab=folders&dir=mmtest_dir', '#mmGrid', 'folders']]) {
+      for (const [url, sel, name] of [['/admin/media.php', '#mmByFolder', 'overview'], ['/admin/media.php?tab=folders&dir=mmtest_dir', '#mmGrid', 'folders'], ['/admin/media.php?tab=products', '#mmPList', 'products'], ['/admin/media.php?tab=products&pid=' + P1, '#mmImgTable', 'product']]) {
         await call('Page.navigate', { url: BASE + url }); await sleep(2500);
         check(await ev(`document.documentElement.scrollWidth <= ${w + 1} && !!document.querySelector('${sel}')`), `${name} ${w}px: স্ক্রিনের ভেতরে`);
         const s = await call('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(path.join(SHOTS, `media_${name}_${w}.png`), Buffer.from(s.data, 'base64'));
@@ -114,6 +147,7 @@ function send(ws, id, method, params = {}) {
   } catch (e) { fail++; console.log('  FAIL  ' + e.stack); }
   finally { try { chrome && chrome.kill(); } catch {} cleanup(); }
   check(!fs.existsSync(DIR), 'টেস্টের ফোল্ডার মুছে গেছে');
+  check(sql("SELECT COUNT(*) FROM products WHERE name LIKE '[T] MM%'") === '0', 'টেস্টের পণ্য মুছে গেছে');
   console.log((fail === 0 ? 'ALL PASS' : fail + ' FAILED') + ` (${pass} passed)\n`);
   process.exitCode = fail === 0 ? 0 : 1;
 })();

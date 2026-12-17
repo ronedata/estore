@@ -78,6 +78,7 @@ if (!function_exists('mm_files')) {
 
   function mm_tabs(string $active): void {
     $tabs = ['media.php' => ['overview', 'Overview', 'fa-chart-pie'], 'media.php?tab=folders' => ['folders', 'Folders', 'fa-folder-open'],
+             'media.php?tab=products' => ['products', 'By Product', 'fa-box-open'],
              'unused_files.php' => ['unused', 'Unused Files', 'fa-broom'], 'thumbs.php' => ['thumbs', 'Image Thumbs', 'fa-images']];
     echo '<ul class="nav nav-pills flex-wrap gap-1 mb-3" id="mmTabs">';
     foreach ($tabs as $href => [$k, $label, $icon]) {
@@ -118,5 +119,89 @@ if (!function_exists('mm_files')) {
       else $s['missing'][$n] = $abs;
     }
     return $s;
+  }
+
+  /* ---- ডাটাবেসে কোন ফাইল কোথায় ব্যবহার হচ্ছে ---- */
+  function mm_name($v): string {
+    $v = trim((string)$v);
+    if ($v === '' || preg_match('~^(https?:)?//~i', $v)) return '';
+    return rawurldecode(basename(parse_url($v, PHP_URL_PATH) ?: ''));
+  }
+
+  /** @return array<string,array<int,array{kind:string,id:int,label:string,role:string}>> কী = ফাইলের নাম (basename) */
+  function mm_usage(PDO $pdo): array {
+    $u = [];
+    $add = function ($file, string $kind, int $id, string $label, string $role) use (&$u) {
+      $n = mm_name($file);
+      if ($n === '') return;
+      foreach ($u[$n] ?? [] as $x) if ($x['kind'] === $kind && $x['id'] === $id && $x['role'] === $role) return;
+      $u[$n][] = ['kind' => $kind, 'id' => $id, 'label' => $label, 'role' => $role];
+    };
+    $q = function (string $sql, callable $row) use ($pdo) { try { foreach ($pdo->query($sql)->fetchAll(PDO::FETCH_ASSOC) as $r) $row($r); } catch (Throwable $e) {} };
+    $q("SELECT id, name, image FROM products", function ($r) use ($add) { $add($r['image'], 'product', (int)$r['id'], (string)$r['name'], 'main'); });
+    $q("SELECT pi.product_id id, p.name, pi.image FROM product_images pi LEFT JOIN products p ON p.id=pi.product_id", function ($r) use ($add) { $add($r['image'], 'product', (int)$r['id'], (string)$r['name'], 'gallery'); });
+    $q("SELECT pv.product_id id, p.name, pv.url FROM product_videos pv LEFT JOIN products p ON p.id=pv.product_id WHERE pv.type='file'", function ($r) use ($add) { $add($r['url'], 'product', (int)$r['id'], (string)$r['name'], 'video'); });
+    $q("SELECT id, name, image FROM categories", function ($r) use ($add) { $add($r['image'], 'category', (int)$r['id'], (string)$r['name'], 'category'); });
+    $q("SELECT id, title, image FROM sliders", function ($r) use ($add) { $add($r['image'], 'slider', (int)$r['id'], (string)($r['title'] ?: 'Slider #' . $r['id']), 'slider'); });
+    $q("SELECT id, title, image FROM announcements", function ($r) use ($add) { $add($r['image'], 'announcement', (int)$r['id'], (string)($r['title'] ?: 'Announcement #' . $r['id']), 'announcement'); });
+    $q("SELECT id, product_id, image FROM product_reviews WHERE image IS NOT NULL AND image<>''", function ($r) use ($add) { foreach (explode('|', (string)$r['image']) as $x) $add($x, 'review', (int)$r['id'], 'Review #' . $r['id'], 'review'); });
+    $q("SELECT `key` k, value FROM settings WHERE value LIKE '%uploads/%'", function ($r) use ($add) { $add($r['value'], 'setting', 0, (string)$r['k'], 'setting'); });
+    return $u;
+  }
+
+  function mm_use_label(array $x): string {
+    $role = ['main' => 'প্রধান ছবি', 'gallery' => 'গ্যালারি', 'video' => 'ভিডিও', 'category' => 'ক্যাটাগরি', 'slider' => 'স্লাইডার', 'announcement' => 'ঘোষণা', 'review' => 'রিভিউ', 'setting' => 'সেটিং'][$x['role']] ?? $x['role'];
+    return $role . ': ' . $x['label'];
+  }
+
+  /** ফাইলের নাম → আপেক্ষিক পথ (ট্র্যাশ ও thumbs বাদে; products_image আগে) */
+  function mm_index(array $files): array {
+    $idx = [];
+    foreach ($files as $rel => $f) {
+      if (strpos($rel, '_trash/') === 0 || strpos($rel, 'thumbs/') === 0) continue;
+      $n = $f['name'];
+      if (!isset($idx[$n]) || strpos($rel, 'products_image/') === 0) $idx[$n] = $rel;
+    }
+    return $idx;
+  }
+
+  /**
+   * প্রতি পণ্যের ছবি/ভিডিওর সারাংশ।
+   * @return array<int,array{id:int,name:string,active:int,images:array,videos:array,found:int,missing:array,size:int,thumbs:int,real:int,tsize:int}>
+   */
+  function mm_products(PDO $pdo, array $files): array {
+    $idx = mm_index($files);
+    $P = [];
+    try {
+      foreach ($pdo->query("SELECT id, name, active, image FROM products ORDER BY id DESC")->fetchAll(PDO::FETCH_ASSOC) as $r) {
+        $P[(int)$r['id']] = ['id' => (int)$r['id'], 'name' => (string)$r['name'], 'active' => (int)$r['active'], 'images' => [], 'videos' => [], 'main' => mm_name($r['image'])];
+      }
+      foreach ($pdo->query("SELECT product_id, image FROM product_images ORDER BY sort_order, id")->fetchAll(PDO::FETCH_ASSOC) as $r) {
+        $n = mm_name($r['image']); $pid = (int)$r['product_id'];
+        if ($n !== '' && isset($P[$pid]) && !in_array($n, $P[$pid]['images'], true)) $P[$pid]['images'][] = $n;
+      }
+      foreach ($pdo->query("SELECT product_id, type, url FROM product_videos ORDER BY sort_order, id")->fetchAll(PDO::FETCH_ASSOC) as $r) {
+        if (isset($P[(int)$r['product_id']])) $P[(int)$r['product_id']]['videos'][] = ['type' => (string)$r['type'], 'url' => (string)$r['url'], 'name' => $r['type'] === 'file' ? mm_name($r['url']) : ''];
+      }
+    } catch (Throwable $e) { return []; }
+    foreach ($P as $id => &$p) {
+      if ($p['main'] !== '' && !in_array($p['main'], $p['images'], true)) array_unshift($p['images'], $p['main']);
+      $p['found'] = 0; $p['missing'] = []; $p['size'] = 0; $p['thumbs'] = 0; $p['real'] = 0; $p['tsize'] = 0;
+      foreach ($p['images'] as $n) {
+        if (stripos($n, 'default.') === 0) continue;
+        $p['real']++;
+        if (isset($idx[$n])) {
+          $p['found']++; $p['size'] += $files[$idx[$n]]['size'];
+          $t = estore_thumb_abs($n);
+          if (is_file($t)) { $p['thumbs']++; $p['tsize'] += filesize($t); }
+        } else $p['missing'][] = $n;
+      }
+      foreach ($p['videos'] as $v) {
+        if ($v['type'] !== 'file' || $v['name'] === '') continue;
+        if (isset($idx[$v['name']])) $p['size'] += $files[$idx[$v['name']]]['size']; else $p['missing'][] = $v['name'];
+      }
+    }
+    unset($p);
+    return $P;
   }
 }
