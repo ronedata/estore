@@ -206,12 +206,17 @@ if (!function_exists('mm_files')) {
     return $P;
   }
 
-  /** স্লাইডার, সাইড-কার্ড ও ঘোষণার ছবি + হালকা কপির অবস্থা */
+  /** স্লাইডার, সাইড-কার্ড, ঘোষণা ও ক্যাটাগরির ছবি + হালকা কপির অবস্থা */
   function mm_banner_rows(PDO $pdo): array {
     $items = [];
     try {
       foreach ($pdo->query("SELECT id, placement, title, image, active FROM sliders ORDER BY placement, sort_order, id DESC")->fetchAll(PDO::FETCH_ASSOC) as $r) {
         $items[] = ['kind' => $r['placement'] === 'side' ? 'Side-card' : 'Hero', 'dir' => 'sliders', 'id' => (int)$r['id'], 'image' => $r['image'], 'active' => (int)$r['active']];
+      }
+    } catch (Throwable $e) {}
+    try {
+      foreach ($pdo->query("SELECT id, image, active FROM categories WHERE image IS NOT NULL AND image<>'' ORDER BY id")->fetchAll(PDO::FETCH_ASSOC) as $r) {
+        $items[] = ['kind' => 'Category', 'dir' => 'categories', 'id' => (int)$r['id'], 'image' => $r['image'], 'active' => (int)$r['active']];
       }
     } catch (Throwable $e) {}
     try {

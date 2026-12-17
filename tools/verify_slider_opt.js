@@ -15,6 +15,7 @@ const UP = path.join(ROOT, 'uploads');
 const SL = path.join(UP, 'sliders');
 const AN = path.join(UP, 'announcements');
 const OPT = path.join(UP, 'opt');
+const CT = path.join(UP, 'categories');
 let pass = 0, fail = 0;
 const check = (c, m) => { c ? pass++ : fail++; console.log((c ? '  PASS  ' : '  FAIL  ') + m); };
 const sql = (q) => execFileSync(MYSQL, ['-uroot', '-N', '--default-character-set=utf8mb4', 'estore'], { encoding: 'utf8', input: q + ';\n' }).replace(/\r/g, '').trim();
@@ -22,7 +23,7 @@ const CSRF = 'a'.repeat(32);
 const sids = [];
 const session = (role) => {
   const sid = require('crypto').randomBytes(13).toString('hex');
-  fs.writeFileSync(`C:/laragon/tmp/sess_${sid}`, `admin_id|i:1;admin_username|s:4:"test";admin_role_name|s:${role.length}:"${role}";admin_permissions|a:3:{i:0;s:8:"settings";i:1;s:14:"manage_sliders";i:2;s:20:"manage_announcements";}csrf|s:32:"${CSRF}";__sid_rotated|i:${Math.floor(Date.now() / 1000)};`);
+  fs.writeFileSync(`C:/laragon/tmp/sess_${sid}`, `admin_id|i:1;admin_username|s:4:"test";admin_role_name|s:${role.length}:"${role}";admin_permissions|a:4:{i:0;s:8:"settings";i:1;s:14:"manage_sliders";i:2;s:20:"manage_announcements";i:3;s:17:"manage_categories";}csrf|s:32:"${CSRF}";__sid_rotated|i:${Math.floor(Date.now() / 1000)};`);
   sids.push(sid);
   return 'PHPSESSID=' + sid;
 };
@@ -46,15 +47,18 @@ function cleanup() {
     const ann = sql("SELECT image FROM announcements WHERE title LIKE '[T] SO%'").split('\n').filter(Boolean);
     for (const img of ann) { const n = path.basename(img); for (const f of [path.join(AN, n), path.join(OPT, n + '.webp'), path.join(OPT, n + '.webp.skip')]) try { fs.unlinkSync(f); } catch {} }
     sql("DELETE FROM announcements WHERE title LIKE '[T] SO%'");
+    const cts = sql("SELECT image FROM categories WHERE name LIKE '[T] SO%'").split('\n').filter(Boolean);
+    for (const img of cts) { const n = path.basename(img); for (const f of [path.join(CT, n), path.join(OPT, n + '.webp'), path.join(OPT, n + '.webp.skip')]) try { fs.unlinkSync(f); } catch {} }
+    sql("DELETE FROM categories WHERE name LIKE '[T] SO%'");
   } catch (e) { console.log('cleanup: ' + e.message); }
-  for (const d of [SL, OPT, AN]) if (fs.existsSync(d)) for (const f of fs.readdirSync(d)) if (f.startsWith('thtest_so')) try { fs.unlinkSync(path.join(d, f)); } catch {}
+  for (const d of [SL, OPT, AN, CT]) if (fs.existsSync(d)) for (const f of fs.readdirSync(d)) if (f.startsWith('thtest_so')) try { fs.unlinkSync(path.join(d, f)); } catch {}
   for (const s of sids) try { fs.unlinkSync(`C:/laragon/tmp/sess_${s}`); } catch {}
 }
 
 (async () => {
   cleanup();
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'so_'));
-  const before = sql('SELECT COUNT(*) FROM sliders') + '/' + sql('SELECT COUNT(*) FROM announcements');
+  const before = sql('SELECT COUNT(*) FROM sliders') + '/' + sql('SELECT COUNT(*) FROM announcements') + '/' + sql('SELECT COUNT(*) FROM categories');
   try {
     const sup = session('Super Admin'), staff = session('Staff');
 
@@ -155,9 +159,39 @@ function cleanup() {
     const aid = sql("SELECT id FROM announcements WHERE title='[T] SO ann old'");
     await req('/admin/announcements.php', sup, { csrf: CSRF, action: 'delete', id: aid });
     check(!sql(`SELECT id FROM announcements WHERE id=${aid}`) && !fs.existsSync(path.join(AN, oldAnn)) && !fs.existsSync(ao), 'ঘোষণা মুছলে আসল ও হালকা কপি দুটোই যায়');
+
+    console.log('\n=== Category ছবি ===');
+    const catPng = path.join(tmp, 'cat.png');
+    gd(catPng, 800, 800, 'png', 12);
+    const cfd = new FormData();
+    for (const [k, v] of Object.entries({ csrf: CSRF, name: '[T] SO cat new', sort_order: '99', active: '1' })) cfd.append(k, v);
+    cfd.append('image', new Blob([fs.readFileSync(catPng)], { type: 'image/png' }), 'c.png');
+    await req('/admin/categories.php', sup, cfd);
+    const cImg = sql("SELECT image FROM categories WHERE name='[T] SO cat new'");
+    check(/^uploads\/categories\/cat_\d+_[0-9a-f]+\.webp$/.test(cImg), 'Category PNG আপলোড .webp হয়ে সংরক্ষণ: ' + cImg);
+    check(cImg && info(path.join(ROOT, cImg)) === '400x400 image/webp', 'Category ছবি 400×400 WebP');
+    check(cImg && fs.statSync(path.join(ROOT, cImg)).size < fs.statSync(catPng).size / 3, 'Category ছবি হালকা');
+    const oldCat = 'thtest_so_cat.png';
+    gd(path.join(CT, oldCat), 800, 800, 'png', 14);
+    sql(`INSERT INTO categories (name, image, sort_order, active) VALUES ('[T] SO cat old','uploads/categories/${oldCat}',98,1)`);
+    const cid = sql("SELECT id FROM categories WHERE name='[T] SO cat old'");
+    pg = (await req('/admin/thumbs.php', sup)).text;
+    check(pg.includes(oldCat) && /Category/.test(pg), 'Image Thumbs পেজে Category ছবির সারি');
+    await req('/admin/thumbs.php', sup, { csrf: CSRF, action: 'opt' });
+    const co = path.join(OPT, oldCat + '.webp');
+    check(fs.existsSync(co) && fs.statSync(co).size < fs.statSync(path.join(CT, oldCat)).size * 0.5, `পুরোনো Category PNG ${Math.round(fs.statSync(path.join(CT, oldCat)).size / 1024)} KB → ${fs.existsSync(co) ? Math.round(fs.statSync(co).size / 1024) : '?'} KB`);
+    home = (await req('/')).text;
+    check(home.includes('/uploads/opt/' + oldCat + '.webp') && !home.includes('/uploads/categories/' + oldCat), 'হোম পেজে Category হালকা কপি');
+    const cp = (await req('/category_products.php?id=' + cid)).text;
+    check(cp.includes('/uploads/opt/' + oldCat + '.webp'), 'ক্যাটাগরি পেজে হালকা কপি');
+    fs.unlinkSync(co);
+    check((await req('/')).text.includes('/uploads/categories/' + oldCat), 'কপি না থাকলে আসল ছবি');
+    await req('/admin/thumbs.php', sup, { csrf: CSRF, action: 'opt' });
+    await req('/admin/categories.php', sup, { csrf: CSRF, delete_id: cid });
+    check(!sql(`SELECT id FROM categories WHERE id=${cid}`) && !fs.existsSync(path.join(CT, oldCat)) && !fs.existsSync(co), 'ক্যাটাগরি মুছলে আসল ও হালকা কপি দুটোই যায়');
   } catch (e) { fail++; console.log('  FAIL  ' + e.stack); }
   finally { cleanup(); try { fs.rmSync(tmp, { recursive: true, force: true }); } catch {} }
-  check(sql('SELECT COUNT(*) FROM sliders') + '/' + sql('SELECT COUNT(*) FROM announcements') === before, 'টেস্ট শেষে স্লাইডার ও ঘোষণা আগের সংখ্যায়');
+  check(sql('SELECT COUNT(*) FROM sliders') + '/' + sql('SELECT COUNT(*) FROM announcements') + '/' + sql('SELECT COUNT(*) FROM categories') === before, 'টেস্ট শেষে স্লাইডার, ঘোষণা ও ক্যাটাগরি আগের সংখ্যায়');
   check(!fs.existsSync(OPT) || fs.readdirSync(OPT).filter((f) => f.includes('thtest_so')).length === 0, 'টেস্টের ফাইল মুছে গেছে');
   console.log((fail === 0 ? 'ALL PASS' : fail + ' FAILED') + ` (${pass} passed)\n`);
   process.exitCode = fail === 0 ? 0 : 1;

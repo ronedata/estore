@@ -243,7 +243,7 @@ include __DIR__.'/includes/partials_header.php';
     <a class="category-item" href="<?php echo BASE_URL; ?>/category_products.php?id=<?php echo (int)$c['id']; ?>">
       <div class="category-icon-box">
         <?php if (!empty($c['image'])): ?>
-          <img src="<?php echo h(img_url($c['image'])); ?>" alt="<?php echo h($c['name']); ?>" loading="lazy" decoding="async"
+          <img src="<?php echo h(img_opt_url($c['image'])); ?>" alt="<?php echo h($c['name']); ?>" loading="lazy" decoding="async"
                onerror="this.onerror=null;this.src='<?php echo h(img_fallback_url()); ?>'">
         <?php else: ?>
           <i class="fa-solid fa-tag"></i>

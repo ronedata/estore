@@ -24,7 +24,7 @@ function cat_unlink(string $url): void {
   $abs  = dirname(__DIR__).DIRECTORY_SEPARATOR.$base;
   $real = realpath($abs);
   $root = realpath(cat_upload_dir());
-  if ($real && $root && strpos($real, $root) === 0 && is_file($real)) @unlink($real);
+  if ($real && $root && strpos($real, $root) === 0 && is_file($real)) { @unlink($real); estore_opt_delete($real); }
 }
 
 /** @return array{0:?string,1:?string} [imageUrl, error] */
@@ -50,7 +50,7 @@ function cat_handle_upload(string $field): array {
     return [null, 'শুধু JPG, PNG, WEBP, GIF ইমেজ গ্রহণ করা হয়।'];
   }
 
-  $ext  = $allowed[$info[2]];
+  $ext  = estore_banner_ext();
   $name = 'cat_'.date('YmdHis').'_'.bin2hex(random_bytes(4)).'.'.$ext;
   $dest = cat_upload_dir().DIRECTORY_SEPARATOR.$name;
 

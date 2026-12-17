@@ -82,9 +82,9 @@ foreach ($sl as $r) if ($r['has']) { $slO += $r['size']; $slN += $r['opt']; }
 ?>
 <div class="card mt-3" id="thSliders">
   <div class="card-body">
-    <h6>Slider, Side-card ও Announcement ছবি</h6>
-    <p class="small text-muted mb-2">নতুন আপলোড নিজে থেকেই WebP হয়ে সংরক্ষণ হয় (সমর্থন না থাকলে JPEG; অ্যানিমেটেড GIF যেমন আছে তেমন)। পুরোনো PNG বা ভারী JPG ছবির জন্য এখানে হালকা WebP কপি বানান। আসল ছবি অপরিবর্তিত থাকে; হোম পেজ ও ঘোষণা হালকা কপি দেখায়, না থাকলে আসল ছবি।</p>
-    <?php if (!$sl): ?><div class="text-muted small">কোনো স্লাইডার বা ঘোষণার ছবি নেই।</div><?php else: ?>
+    <h6>Slider, Side-card, Announcement ও Category ছবি</h6>
+    <p class="small text-muted mb-2">নতুন আপলোড নিজে থেকেই WebP হয়ে সংরক্ষণ হয় (সমর্থন না থাকলে JPEG; অ্যানিমেটেড GIF যেমন আছে তেমন)। পুরোনো PNG বা ভারী JPG ছবির জন্য এখানে হালকা WebP কপি বানান। আসল ছবি অপরিবর্তিত থাকে; হোম পেজ, ক্যাটাগরি পেজ ও ঘোষণা হালকা কপি দেখায়, না থাকলে আসল ছবি।</p>
+    <?php if (!$sl): ?><div class="text-muted small">কোনো স্লাইডার, ঘোষণা বা ক্যাটাগরির ছবি নেই।</div><?php else: ?>
       <div class="table-responsive"><table class="table table-sm align-middle" id="thSlTable">
         <thead><tr><th>#</th><th>ধরন</th><th>ফাইল</th><th>আসল</th><th>হালকা কপি</th><th>অবস্থা</th></tr></thead>
         <tbody>

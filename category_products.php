@@ -2,6 +2,7 @@
 // category_products.php — products of one category with pagination
 require_once __DIR__.'/includes/config.php';
 require_once __DIR__.'/includes/functions.php';
+require_once __DIR__.'/includes/image_processor.php';
 
 $pdo = get_pdo();
 $cat  = safe_int($_GET['id'] ?? null, 0);
@@ -61,7 +62,7 @@ include __DIR__.'/includes/partials_header.php';
   <div class="page-title-bar" style="margin-top:8px">
     <div style="display:flex;align-items:center;gap:12px">
       <?php if (!empty($category['image'])): ?>
-        <img src="<?php echo h(img_url($category['image'])); ?>" alt=""
+        <img src="<?php echo h(img_opt_url($category['image'])); ?>" alt=""
              style="width:52px;height:52px;border-radius:50%;object-fit:cover" loading="lazy"
              onerror="this.onerror=null;this.src='<?php echo h(img_fallback_url()); ?>'">
       <?php endif; ?>
