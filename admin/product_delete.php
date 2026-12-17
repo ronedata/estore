@@ -165,7 +165,7 @@ try {
     // আর্কাইভ: সাইটে আর দেখাবে না, কিন্তু পুরনো অর্ডার/ইনভয়েস অটুট থাকবে
     $rels = array_merge([$mainImage], $gallery, $videoFiles);
     $pdo->beginTransaction();
-    $pdo->prepare("UPDATE products SET active=0, image=NULL WHERE id=?")->execute([$id]);
+    $pdo->prepare("UPDATE products SET active=0, archived=1, image=NULL WHERE id=?")->execute([$id]);
     try { $pdo->prepare("DELETE FROM product_images WHERE product_id=?")->execute([$id]); } catch (Throwable $e) {}
     try { $pdo->prepare("DELETE FROM product_videos WHERE product_id=?")->execute([$id]); } catch (Throwable $e) {}
     try { $pdo->prepare("DELETE FROM home_section_products WHERE product_id=?")->execute([$id]); } catch (Throwable $e) {}

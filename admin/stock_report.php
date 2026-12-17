@@ -31,7 +31,7 @@ $low      = safe_int($_GET['low'] ?? null, 5);     // ✅ ডিফল্ট থ
 $low_only = safe_int($_GET['low_only'] ?? null, 1); // ✅ ডিফল্টে শুধু লো-স্টক দেখাবে (≤ low)
 $sort     = $_GET['sort'] ?? 'name';      // name | stock_asc | stock_desc | value_desc
 
-$where = ["1=1"];
+$where = ["p.archived=0"];
 $params = [];
 
 if ($q !== '') {
@@ -92,7 +92,7 @@ $inv = ['retail' => 0.0, 'retail_known' => 0.0, 'cost' => 0.0, 'nocost' => 0, 'u
 try {
   $iv = $pdo->query("SELECT COUNT(*), COALESCE(SUM(stock),0), COALESCE(SUM(stock*price),0), " .
     ($hasCost ? "COALESCE(SUM(CASE WHEN cost_price IS NOT NULL THEN stock*cost_price END),0), COALESCE(SUM(stock>0 AND cost_price IS NULL),0), COALESCE(SUM(CASE WHEN cost_price IS NOT NULL THEN stock*price END),0)" : "0, COALESCE(SUM(stock>0),0), 0") .
-    " FROM products")->fetch(PDO::FETCH_NUM);
+    " FROM products WHERE archived=0")->fetch(PDO::FETCH_NUM);
   $inv = ['skus' => (int)$iv[0], 'units' => (int)$iv[1], 'retail' => (float)$iv[2], 'cost' => (float)$iv[3], 'nocost' => (int)$iv[4], 'retail_known' => (float)$iv[5]];
 } catch (Throwable $e) {}
 

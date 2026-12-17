@@ -484,4 +484,8 @@ try { ensure_estore_schema_v22(get_pdo()); } catch (Throwable $e) { /* DB unavai
 require_once __DIR__ . '/schema_v23.php';
 try { ensure_estore_schema_v23(get_pdo()); } catch (Throwable $e) { /* DB unavailable */ }
 
+// ---------- eStore V24 schema (products.archived) ----------
+require_once __DIR__ . '/schema_v24.php';
+try { ensure_estore_schema_v24(get_pdo()); } catch (Throwable $e) { /* DB unavailable */ }
+
 ?>

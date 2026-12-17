@@ -29,7 +29,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $suppliers = pu_suppliers_with_dues($pdo, null, true);
-$products = $pdo->query("SELECT id, name, stock, cost_price FROM products ORDER BY name")->fetchAll(PDO::FETCH_ASSOC);
+$products = $pdo->query("SELECT id, name, stock, cost_price FROM products WHERE archived=0 ORDER BY name")->fetchAll(PDO::FETCH_ASSOC);
 $pjson = array_map(fn($p) => ['id' => (int)$p['id'], 'name' => $p['name'], 'stock' => (int)$p['stock'], 'cost' => $p['cost_price'] === null ? null : (float)$p['cost_price']], $products);
 $preSup = is_scalar($post['supplier_id'] ?? null) ? (string)$post['supplier_id'] : (is_string($_GET['supplier'] ?? null) && ctype_digit($_GET['supplier']) ? $_GET['supplier'] : '');
 

@@ -215,6 +215,18 @@ function send(ws, id, method, params = {}) {
     check(sql(`SELECT active FROM products WHERE id=${AR}`) === '0', 'অর্ডারে থাকা পণ্য মোছা হয়নি, নিষ্ক্রিয় হয়েছে');
     check(!fs.existsSync(path.join(PDIR, 'test_t_arch_main.jpg')) && !fs.existsSync(path.join(PDIR, 'test_t_arch_gal.jpg')), 'আর্কাইভ হলে ছবির ফাইল মুছে জায়গা খালি হয়');
     check(sql(`SELECT COUNT(*) FROM product_images WHERE product_id=${AR}`) === '0' && sql(`SELECT image IS NULL FROM products WHERE id=${AR}`) === '1', 'আর্কাইভে গ্যালারি সারি মোছা ও মূল ছবি খালি');
+    check(sql(`SELECT archived FROM products WHERE id=${AR}`) === '1', 'আর্কাইভে products.archived=1');
+    const listAll = await (await get('/admin/products.php?q=' + encodeURIComponent('[T] In Order'))).text();
+    check(!listAll.includes('id="row-' + AR + '"'), 'ডিফল্ট তালিকায় আর্কাইভ করা পণ্য দেখায় না');
+    const listIn = await (await get('/admin/products.php?status=inactive&q=' + encodeURIComponent('[T] In Order'))).text();
+    check(!listIn.includes('id="row-' + AR + '"'), 'Inactive ফিল্টারেও আর্কাইভ দেখায় না');
+    const listAr = await (await get('/admin/products.php?status=archived&q=' + encodeURIComponent('[T] In Order'))).text();
+    check(listAr.includes('id="row-' + AR + '"') && listAr.includes('name="restore_id"') && listAr.includes('Archived'), 'Archived ফিল্টারে পণ্য + Restore বাটন');
+    const rs0 = await post('/admin/products.php', { id: AR, restore_id: AR });
+    check(rs0.status === 302 && sql(`SELECT archived FROM products WHERE id=${AR}`) === '1', 'CSRF ছাড়া Restore কাজ করে না');
+    const rs = await post('/admin/products.php', { csrf: CSRF, restore_id: AR });
+    check(rs.status === 302 && sql(`SELECT CONCAT(archived,active) FROM products WHERE id=${AR}`) === '00', 'Restore: archived=0, Inactive অবস্থায় ফেরে');
+    check((await (await get('/admin/products.php?status=inactive&q=' + encodeURIComponent('[T] In Order'))).text()).includes('[T] In Order'), 'Restore-এর পর Inactive তালিকায় আসে');
     check(/data\.archived/.test(fs.readFileSync(path.join(ROOT, 'admin', 'products.php'), 'utf8')), 'products.php আর্কাইভ হলে সারি না সরিয়ে বার্তা দেখায়');
     check(fs.existsSync(path.join(PDIR, 'test_t_a.jpg')) && fs.existsSync(path.join(PDIR, 'test_t_b.jpg')), 'কপি মুছলেও আসল পণ্যের ছবি-ফাইল থাকে (ফাইল শেয়ার হয়নি)');
     check(sql("SELECT COUNT(*) FROM information_schema.tables WHERE 1=0") === '0' && !fs.existsSync(path.join(ROOT, 'admin', 'product_duplicate.php')), 'পুরোনো product_duplicate.php এন্ডপয়েন্ট নেই');

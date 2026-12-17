@@ -14,7 +14,7 @@ if (empty($_SESSION['csrf'])) { $_SESSION['csrf'] = bin2hex(random_bytes(16)); }
 /* --------- Filters --------- */
 $q      = is_string($_GET['q'] ?? null) ? trim($_GET['q']) : '';
 $cat    = is_scalar($_GET['cat'] ?? null) ? (int)$_GET['cat'] : 0;
-$status = is_string($_GET['status'] ?? null) && in_array($_GET['status'], ['active', 'inactive'], true) ? $_GET['status'] : 'all';
+$status = is_string($_GET['status'] ?? null) && in_array($_GET['status'], ['active', 'inactive', 'archived'], true) ? $_GET['status'] : 'all';
 $page   = is_scalar($_GET['page'] ?? null) ? max(1, (int)$_GET['page']) : 1;
 $PER_OPTIONS = [10, 20, 50, 100];
 $per_page = is_scalar($_GET['per'] ?? null) && in_array((int)$_GET['per'], $PER_OPTIONS, true) ? (int)$_GET['per'] : 20;
@@ -38,6 +38,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['toggle_id'])) {
   exit;
 }
 
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['restore_id'])) {
+  if (!csrf_verify()) {
+    $_SESSION['flash'] = ['ok'=>false, 'msg'=>'CSRF token mismatch'];
+    header('Location: products.php'); exit;
+  }
+  $id = (int)$_POST['restore_id'];
+  if ($id > 0) {
+    $pdo->prepare("UPDATE products SET archived=0, active=0 WHERE id=? AND archived=1")->execute([$id]);
+    $_SESSION['flash'] = ['ok'=>true, 'msg'=>'পণ্যটি আর্কাইভ থেকে ফিরেছে (Inactive)। ছবি দিয়ে চালু করুন।'];
+  }
+  header('Location: products.php?status=inactive');
+  exit;
+}
+
 /* --------- Load categories --------- */
 $cats = $pdo->query("SELECT id,name FROM categories ORDER BY name")->fetchAll(PDO::FETCH_ASSOC);
 
@@ -46,8 +60,12 @@ $where  = "1=1";
 $params = [];
 if ($q !== '') { $where .= " AND p.name LIKE :q"; $params[':q'] = "%$q%"; }
 if ($cat > 0)  { $where .= " AND p.category_id=:cat"; $params[':cat'] = $cat; }
-if ($status === 'active')   $where .= " AND p.active=1";
-elseif ($status === 'inactive') $where .= " AND p.active=0";
+if ($status === 'archived') $where .= " AND p.archived=1";
+else {
+  $where .= " AND p.archived=0";
+  if ($status === 'active')   $where .= " AND p.active=1";
+  elseif ($status === 'inactive') $where .= " AND p.active=0";
+}
 
 /* --------- Count total rows for pagination --------- */
 $count_sql = "SELECT COUNT(p.id) FROM products p WHERE $where";
@@ -80,7 +98,7 @@ if (($_GET['export'] ?? '') === 'csv') {
 }
 
 /* --------- Fetch paginated rows --------- */
-$sql = "SELECT p.id, p.name, p.price, p.stock, p.active, c.name AS cat_name,
+$sql = "SELECT p.id, p.name, p.price, p.stock, p.active, p.archived, c.name AS cat_name,
         (SELECT image FROM product_images pi WHERE pi.product_id=p.id ORDER BY sort_order, id LIMIT 1) AS image
         FROM products p
         LEFT JOIN categories c ON c.id=p.category_id
@@ -224,6 +242,7 @@ try { $shareOn = share_enabled(get_pdo()->query("SELECT `value` FROM settings WH
       <option value="all" <?php echo $status==='all'?'selected':''; ?>>সব স্ট্যাটাস</option>
       <option value="active" <?php echo $status==='active'?'selected':''; ?>>Active</option>
       <option value="inactive" <?php echo $status==='inactive'?'selected':''; ?>>Inactive</option>
+      <option value="archived" <?php echo $status==='archived'?'selected':''; ?>>Archived</option>
     </select>
   </div>
   <div class="col-6 col-md-2">
@@ -278,7 +297,9 @@ try { $shareOn = share_enabled(get_pdo()->query("SELECT `value` FROM settings WH
           <td data-label="Stock" class="text-end"><?php echo (int)$r['stock']; ?></td>
 
           <td data-label="Status">
-            <!-- টগল ব্যাজ-বাটন -->
+            <?php if (!empty($r['archived'])): ?>
+            <span class="badge text-bg-dark">Archived</span>
+            <?php else: ?>
             <form method="post" class="d-inline">
               <?php echo csrf_field(); ?>
               <input type="hidden" name="toggle_id" value="<?php echo (int)$r['id']; ?>">
@@ -287,9 +308,17 @@ try { $shareOn = share_enabled(get_pdo()->query("SELECT `value` FROM settings WH
                 <?php echo $r['active'] ? 'Active' : 'Inactive'; ?>
               </button>
             </form>
+            <?php endif; ?>
           </td>
 
           <td data-label="Action" class="text-end td-actions">
+            <?php if (!empty($r['archived'])): ?>
+            <form method="post" class="d-inline">
+              <?php echo csrf_field(); ?>
+              <input type="hidden" name="restore_id" value="<?php echo (int)$r['id']; ?>">
+              <button type="submit" class="btn btn-sm btn-outline-primary btn-pill">Restore</button>
+            </form>
+            <?php else: ?>
             <div class="btn-group">
               <a class="btn btn-sm btn-outline-primary btn-pill" href="product_form.php?id=<?php echo (int)$r['id']; ?>">Edit</a>
               <a class="btn btn-sm btn-outline-secondary btn-pill btn-dup" title="নতুন ট্যাবে কপি-ফর্ম খুলবে (Save না করলে কিছুই তৈরি হবে না)" href="product_form.php?copy=<?php echo (int)$r['id']; ?>" target="_blank" rel="noopener">Copy</a>
@@ -306,6 +335,7 @@ try { $shareOn = share_enabled(get_pdo()->query("SELECT `value` FROM settings WH
                 Delete
               </button>
             </div>
+            <?php endif; ?>
           </td>
         </tr>
       <?php endforeach; ?>

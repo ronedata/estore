@@ -17,7 +17,7 @@ if (strlen($q) < 2) {
 $pdo = get_pdo();
 $sql = "SELECT id, name, price
         FROM products
-        WHERE name LIKE ? AND active = 1
+        WHERE name LIKE ? AND active = 1 AND archived = 0
         ORDER BY name
         LIMIT 10";
 $stm = $pdo->prepare($sql);

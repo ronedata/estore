@@ -41,7 +41,7 @@ $dayStat = function (string $d) use ($pdo): array {
 $dToday = $dayStat($td); $dYest = $dayStat($yd);
 $orders_today = $dToday['orders']; $pending_today = $dToday['pending'];
 
-$stm = $pdo->prepare("SELECT COUNT(*) FROM products WHERE stock <= ?");
+$stm = $pdo->prepare("SELECT COUNT(*) FROM products WHERE archived=0 AND stock <= ?");
 $stm->execute([$LOW_STOCK]); $low_stock_count = (int)$stm->fetchColumn();
 $out_of_stock = (int)$pdo->query("SELECT COUNT(*) FROM products WHERE active=1 AND stock<=0")->fetchColumn();
 

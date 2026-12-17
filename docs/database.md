@@ -9,7 +9,7 @@ Files: `includes/config.php` (same on local and live), `private/db.php` (per ser
 - The old `includes/live.config.php` is no longer used; delete it (local and live copies) once the live site runs on `private/db.php`.
 
 ## Auto-migrations
-Each config file ends by running a chain of idempotent migrators (v2–v23). Each runs once and records `settings.schema_vN_at`. `ensure_estore_schema_vN($pdo, true)` forces a re-run.
+Each config file ends by running a chain of idempotent migrators (v2–v24). Each runs once and records `settings.schema_vN_at`. `ensure_estore_schema_vN($pdo, true)` forces a re-run.
 
 | Version | Adds |
 |---|---|
@@ -35,6 +35,7 @@ Each config file ends by running a chain of idempotent migrators (v2–v23). Eac
 | v21 | `coupons`, `coupon_redemptions`, `orders.coupon_code` |
 | v22 | `orders.admin_seen_at` (NULL = new order not yet seen by an admin; old orders backfilled), index `idx_orders_unseen` |
 | v23 | `return_requests`, `return_request_items`, `settings.return_request_days=7` |
+| v24 | `products.archived` (1 = past-order product the admin deleted: inactive, media purged, hidden from admin lists; restore sets it back to inactive) |
 
 ## Column meaning traps
 - `products.cost_price` and `order_items.cost`: `NULL` means unknown, not 0.
